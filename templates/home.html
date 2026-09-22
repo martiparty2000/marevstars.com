@@ -2,20 +2,41 @@
 {% load static %}
 {% block title %}{% if site_language == 'en' %}Marev Stars FC | Football in Varna{% else %}ФК Марев Старс | Футбол във Варна{% endif %}{% endblock %}
 {% block content %}
-<section class="home-hero" aria-labelledby="hero-title">
-  <img class="home-hero-image" src="{% static 'images/privateteren.png' %}" alt="" fetchpriority="high">
-  <div class="home-hero-shade" aria-hidden="true"></div>
-  <div class="home-hero-copy">
+<style>
+.home-reference{padding:0 0 30px}
+.home-reference .ref-hero{position:relative;min-height:540px;overflow:hidden;border-bottom:1px solid #315066;background:#09243a}
+.home-reference .ref-hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 48%}
+.home-reference .ref-hero:after{position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,24,39,.95) 0%,rgba(7,31,49,.90) 38%,rgba(7,31,49,.38) 66%,rgba(7,31,49,.05));content:""}
+.home-reference .ref-hero-copy{position:relative;z-index:1;width:49%;padding:82px 0 72px 48px}
+.home-reference .ref-kicker{margin:0 0 8px;color:#efc34f;font-size:.66rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase}
+.home-reference h1,.home-reference h2,.home-reference h3{margin:0;color:#f7f5ef}
+.home-reference .ref-hero h1{font-size:clamp(4rem,6vw,6.2rem);line-height:.92;letter-spacing:-.055em}
+.home-reference .ref-hero h1 span{color:#efc34f}
+.home-reference .ref-hero-copy>p:not(.ref-kicker){max-width:430px;margin:18px 0 23px;color:#e2e9ee;font-size:1.05rem;line-height:1.5}
+.home-reference .button{min-height:48px;padding:13px 21px;gap:16px;font-size:.92rem}
+.ref-values{position:absolute;right:48px;bottom:46px;z-index:1;display:grid;gap:6px;color:#e9eff3;font-size:.76rem;font-weight:700;letter-spacing:.17em;text-transform:uppercase}.ref-values:after{width:24px;height:2px;margin-top:4px;background:#efc34f;content:""}
+.ref-content{max-width:1180px;margin:auto;padding:34px 42px 0}
+.ref-heading h2{font-size:clamp(2rem,3vw,3rem);line-height:1}.ref-heading p:not(.ref-kicker){margin:5px 0 0;color:#c8d5dc;font-size:.95rem}
+.ref-steps{padding:26px 0 30px}.ref-step-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px;margin-top:18px}.ref-step{position:relative;display:grid;grid-template-columns:34px 37px 1fr;align-items:start;gap:9px;min-height:108px;padding:17px 15px;border:1px solid #31566f;border-radius:6px;background:#0e2a41}.ref-step:not(:last-child):after{position:absolute;right:-27px;top:50%;transform:translateY(-50%);color:#efc34f;font-size:1.45rem;font-weight:700;content:'→'}.ref-step-number{display:grid;place-items:center;width:26px;height:26px;border:2px solid #efc34f;border-radius:50%;color:#efc34f;font-size:.9rem;font-weight:800}.ref-step-icon,.ref-development-icon{color:#efc34f;line-height:1}.ref-icon-svg{display:block;width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.ref-step-icon .ref-icon-svg{width:26px;height:26px}.ref-step h3{margin:0 0 4px;font-size:.96rem;line-height:1.1}.ref-step p{margin:0;color:#c3d0d8;font-size:.77rem;line-height:1.35}
+.ref-development{padding:8px 0 0}.ref-development-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}.ref-development-card{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;min-height:100px;padding:15px;border:1px solid #31566f;border-radius:6px;background:#102d45}.ref-development-icon{display:grid;place-items:center;color:#efc34f;line-height:1}.ref-development-icon .ref-icon-svg{width:31px;height:31px}.ref-development-card h3{margin:0 0 3px;font-size:.92rem;line-height:1.15}.ref-development-card p{margin:0;color:#c3d0d8;font-size:.73rem;line-height:1.35}
+.ref-callout{display:grid;grid-template-columns:36px 1.05fr 1px 1.5fr auto;align-items:center;gap:20px;margin-top:16px;padding:16px 18px;border:1px solid #31566f;border-radius:6px;background:#102d45}.ref-callout-icon{color:#efc34f}.ref-callout-icon .ref-icon-svg{width:27px;height:27px}.ref-callout h2{font-size:1.22rem}.ref-callout-divider{height:34px;background:#31566f}.ref-callout p{margin:0;color:#d3dce1;font-size:.76rem;line-height:1.4}.ref-callout .button{min-width:137px;justify-content:center}
+@media(max-width:720px){.ref-step:not(:last-child):after{display:none}.home-reference .ref-hero{min-height:520px}.home-reference .ref-hero:after{background:linear-gradient(0deg,rgba(5,24,39,.96),rgba(7,31,49,.80) 50%,rgba(7,31,49,.1))}.home-reference .ref-hero-copy{width:100%;padding:250px 24px 28px}.ref-values{right:24px;bottom:24px}.ref-content{padding:24px}.ref-step-grid,.ref-development-grid{grid-template-columns:1fr}.ref-callout{grid-template-columns:1fr}.ref-callout-icon{display:none}.ref-callout-divider{display:none}.ref-callout .button{justify-self:start}}
+</style>
+<div class="home-reference">
+<section class="ref-hero" aria-labelledby="home-title">
+  <img src="{% static 'images/bannerai.svg' %}" alt="" fetchpriority="high">
+  <div class="ref-hero-copy">
     {% if site_language == 'en' %}
       <p class="eyebrow">Football club · Varna</p><h1 id="hero-title">A place for hard work,<br><span>character and football.</span></h1><p class="lead">Group training for children aged 8 to 16, goalkeeper training and individual sessions.</p>
       <div class="actions"><a class="button" href="{% url 'team:schedule' %}">View training <span aria-hidden="true">→</span></a><a class="text-link" href="{% url 'team:contact' %}">Ask a question <span aria-hidden="true">↗</span></a></div>
-      <div class="hero-notes"><span>8–16 years</span><span>Group and individual training</span><span>Varna</span></div>
+      <div class="hero-notes"><span>8-16 years</span><span>Group and individual training</span><span>Varna</span></div>
     {% else %}
       <p class="eyebrow">Футболен клуб · Варна</p><h1 id="hero-title">Място за работа,<br><span>характер и футбол.</span></h1><p class="lead">Групови тренировки за деца от 8 до 16 години, вратарска подготовка и индивидуални занимания.</p>
       <div class="actions"><a class="button" href="{% url 'team:schedule' %}">Вижте тренировките <span aria-hidden="true">→</span></a><a class="text-link" href="{% url 'team:contact' %}">Задайте въпрос <span aria-hidden="true">↗</span></a></div>
-      <div class="hero-notes"><span>8–16 години</span><span>Групови и индивидуални тренировки</span><span>Варна</span></div>
+      <div class="hero-notes"><span>8-16 години</span><span>Групови и индивидуални тренировки</span><span>Варна</span></div>
     {% endif %}
   </div>
+  <div class="ref-values">{% if site_language == 'en' %}<span>Discipline</span><span>Development</span><span>Friendship</span><span>Better people</span>{% else %}<span>Дисциплина</span><span>Развитие</span><span>Приятелство</span><span>По-добри хора</span>{% endif %}</div>
 </section>
 <section class="first-training" aria-labelledby="first-training-title">
   {% if site_language == 'en' %}
@@ -29,17 +50,10 @@
 <section class="player-development" aria-labelledby="development-title">
   {% if site_language == 'en' %}
     <div class="section-heading"><div><p class="eyebrow">Development on the pitch</p><h2 id="development-title">Everything a young footballer needs</h2><p class="lead">Every session helps children build skills, confidence, discipline and a love for the game.</p></div></div>
-    <div class="development-grid">
-        <article class="development-card"><span class="development-icon" aria-hidden="true">⚽</span><h3>Group training</h3><p>Suitable sessions for children aged 8 to 16.</p></article>
-        <article class="development-card"><span class="development-icon" aria-hidden="true">🧤</span><h3>Goalkeeper training</h3><p>Reactions, positioning, technique and confidence in goal.</p></article>
-        <article class="development-card"><span class="development-icon" aria-hidden="true">◎</span><h3>Individual sessions</h3><p>Personal work based on each child’s level and goals.</p></article>
-        <article class="development-card"><span class="development-icon" aria-hidden="true">◌</span><h3>Work with the ball</h3><p>Control, passing, dribbling and one-on-one situations.</p></article>
-        <article class="development-card"><span class="development-icon" aria-hidden="true">◈</span><h3>Football awareness</h3><p>Positioning, decision-making and playing as a team.</p></article>
-        <article class="development-card"><span class="development-icon" aria-hidden="true">★</span><h3>Supportive environment</h3><p>A calm, disciplined setting with clear guidance.</p></article>
-    </div>
-    {% else %}
-    <div class="section-heading"><div><p class="eyebrow">Изберете група</p><h2 id="training-title">Време за футбол</h2></div></div>
-    <div class="overview-grid"><article class="overview-item"><span class="number-label">01 / ДЕТСКА ГРУПА</span><h3>8–12 години</h3><p>Понеделник, сряда и четвъртък</p><strong class="time">18:00–19:00</strong><p class="small">Спортна площадка „Студентска“</p></article><article class="overview-item"><span class="number-label">02 / ЮНОШЕСКА ГРУПА</span><h3>13–16 години</h3><p>Понеделник, сряда и петък</p><strong class="time">20:00–21:00</strong><p class="small">Спортна площадка „Студентска“</p></article><article class="overview-item"><span class="number-label">03 / ИНДИВИДУАЛНО</span><h3>Вашият час</h3><p>Ден и час по договаряне</p><a class="text-link" href="{% url 'team:contact' %}">Говорете с треньор <span aria-hidden="true">→</span></a><p class="small">ул. „Фернандо Магелан“</p></article></div>
-    {% endif %}
+    <div class="development-grid"><article class="development-card"><span class="development-icon">⚽</span><h3>Group training</h3><p>Suitable sessions for children aged 8 to 16.</p></article><article class="development-card"><span class="development-icon">🧤</span><h3>Goalkeeper training</h3><p>Reactions, positioning, technique and confidence in goal.</p></article><article class="development-card"><span class="development-icon">◎</span><h3>Individual sessions</h3><p>Personal work based on each child’s level and goals.</p></article><article class="development-card"><span class="development-icon">◌</span><h3>Work with the ball</h3><p>Control, passing, dribbling and one-on-one situations.</p></article><article class="development-card"><span class="development-icon">◈</span><h3>Football awareness</h3><p>Positioning, decision-making and playing as a team.</p></article><article class="development-card"><span class="development-icon">★</span><h3>Supportive environment</h3><p>A calm, disciplined setting with clear guidance.</p></article></div>
+  {% else %}
+    <div class="section-heading"><div><p class="eyebrow">Развитие на терена</p><h2 id="development-title">Всичко необходимо за младия футболист</h2><p class="lead">Всяка тренировка развива уменията, увереността и дисциплината.</p></div></div>
+    <div class="development-grid"><article class="development-card"><span class="development-icon">⚽</span><h3>Групови тренировки</h3><p>Подходящи занимания за деца от 8 до 16 години.</p></article><article class="development-card"><span class="development-icon">🧤</span><h3>Вратарска подготовка</h3><p>Реакции, позициониране, техника и увереност на вратата.</p></article><article class="development-card"><span class="development-icon">◎</span><h3>Лични тренировки</h3><p>Персонална работа според нивото и целите на детето.</p></article><article class="development-card"><span class="development-icon">◌</span><h3>Работа с топка</h3><p>Контрол, подаване, водене и действия един срещу един.</p></article><article class="development-card"><span class="development-icon">◈</span><h3>Футболно мислене</h3><p>Позициониране, решения на терена и игра в отбор.</p></article><article class="development-card"><span class="development-icon">★</span><h3>Подкрепяща среда</h3><p>Спокойна, дисциплинирана среда и ясни насоки.</p></article></div>
+  {% endif %}
 </section>
 {% endblock %}
