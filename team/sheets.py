@@ -73,7 +73,7 @@ def build_sheet_rows(billing_month=None, base_url=''):
 
     summary = [
         ['Финансов отчет', month_label],
-        ['Записани ученици', len(rows)],
+        ['Записани', len(rows)],
         ['Платили', paid_count],
         ['Неплатили', unpaid_count],
         ['Събрана сума (€)', f'{collected_eur:.2f}'],

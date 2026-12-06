@@ -169,7 +169,7 @@ function doPost(e) {
     }
     summary = [
       ['Финансов отчет', monthTxt || 'Текущ месец'],
-      ['Записани ученици', rows.length],
+      ['Записани', rows.length],
       ['Платили', paidCount],
       ['Неплатили', unpaidCount],
       ['Събрана сума (€)', (paidCount * 65).toFixed(2)],
