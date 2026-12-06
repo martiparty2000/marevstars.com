@@ -511,3 +511,19 @@ class PaymentRetentionCoachesAndReceiptTests(TestCase):
         privacy = self.client.get(reverse('team:privacy'))
         self.assertContains(privacy, '177117526')
         self.assertContains(privacy, 'myPOS')
+
+        # Opening a second pending checkout tab for an already-paid month auto-cancels it
+        dup_pending = TrainingPayment.objects.create(
+            order_id='MS-202612-DUP002',
+            user=parent,
+            billing_month='2026-12',
+            amount_eur=Decimal('65.00'),
+            status='pending',
+        )
+        dup_resp = self.client.post(
+            reverse('team:checkout_order', args=[dup_pending.order_id]),
+            {'action': 'simulate_paid'},
+        )
+        self.assertRedirects(dup_resp, reverse('team:account'))
+        dup_pending.refresh_from_db()
+        self.assertEqual(dup_pending.status, 'cancelled')

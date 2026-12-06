@@ -539,6 +539,26 @@ def checkout_order_view(request, order_id):
     request.session['last_checkout_order_id'] = payment.order_id
     base_fee = Decimal(settings.MONTHLY_FEE_EUR).quantize(Decimal('0.01'))
 
+    already_paid = (
+        payment.status == 'pending'
+        and payment.user_id
+        and TrainingPayment.objects.filter(
+            user_id=payment.user_id,
+            billing_month=payment.billing_month,
+            status='paid',
+        ).exclude(pk=payment.pk).exists()
+    )
+    if already_paid:
+        payment.status = 'cancelled'
+        payment.save(update_fields=['status'])
+        messages.info(
+            request,
+            'This month has already been paid. Duplicate checkout cancelled.'
+            if en else
+            'Този месец вече е платен. Дублираната поръчка беше отменена автоматично.',
+        )
+        return redirect('team:account')
+
     if request.method == 'POST':
         action = request.POST.get('action')
         if action == 'apply_promo' and payment.status == 'pending':
