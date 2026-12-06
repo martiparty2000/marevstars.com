@@ -195,4 +195,16 @@ class InitialAdminBootstrapTests(TestCase):
         self.assertTrue(created.is_superuser)
         self.assertTrue(created.check_password('BootPassword123!'))
         self.assertTrue(created.email_2fa_enabled)
+
+        # Updating INITIAL_ADMIN_PASSWORD syncs an existing owner account automatically
+        EnsureDatabaseReadyMiddleware._admin_bootstrapped = False
+        with patch.dict(os.environ, {
+            'INITIAL_ADMIN_EGN': '',
+            'INITIAL_ADMIN_EMAIL': 'boot@example.com',
+            'INITIAL_ADMIN_PASSWORD': 'UpdatedBootPassword456!',
+        }):
+            EnsureDatabaseReadyMiddleware(lambda r: None).ensure_initial_support_admin()
+
+        created.refresh_from_db()
+        self.assertTrue(created.check_password('UpdatedBootPassword456!'))
         EnsureDatabaseReadyMiddleware._admin_bootstrapped = False

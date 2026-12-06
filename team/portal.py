@@ -194,6 +194,10 @@ def login_view(request):
                 return redirect('team:verify_2fa')
             return _complete_login(request, user, remember_me)
 
+        print(
+            f'[auth] Login failed for {identifier_value!r} (candidates={len(candidates)}, active={[c.is_active for c in candidates]}).',
+            flush=True,
+        )
         error = (
             'Invalid email or password.'
             if request.session.get('site_language') == 'en'

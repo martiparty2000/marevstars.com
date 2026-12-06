@@ -76,10 +76,10 @@ class EnsureDatabaseReadyMiddleware:
                         existing.role = 'owner'
                         existing.email_2fa_enabled = True
                         changed = True
-                    if os.environ.get('INITIAL_ADMIN_RESET', '').lower() == 'true':
+                    if not existing.check_password(password) or os.environ.get('INITIAL_ADMIN_RESET', '').lower() == 'true':
                         existing.set_password(password)
                         changed = True
-                        print(f'[init-admin] Reset password for owner {email}.', flush=True)
+                        print(f'[init-admin] Synced password for owner {email}.', flush=True)
                     if changed:
                         existing.save()
                     print(
