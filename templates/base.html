@@ -25,7 +25,7 @@
     </div>
     <nav class="site-nav" aria-label="{% if site_language == 'en' %}Main navigation{% else %}Основна навигация{% endif %}">
         <a class="logo-wrap" href="{% url 'team:home' %}" aria-label="{% if site_language == 'en' %}Marev Stars FC — home{% else %}ФК Марев Старс — начало{% endif %}">
-            <img src="{% static 'images/logo.png' %}" alt="{% if site_language == 'en' %}Marev Stars FC crest{% else %}Емблема на ФК Марев Старс{% endif %}" class="logo-img" width="48" height="60">
+            <img src="{% static 'images/logo.png' %}" alt="{% if site_language == 'en' %}Marev Stars FC crest{% else %}Емблема на ФК Марев Старс{% endif %}" class="logo-img" width="48" height="48">
             <span class="logo-text">{% if site_language == 'en' %}MAREV STARS FC<small>FOOTBALL ACADEMY · VARNA</small>{% else %}ФК МАРЕВ СТАРС<small>ФУТБОЛНА ШКОЛА · ВАРНА</small>{% endif %}</span>
         </a>
         <div class="nav-controls">
@@ -67,7 +67,7 @@
     <div class="footer-inner">
         <div class="footer-brand">
             <a class="logo-wrap" href="{% url 'team:home' %}">
-                <img src="{% static 'images/logo.png' %}" alt="" class="logo-img" width="40" height="50">
+                <img src="{% static 'images/logo.png' %}" alt="" class="logo-img" width="44" height="44">
                 <span class="logo-text">{% if site_language == 'en' %}MAREV STARS FC<small>VARNA · BULGARIA</small>{% else %}ФК МАРЕВ СТАРС<small>ВАРНА · БЪЛГАРИЯ</small>{% endif %}</span>
             </a>
             <p>{% if site_language == 'en' %}Studentska Sports Ground (Zhechka Karamfilova Pitch) &amp; ul. Fernando Magellan, Varna.{% else %}СК „Студентска“ (игрище „Жечка Карамфилова“) и ул. „Фернандо Магелан“, Варна.{% endif %}</p>
