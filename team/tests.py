@@ -144,13 +144,14 @@ class PortalAuthAdminAndCheckoutTests(TestCase):
         self.assertTrue(parent.check_password('NewParentPass456!'))
 
         # Google Sheet row before paying shows phone, 65.00 due, Неплатено & Bulgarian month
-        _, unpaid_rows = build_sheet_rows('2026-12')
+        _, unpaid_rows, unpaid_summary = build_sheet_rows('2026-12')
         self.assertEqual(unpaid_rows[0][0], 'Борис Георгиев')
         self.assertEqual(unpaid_rows[0][1], 'Иван Георгиев')
         self.assertEqual(unpaid_rows[0][2], '0888123456')
         self.assertEqual(unpaid_rows[0][5], '65.00')
         self.assertEqual(unpaid_rows[0][6], 'Неплатено')
         self.assertEqual(unpaid_rows[0][7], 'Декември 2026')
+        self.assertEqual(unpaid_summary[1][1], 1)
 
         # Checkout -> Simulate payment -> redirects to celebratory receipt & updates Google Sheet
         self.client.post(reverse('team:checkout_start'), {'billing_month': '2026-12'})
@@ -159,12 +160,13 @@ class PortalAuthAdminAndCheckoutTests(TestCase):
         paid_resp = self.client.post(reverse('team:checkout_order', args=[payment.order_id]), {'action': 'simulate_paid'})
         self.assertRedirects(paid_resp, f"{reverse('team:checkout_receipt', args=[payment.order_id])}?paid=1")
 
-        _, paid_rows = build_sheet_rows('2026-12')
+        _, paid_rows, paid_summary = build_sheet_rows('2026-12')
         self.assertEqual(paid_rows[0][5], '0.00')
         self.assertEqual(paid_rows[0][6], 'Платено')
         self.assertEqual(paid_rows[0][9], payment.order_id)
-        self.assertIn(f'/checkout/{payment.order_id}/receipt/', paid_rows[0][10])
-        self.assertIn('=HYPERLINK(', paid_rows[0][10])
+        self.assertTrue(paid_rows[0][10].endswith(f'/checkout/{payment.order_id}/receipt/'))
+        self.assertNotIn('=HYPERLINK', paid_rows[0][10])
+        self.assertEqual(paid_summary[4][1], '65.00')
 
         # Admin panel sees updated email, can edit email & password without 2FA, and can delete parent
         self.client.logout()
@@ -455,7 +457,7 @@ class PaymentRetentionCoachesAndReceiptTests(TestCase):
         )
 
         # Coaches do NOT appear in Google Sheet rows & cannot start fee checkout
-        _, rows = build_sheet_rows('2026-12')
+        _, rows, _ = build_sheet_rows('2026-12')
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0][1], 'Петър Стоянов')
         self.assertEqual(rows[0][2], '0899111222')
@@ -505,7 +507,7 @@ class PaymentRetentionCoachesAndReceiptTests(TestCase):
         self.assertContains(home, 'VISA')
         self.assertContains(home, 'Mastercard')
         self.assertContains(home, 'Apple Pay')
-        self.assertContains(home, 'G Pay')
+        self.assertContains(home, 'Google Pay')
 
         terms = self.client.get(reverse('team:terms'))
         self.assertContains(terms, '177117526')
@@ -564,3 +566,22 @@ class PaymentRetentionCoachesAndReceiptTests(TestCase):
         self.assertRedirects(dup_resp, reverse('team:account'))
         dup_pending.refresh_from_db()
         self.assertEqual(dup_pending.status, 'cancelled')
+
+        # Forgot password via 2FA email OTP resets password cleanly
+        self.client.logout()
+        with override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend', BREVO_API_KEY=''):
+            mail.outbox.clear()
+            forgot_resp = self.client.post(reverse('team:forgot_password'), {'email': 'petar@example.com'})
+            self.assertRedirects(forgot_resp, reverse('team:forgot_password_verify'))
+            reset_otp = EmailOTP.objects.get(user=parent, purpose='reset_password', is_used=False)
+            self.assertIn('С уважение,', mail.outbox[0].alternatives[0][0])
+
+            verify_resp = self.client.post(reverse('team:forgot_password_verify'), {
+                'action': 'verify',
+                'code': reset_otp.code,
+                'new_password': 'ForgotResetPass789!',
+                'confirm_password': 'ForgotResetPass789!',
+            })
+            self.assertRedirects(verify_resp, reverse('team:login'))
+            parent.refresh_from_db()
+            self.assertTrue(parent.check_password('ForgotResetPass789!'))

@@ -40,6 +40,7 @@ function doPost(e) {
   const allRows = [headers].concat(rows);
 
   sheet.clearContents();
+  sheet.getRange(1, 1, Math.max(sheet.getLastRow(), rows.length + 10, 50), 14).setBackground(null).setFontColor(null);
   sheet.getRange(1, 1, allRows.length, headers.length).setValues(allRows);
 
   // Generous balanced column widths & row heights
@@ -69,13 +70,42 @@ function doPost(e) {
     sheet.getRange(2, 5, rows.length, centerCols).setHorizontalAlignment('center');
   }
 
-  // Highlight Paid vs Unpaid in column G (index 7)
+  // Highlight Paid vs Unpaid in column G (index 7) and set locale-safe RichText links in column K (index 11)
   for (let i = 0; i < rows.length; i++) {
     const statusCell = sheet.getRange(i + 2, 7);
     if (rows[i][6] === 'Платено') {
       statusCell.setBackground('#d9f2e4').setFontColor('#145a32').setFontWeight('bold');
     } else {
       statusCell.setBackground('#fbe3e6').setFontColor('#8b1e24').setFontWeight('bold');
+    }
+    const receiptUrl = rows[i].length > 10 ? String(rows[i][10] || '').trim() : '';
+    if (receiptUrl && receiptUrl.indexOf('http') === 0) {
+      const richLink = SpreadsheetApp.newRichTextValue()
+        .setText('Разписка ↗')
+        .setLinkUrl(receiptUrl)
+        .build();
+      sheet.getRange(i + 2, 11).setRichTextValue(richLink);
+    }
+  }
+
+  // Accounting summary columns (M:N)
+  const summary = data.summary || [];
+  if (summary.length > 0) {
+    sheet.setColumnWidth(12, 36);
+    sheet.setColumnWidth(13, 210);
+    sheet.setColumnWidth(14, 145);
+    const sumRange = sheet.getRange(1, 13, summary.length, 2);
+    sumRange.setValues(summary).setVerticalAlignment('middle');
+    sheet.getRange(1, 13, 1, 2)
+      .setBackground('#0b2033')
+      .setFontColor('#e7bd53')
+      .setFontWeight('bold');
+    if (summary.length > 1) {
+      sheet.getRange(2, 13, summary.length - 1, 2)
+        .setBackground('#f5f8fc')
+        .setFontColor('#0b2033')
+        .setFontWeight('bold');
+      sheet.getRange(2, 14, summary.length - 1, 1).setHorizontalAlignment('right');
     }
   }
 

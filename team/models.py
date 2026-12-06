@@ -171,6 +171,7 @@ class EmailOTP(models.Model):
         ('login', 'Вход'),
         ('change_email', 'Смяна на имейл'),
         ('change_password', 'Смяна на парола'),
+        ('reset_password', 'Възстановяване на парола'),
     )
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='email_otps', on_delete=models.CASCADE)

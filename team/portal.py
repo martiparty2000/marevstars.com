@@ -229,6 +229,119 @@ def logout_view(request):
     return redirect('team:home')
 
 
+def forgot_password_view(request):
+    if request.user.is_authenticated:
+        return redirect('team:staff_dashboard' if is_owner_admin(request.user) else 'team:account')
+
+    en = request.session.get('site_language') == 'en'
+    error = ''
+    email_value = ''
+    if request.method == 'POST':
+        email_value = request.POST.get('email', '').strip()
+        try:
+            validate_email(email_value)
+        except ValidationError:
+            error = 'Please enter a valid email address.' if en else 'Въведете валиден имейл адрес.'
+        else:
+            user = UserProfile.objects.filter(email__iexact=email_value, is_active=True).order_by('-is_superuser', 'pk').first()
+            request.session['pending_reset_email'] = email_value
+            if user:
+                otp, delivery = _issue_otp(
+                    user,
+                    remember_me=True,
+                    purpose='reset_password',
+                    target_email=user.email,
+                    base_url=resolve_base_url(request),
+                )
+                request.session['pending_reset_user_id'] = user.pk
+                request.session['pending_reset_otp_id'] = otp.pk
+                if not delivery['sent'] and _is_local_host(request):
+                    request.session['pending_reset_dev_code'] = otp.code
+                else:
+                    request.session.pop('pending_reset_dev_code', None)
+            else:
+                for key in ('pending_reset_user_id', 'pending_reset_otp_id', 'pending_reset_dev_code'):
+                    request.session.pop(key, None)
+            return redirect('team:forgot_password_verify')
+
+    return render(request, 'forgot_password.html', {
+        'error': error,
+        'email_value': email_value,
+    })
+
+
+def forgot_password_verify_view(request):
+    email_label = request.session.get('pending_reset_email', '')
+    if not email_label:
+        return redirect('team:forgot_password')
+
+    en = request.session.get('site_language') == 'en'
+    error = ''
+    user_id = request.session.get('pending_reset_user_id')
+    otp_id = request.session.get('pending_reset_otp_id')
+    user = UserProfile.objects.filter(pk=user_id, is_active=True).first() if user_id else None
+    otp = EmailOTP.objects.filter(pk=otp_id, user=user, purpose='reset_password').first() if (user and otp_id) else None
+
+    if request.method == 'POST':
+        action = request.POST.get('action', 'verify')
+        if action == 'resend':
+            if user and user.email:
+                otp, delivery = _issue_otp(
+                    user,
+                    remember_me=True,
+                    purpose='reset_password',
+                    target_email=user.email,
+                    base_url=resolve_base_url(request),
+                )
+                request.session['pending_reset_otp_id'] = otp.pk
+                if not delivery['sent'] and _is_local_host(request):
+                    request.session['pending_reset_dev_code'] = otp.code
+                else:
+                    request.session.pop('pending_reset_dev_code', None)
+            messages.success(
+                request,
+                'If the account exists, a new verification code has been sent.'
+                if en else
+                'Ако има профил с този имейл, беше изпратен нов 6-цифрен код.',
+            )
+            return redirect('team:forgot_password_verify')
+
+        entered = ''.join(request.POST.get('code', '').split())
+        new_pw = request.POST.get('new_password', '')
+        confirm_pw = request.POST.get('confirm_password', '')
+
+        if len(new_pw) < 8:
+            error = 'New password must be at least 8 characters.' if en else 'Новата парола трябва да е поне 8 символа.'
+        elif new_pw != confirm_pw:
+            error = 'Passwords do not match.' if en else 'Двете пароли не съвпадат.'
+        elif not otp or not otp.is_valid():
+            error = 'Invalid or expired verification code.' if en else 'Кодът е невалиден или изтекъл.'
+        elif secrets.compare_digest(entered, otp.code):
+            otp.is_used = True
+            otp.save(update_fields=['is_used'])
+            user.set_password(new_pw)
+            user.save(update_fields=['password'])
+            for key in ('pending_reset_user_id', 'pending_reset_otp_id', 'pending_reset_email', 'pending_reset_dev_code'):
+                request.session.pop(key, None)
+            messages.success(
+                request,
+                'Your password has been updated. You can now log in.'
+                if en else
+                'Паролата е обновена успешно. Вече можете да влезете.',
+            )
+            return redirect('team:login')
+        else:
+            otp.attempts += 1
+            otp.save(update_fields=['attempts'])
+            error = 'Incorrect verification code.' if en else 'Грешен код за потвърждение.'
+
+    return render(request, 'forgot_password_verify.html', {
+        'pending_email': email_label,
+        'error': error,
+        'dev_code': request.session.get('pending_reset_dev_code') if _is_local_host(request) else '',
+    })
+
+
 def _current_billing_month():
     return timezone.localdate().strftime('%Y-%m')
 

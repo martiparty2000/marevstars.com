@@ -17,6 +17,8 @@ urlpatterns = [
     # Login (admin-provisioned accounts only; no public registration), 2FA & Parent Portal
     path('login/', portal.login_view, name='login'),
     path('login/verify/', portal.verify_2fa_view, name='verify_2fa'),
+    path('login/forgot/', portal.forgot_password_view, name='forgot_password'),
+    path('login/forgot/verify/', portal.forgot_password_verify_view, name='forgot_password_verify'),
     path('logout/', portal.logout_view, name='logout'),
     path('account/', portal.account_view, name='account'),
     path('account/verify/', portal.account_verify_view, name='account_verify'),

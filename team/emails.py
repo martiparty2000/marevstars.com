@@ -217,6 +217,12 @@ def send_2fa_email(user, recipient_email, code, purpose='login', base_url=''):
             'Потвърдете смяната на парола',
             'Заявена е смяна на паролата на профила ви. Въведете следния код за потвърждение:',
         ),
+        'reset_password': (
+            'Код за нова парола — ФК Марев Старс',
+            'ВЪЗСТАНОВЯВАНЕ НА ПАРОЛА',
+            'Задайте нова парола за профила си',
+            'Получихме заявка за забравена парола. Въведете следния 6-цифрен код, за да зададете нова парола:',
+        ),
     }
     subject, eyebrow, heading, intro = purpose_copy.get(purpose, purpose_copy['login'])
     display_name = user.full_name or recipient_email

@@ -27,11 +27,14 @@ SHEET_HEADERS = [
 
 
 def build_sheet_rows(billing_month=None, base_url=''):
-    """Build spreadsheet rows listing all kids, parents, phone, amount due, status, and receipt link."""
+    """Build spreadsheet rows and monthly accounting summary for Google Sheets."""
+    from decimal import Decimal
+
     month = billing_month or timezone.localdate().strftime('%Y-%m')
     month_label = format_month_bg(month)
     origin = (base_url or resolve_base_url()).rstrip('/')
-    fee = str(settings.MONTHLY_FEE_EUR)
+    fee_decimal = Decimal(str(settings.MONTHLY_FEE_EUR)).quantize(Decimal('0.01'))
+    fee = f'{fee_decimal:.2f}'
     members = UserProfile.objects.filter(role='player').order_by('child_full_name', 'full_name')
 
     payments_by_user = {}
@@ -39,13 +42,21 @@ def build_sheet_rows(billing_month=None, base_url=''):
         payments_by_user.setdefault(payment.user_id, payment)
 
     rows = []
+    paid_count = 0
+    unpaid_count = 0
+    collected_eur = Decimal('0.00')
+    remaining_eur = Decimal('0.00')
+
     for member in members:
         paid_order = payments_by_user.get(member.pk)
         is_paid = paid_order is not None
-        receipt_cell = (
-            f'=HYPERLINK("{origin}/checkout/{paid_order.order_id}/receipt/", "Разписка ↗")'
-            if is_paid else ''
-        )
+        if is_paid:
+            paid_count += 1
+            collected_eur += paid_order.amount_eur
+        else:
+            unpaid_count += 1
+            remaining_eur += fee_decimal
+        receipt_url = f'{origin}/checkout/{paid_order.order_id}/receipt/' if is_paid else ''
         rows.append([
             member.child_full_name or member.full_name,
             member.full_name,
@@ -57,9 +68,18 @@ def build_sheet_rows(billing_month=None, base_url=''):
             month_label,
             timezone.localtime(paid_order.paid_at).strftime('%d.%m.%Y %H:%M') if is_paid and paid_order.paid_at else '',
             paid_order.order_id if is_paid else '',
-            receipt_cell,
+            receipt_url,
         ])
-    return month, rows
+
+    summary = [
+        ['Финансов отчет', month_label],
+        ['Записани ученици', len(rows)],
+        ['Платили', paid_count],
+        ['Неплатили', unpaid_count],
+        ['Събрана сума (€)', f'{collected_eur:.2f}'],
+        ['Остават за събиране (€)', f'{remaining_eur:.2f}'],
+    ]
+    return month, rows, summary
 
 
 def google_sheets_configured():
@@ -87,8 +107,8 @@ def _load_service_account_creds():
 
 
 def sync_members_to_sheet(billing_month=None):
-    """Sync kids, parents, amount due, and payment status to Google Sheets."""
-    month, rows = build_sheet_rows(billing_month)
+    """Sync kids, parents, amount due, status, and monthly accounting summary to Google Sheets."""
+    month, rows, summary = build_sheet_rows(billing_month)
     sheet_id = settings.GOOGLE_SHEET_ID.strip()
     if not sheet_id:
         return {'synced': False, 'reason': 'Липсва GOOGLE_SHEET_ID.'}
@@ -107,6 +127,7 @@ def sync_members_to_sheet(billing_month=None):
             worksheet = spreadsheet.worksheet(settings.GOOGLE_SHEET_TAB) if settings.GOOGLE_SHEET_TAB else spreadsheet.sheet1
             worksheet.clear()
             worksheet.update([SHEET_HEADERS] + rows, range_name='A1', value_input_option='USER_ENTERED')
+            worksheet.update(summary, range_name='M1', value_input_option='USER_ENTERED')
             return {'synced': True, 'method': 'gspread', 'rows': len(rows), 'month': month}
         except Exception as exc:
             logger.exception('Google Sheets gspread sync failed: %s', exc)
@@ -122,6 +143,7 @@ def sync_members_to_sheet(billing_month=None):
             'month': month,
             'headers': SHEET_HEADERS,
             'rows': rows,
+            'summary': summary,
         }).encode('utf-8')
         try:
             req = urlrequest.Request(
