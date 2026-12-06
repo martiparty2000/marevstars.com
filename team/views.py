@@ -14,6 +14,7 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.core.management import call_command
 from django.views.decorators.http import require_GET, require_POST
 
+from .fixtures import get_fixtures_data
 from .models import SupportMessage, SupportTicket, UserProfile
 
 logger = logging.getLogger(__name__)
@@ -122,7 +123,13 @@ COACHES = [
 
 # --- Public Views ---
 def home_view(request):
-    return render(request, 'home.html', {'coaches': COACHES})
+    fixtures_data = get_fixtures_data()
+    home_matches = fixtures_data['upcoming_matches'][:4] or fixtures_data['past_matches'][:4]
+    return render(request, 'home.html', {
+        'coaches': COACHES,
+        'home_matches': home_matches,
+        'has_upcoming_matches': bool(fixtures_data['upcoming_matches']),
+    })
 
 def schedule_view(request):
     return render(request, 'schedule.html')

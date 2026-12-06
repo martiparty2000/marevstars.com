@@ -44,7 +44,7 @@
             </div>
             <div>
                 <span>{% if site_language == 'en' %}First session{% else %}Пробна тренировка{% endif %}</span>
-                <strong>{% if site_language == 'en' %}Free of charge{% else %}Безплатна{% endif %}</strong>
+                <strong class="pitch-highlight"><i class="pitch-dot" aria-hidden="true"></i>{% if site_language == 'en' %}Free of charge{% else %}Безплатна{% endif %}</strong>
             </div>
             <div>
                 <span>{% if site_language == 'en' %}Monthly fee{% else %}Месечна такса{% endif %}</span>
@@ -53,6 +53,47 @@
         </div>
     </div>
 </section>
+
+{% if home_matches %}
+<section class="band band-matches" aria-labelledby="home-matches-title">
+    <div class="wrap">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow eyebrow-pitch">{% if site_language == 'en' %}BFU Championship · Season 2026/27 · U15{% else %}Първенство на БФС · Сезон 2026/27 · U15{% endif %}</p>
+                <h2 id="home-matches-title">{% if has_upcoming_matches %}{% if site_language == 'en' %}Upcoming matches{% else %}Предстоящи мачове и турнири{% endif %}{% else %}{% if site_language == 'en' %}Recent U15 fixtures{% else %}Мачове от сезона (U15){% endif %}{% endif %}</h2>
+            </div>
+            <a class="text-link" href="{% url 'team:fixtures' %}">{% if site_language == 'en' %}Full match schedule{% else %}Виж цялата програма{% endif %} →</a>
+        </div>
+        <div class="match-strip-grid">
+            {% for m in home_matches %}
+            <article class="match-strip-card {% if m.is_home_match %}is-home{% else %}is-away{% endif %}">
+                <div class="match-card-top">
+                    <span class="match-round-badge">{% if site_language == 'en' %}Round{% else %}Кръг{% endif %} {{ m.round_number }}</span>
+                    <span class="match-venue-pill {% if m.is_home_match %}venue-home{% else %}venue-away{% endif %}">
+                        {% if m.is_home_match %}{% if site_language == 'en' %}Home{% else %}Домакин{% endif %}{% else %}{% if site_language == 'en' %}Away{% else %}Гост{% endif %}{% endif %}
+                    </span>
+                </div>
+                <div class="match-card-teams">
+                    <div class="match-team {% if 'Марев' in m.home_team %}is-club{% endif %}">{{ m.home_team }}</div>
+                    <div class="match-score-pill">
+                        {% if m.has_result %}
+                            {{ m.home_score }} : {{ m.away_score }}
+                        {% else %}
+                            VS
+                        {% endif %}
+                    </div>
+                    <div class="match-team {% if 'Марев' in m.away_team %}is-club{% endif %}">{{ m.away_team }}</div>
+                </div>
+                <div class="match-card-foot">
+                    <time datetime="{{ m.match_date|date:'Y-m-d' }}">{{ m.match_date|date:'d.m.Y' }} · {{ m.match_time|time:'H:i' }}</time>
+                    <span>{% if m.is_home_match %}{{ m.venue|default:'Спортпалас' }}{% else %}{% if site_language == 'en' %}Away{% else %}Гостуване{% endif %}{% endif %}</span>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
 
 <section class="band band-offer" aria-labelledby="offer-title">
     <div class="wrap">
@@ -167,10 +208,10 @@
     </div>
 </section>
 
-<section class="band band-cta" aria-label="{% if site_language == 'en' %}Join a session{% else %}Записване за тренировка{% endif %}">
+<section class="band band-cta band-cta-pitch" aria-label="{% if site_language == 'en' %}Join a session{% else %}Записване за тренировка{% endif %}">
     <div class="wrap contact-banner-clean">
         <div>
-            <p class="eyebrow">{% if site_language == 'en' %}Direct contact · Varna{% else %}Директна връзка · Варна{% endif %}</p>
+            <p class="eyebrow eyebrow-pitch">{% if site_language == 'en' %}Direct contact · Varna{% else %}Директна връзка · Варна{% endif %}</p>
             <h2>{% if site_language == 'en' %}Book a free trial session{% else %}Уговорете безплатна първа тренировка{% endif %}</h2>
             <p>{% if site_language == 'en' %}Call Head Coach Blagovest Marev directly to pick the right group and time.{% else %}Обадете се на главния треньор Благовест Марев, за да изберем подходящата група и ден.{% endif %}</p>
         </div>

@@ -41,6 +41,9 @@ class PublicPagesTests(TestCase):
         response = self.client.get(reverse('team:home'), {'lang': 'bg'})
         self.assertContains(response, reverse('team:login'))
         self.assertNotContains(response, '/register/')
+        self.assertContains(response, 'band-matches')
+        self.assertContains(response, 'band-cta-pitch')
+        self.assertContains(response, reverse('team:fixtures'))
 
 
 class PortalAuthAdminAndCheckoutTests(TestCase):
