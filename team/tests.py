@@ -174,3 +174,25 @@ class PortalAuthAdminAndCheckoutTests(TestCase):
 
         self.client.post(reverse('team:staff_dashboard'), {'action': 'delete_account', 'user_id': parent.pk})
         self.assertFalse(UserProfile.objects.filter(pk=parent.pk).exists())
+
+
+class InitialAdminBootstrapTests(TestCase):
+    def test_bootstrap_handles_empty_initial_admin_egn(self):
+        import os
+        from unittest.mock import patch
+        from .middleware import EnsureDatabaseReadyMiddleware
+
+        EnsureDatabaseReadyMiddleware._admin_bootstrapped = False
+        with patch.dict(os.environ, {
+            'INITIAL_ADMIN_EGN': '',
+            'INITIAL_ADMIN_EMAIL': 'boot@example.com',
+            'INITIAL_ADMIN_PASSWORD': 'BootPassword123!',
+        }):
+            mw = EnsureDatabaseReadyMiddleware(lambda r: None)
+            mw.ensure_initial_support_admin()
+
+        created = UserProfile.objects.get(email='boot@example.com')
+        self.assertTrue(created.is_superuser)
+        self.assertTrue(created.check_password('BootPassword123!'))
+        self.assertTrue(created.email_2fa_enabled)
+        EnsureDatabaseReadyMiddleware._admin_bootstrapped = False
