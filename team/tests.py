@@ -574,7 +574,17 @@ class PaymentRetentionCoachesAndReceiptTests(TestCase):
             forgot_resp = self.client.post(reverse('team:forgot_password'), {'email': 'petar@example.com'})
             self.assertRedirects(forgot_resp, reverse('team:forgot_password_verify'))
             reset_otp = EmailOTP.objects.get(user=parent, purpose='reset_password', is_used=False)
-            self.assertIn('С уважение,', mail.outbox[0].alternatives[0][0])
+            email_html = mail.outbox[0].alternatives[0][0]
+            self.assertIn('С уважение,', email_html)
+            self.assertNotIn('⏱', email_html)
+
+            bad_check = self.client.post(reverse('team:forgot_password_check_code'), {'code': '000000'})
+            self.assertEqual(bad_check.status_code, 200)
+            self.assertFalse(bad_check.json()['valid'])
+
+            good_check = self.client.post(reverse('team:forgot_password_check_code'), {'code': reset_otp.code})
+            self.assertEqual(good_check.status_code, 200)
+            self.assertTrue(good_check.json()['valid'])
 
             verify_resp = self.client.post(reverse('team:forgot_password_verify'), {
                 'action': 'verify',

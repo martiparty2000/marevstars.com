@@ -12,7 +12,7 @@ from django.contrib.auth.hashers import make_password
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db.models import F
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -339,6 +339,40 @@ def forgot_password_verify_view(request):
         'pending_email': email_label,
         'error': error,
         'dev_code': request.session.get('pending_reset_dev_code') if _is_local_host(request) else '',
+    })
+
+
+@require_POST
+def forgot_password_check_code(request):
+    en = request.session.get('site_language') == 'en'
+    code = ''.join((request.POST.get('code') or '').split())
+    user_id = request.session.get('pending_reset_user_id')
+    otp_id = request.session.get('pending_reset_otp_id')
+
+    if len(code) != 6 or not user_id or not otp_id:
+        return JsonResponse({
+            'valid': False,
+            'message': 'Invalid or expired code.' if en else 'Невалиден или изтекъл код.',
+        })
+
+    otp = EmailOTP.objects.filter(pk=otp_id, user_id=user_id, purpose='reset_password').first()
+    if not otp or not otp.is_valid():
+        return JsonResponse({
+            'valid': False,
+            'message': 'Code has expired or too many attempts.' if en else 'Кодът е изтекъл или твърде много опити.',
+        })
+
+    if secrets.compare_digest(code, otp.code):
+        return JsonResponse({
+            'valid': True,
+            'message': 'Code confirmed — enter your new password.' if en else 'Кодът е потвърден — въведете новата парола.',
+        })
+
+    otp.attempts += 1
+    otp.save(update_fields=['attempts'])
+    return JsonResponse({
+        'valid': False,
+        'message': 'Incorrect code.' if en else 'Грешен код за потвърждение.',
     })
 
 

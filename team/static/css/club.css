@@ -60,6 +60,8 @@ h3 { font-size: 1.45rem; font-weight: 700; }
 .button-outline { background: transparent; color: var(--gold); }
 .text-link { display: inline-flex; gap: 12px; align-items: center; min-height: 44px; font-size: .9rem; color: var(--gold); font-weight: 600; text-decoration: none; }
 .text-link:hover { text-decoration: underline; }
+button.text-link { padding: 0; border: 0; background: transparent; cursor: pointer; }
+.resend-form { margin-top: 10px; }
 .hero-notes { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 30px; color: var(--muted); font-size: .83rem; }
 .hero-notes span { display: inline-flex; align-items: center; gap: 8px; }
 .hero-notes span::before { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); content: ''; }
@@ -1129,6 +1131,20 @@ input.is-invalid, select.is-invalid, textarea.is-invalid {
   content: '!';
 }
 .otp-input { text-align: center; font-size: 1.6rem; font-weight: 800; letter-spacing: .32em; }
+.otp-input.is-valid-code { border-color: #3fa370 !important; box-shadow: 0 0 0 3px rgba(63, 163, 112, .25) !important; }
+.otp-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 700;
+  animation: checkPop .22s ease-out;
+}
+.otp-status-valid { border: 1px solid #3fa370; background: #143d2b; color: #9cf5c7; }
+.otp-status-invalid { border: 1px solid #b84b53; background: #361920; color: #ffd9dc; }
 .resend-form { margin-top: 14px; text-align: center; }
 .resend-btn { border: 0; background: transparent; cursor: pointer; font-size: .86rem; }
 

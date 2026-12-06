@@ -245,7 +245,7 @@ def send_2fa_email(user, recipient_email, code, purpose='login', base_url=''):
         f'font-family:\'Courier New\',Consolas,monospace;line-height:1.1;">{html.escape(code)}</div>'
         '<div style="margin-top:14px;display:inline-block;padding:5px 14px;border-radius:999px;'
         'background:rgba(231,189,83,0.16);border:1px solid rgba(231,189,83,0.38);color:#f3cd64;'
-        'font-size:12px;font-weight:700;">⏱ Валиден 10 минути</div>'
+        'font-size:12px;font-weight:700;">Валиден 10 минути</div>'
         '</div>'
     )
     html_body = _render_club_email_html(

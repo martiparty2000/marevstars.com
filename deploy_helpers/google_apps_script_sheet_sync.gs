@@ -53,59 +53,113 @@ function doPost(e) {
     sheet.setRowHeights(2, rows.length, 34);
   }
 
-  // Clean club formatting
-  const headerRange = sheet.getRange(1, 1, 1, headers.length);
+  // Clean executive club formatting
+  const totalCols = headers.length;
+  const headerRange = sheet.getRange(1, 1, 1, totalCols);
+  sheet.setRowHeight(1, 38);
   headerRange
+    .setFontFamily('Roboto')
+    .setFontSize(10)
     .setBackground('#0b2033')
     .setFontColor('#e7bd53')
     .setFontWeight('bold')
     .setHorizontalAlignment('center')
-    .setVerticalAlignment('middle');
+    .setVerticalAlignment('middle')
+    .setBorder(true, true, true, true, true, false, '#0b2033', SpreadsheetApp.BorderStyle.SOLID)
+    .setBorder(null, null, true, null, null, null, '#e7bd53', SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
   sheet.setFrozenRows(1);
 
   if (rows.length > 0) {
-    const bodyRange = sheet.getRange(2, 1, rows.length, headers.length);
-    bodyRange.setVerticalAlignment('middle');
-    const centerCols = Math.max(1, headers.length - 4);
+    sheet.setRowHeights(2, rows.length, 32);
+    const bodyRange = sheet.getRange(2, 1, rows.length, totalCols);
+    bodyRange
+      .setFontFamily('Roboto')
+      .setFontSize(10)
+      .setFontColor('#0f1d2e')
+      .setVerticalAlignment('middle')
+      .setBorder(true, true, true, true, true, true, '#d0dce8', SpreadsheetApp.BorderStyle.SOLID);
+    sheet.getRange(1, 1, rows.length + 1, totalCols)
+      .setBorder(true, true, true, true, null, null, '#0b2033', SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
+
+    const centerCols = Math.max(1, totalCols - 4);
     sheet.getRange(2, 5, rows.length, centerCols).setHorizontalAlignment('center');
+    sheet.getRange(2, 1, rows.length, 1).setFontWeight('bold');
+    sheet.getRange(2, 6, rows.length, 1).setNumberFormat('0.00" €"').setFontWeight('bold');
+    if (totalCols >= 10) {
+      sheet.getRange(2, 10, rows.length, 1).setFontWeight('bold').setFontColor('#334e68');
+    }
   }
 
-  // Highlight Paid vs Unpaid in column G (index 7) and set locale-safe RichText links in column K (index 11)
+  // Zebra stripes, Paid/Unpaid badge in G (col 7), and locale-safe RichText links in K (col 11)
   for (let i = 0; i < rows.length; i++) {
-    const statusCell = sheet.getRange(i + 2, 7);
+    const rowIdx = i + 2;
+    const zebraBg = i % 2 === 0 ? '#ffffff' : '#f4f8fc';
+    sheet.getRange(rowIdx, 1, 1, totalCols).setBackground(zebraBg);
+
+    const statusCell = sheet.getRange(rowIdx, 7);
     if (rows[i][6] === 'Платено') {
       statusCell.setBackground('#d9f2e4').setFontColor('#145a32').setFontWeight('bold');
     } else {
       statusCell.setBackground('#fbe3e6').setFontColor('#8b1e24').setFontWeight('bold');
     }
+
     const receiptUrl = rows[i].length > 10 ? String(rows[i][10] || '').trim() : '';
     if (receiptUrl && receiptUrl.indexOf('http') === 0) {
       const richLink = SpreadsheetApp.newRichTextValue()
         .setText('Разписка ↗')
         .setLinkUrl(receiptUrl)
+        .setTextStyle(
+          SpreadsheetApp.newTextStyle()
+            .setForegroundColor('#1659a6')
+            .setBold(true)
+            .setUnderline(true)
+            .build()
+        )
         .build();
-      sheet.getRange(i + 2, 11).setRichTextValue(richLink);
+      sheet.getRange(rowIdx, 11).setRichTextValue(richLink).setHorizontalAlignment('center');
     }
   }
 
-  // Accounting summary columns (M:N)
+  // Executive accounting summary card (M:N)
   const summary = data.summary || [];
   if (summary.length > 0) {
     sheet.setColumnWidth(12, 36);
-    sheet.setColumnWidth(13, 210);
-    sheet.setColumnWidth(14, 145);
+    sheet.setColumnWidth(13, 220);
+    sheet.setColumnWidth(14, 150);
     const sumRange = sheet.getRange(1, 13, summary.length, 2);
-    sumRange.setValues(summary).setVerticalAlignment('middle');
+    sumRange
+      .setValues(summary)
+      .setFontFamily('Roboto')
+      .setFontSize(10)
+      .setVerticalAlignment('middle')
+      .setBorder(true, true, true, true, true, true, '#d0dce8', SpreadsheetApp.BorderStyle.SOLID)
+      .setBorder(true, true, true, true, null, null, '#0b2033', SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
+
     sheet.getRange(1, 13, 1, 2)
       .setBackground('#0b2033')
       .setFontColor('#e7bd53')
-      .setFontWeight('bold');
+      .setFontWeight('bold')
+      .setHorizontalAlignment('center')
+      .setBorder(null, null, true, null, null, null, '#e7bd53', SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
+
     if (summary.length > 1) {
       sheet.getRange(2, 13, summary.length - 1, 2)
-        .setBackground('#f5f8fc')
+        .setBackground('#f8fafc')
         .setFontColor('#0b2033')
         .setFontWeight('bold');
       sheet.getRange(2, 14, summary.length - 1, 1).setHorizontalAlignment('right');
+
+      for (let s = 1; s < summary.length; s++) {
+        const label = String(summary[s][0] || '');
+        const cardRow = sheet.getRange(s + 1, 13, 1, 2);
+        if (label.indexOf('Събрана') !== -1) {
+          cardRow.setBackground('#d9f2e4').setFontColor('#145a32');
+        } else if (label.indexOf('Остават') !== -1) {
+          cardRow.setBackground('#fdf6e2').setFontColor('#8a6100');
+        } else if (s % 2 === 1) {
+          cardRow.setBackground('#ffffff');
+        }
+      }
     }
   }
 
