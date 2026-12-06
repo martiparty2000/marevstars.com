@@ -34,7 +34,7 @@ function doPost(e) {
   const sheet = data.tab ? (ss.getSheetByName(data.tab) || ss.insertSheet(data.tab)) : ss.getSheets()[0];
 
   const headers = data.headers || [
-    'Дете', 'Родител', 'Телефон', 'Имейл', 'Група', 'За плащане (€)', 'Статус', 'Месец', 'Дата на плащане', 'Поръчка'
+    'Дете', 'Родител', 'Телефон', 'Имейл', 'Група', 'За плащане (€)', 'Статус', 'Месец', 'Дата на плащане', 'Поръчка', 'Разписка'
   ];
   const rows = data.rows || [];
   const allRows = [headers].concat(rows);
@@ -43,7 +43,7 @@ function doPost(e) {
   sheet.getRange(1, 1, allRows.length, headers.length).setValues(allRows);
 
   // Generous balanced column widths & row heights
-  const colWidths = [215, 215, 165, 265, 120, 175, 155, 175, 200, 210];
+  const colWidths = [215, 215, 165, 265, 120, 175, 155, 175, 200, 210, 145];
   for (let c = 0; c < Math.min(colWidths.length, headers.length); c++) {
     sheet.setColumnWidth(c + 1, colWidths[c]);
   }
@@ -65,7 +65,8 @@ function doPost(e) {
   if (rows.length > 0) {
     const bodyRange = sheet.getRange(2, 1, rows.length, headers.length);
     bodyRange.setVerticalAlignment('middle');
-    sheet.getRange(2, 5, rows.length, 5).setHorizontalAlignment('center');
+    const centerCols = Math.max(1, headers.length - 4);
+    sheet.getRange(2, 5, rows.length, centerCols).setHorizontalAlignment('center');
   }
 
   // Highlight Paid vs Unpaid in column G (index 7)

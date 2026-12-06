@@ -51,34 +51,17 @@
             </div>
             <form method="post" action="{% url 'team:checkout_start' %}" class="club-form compact-form">
                 {% csrf_token %}
-                <div class="form-two-col">
-                    <div class="form-group">
-                        <label for="id_billing_month">{% if site_language == 'en' %}Select month{% else %}Изберете месец{% endif %}</label>
-                        <select id="id_billing_month" name="billing_month">
-                            {% for opt in month_options %}
-                            <option value="{{ opt.code }}">
-                                {% if site_language == 'en' %}{{ opt.label_en }}{% else %}{{ opt.label_bg }}{% endif %}
-                                {% if opt.is_paid %} — ({% if site_language == 'en' %}Paid{% else %}Платено{% endif %}){% endif %}
-                            </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="id_promo_code">{% if site_language == 'en' %}Promo code (optional){% else %}Промо код (по избор){% endif %}</label>
-                        <input id="id_promo_code" name="promo_code" type="text" maxlength="32" autocomplete="off" placeholder="{% if site_language == 'en' %}e.g. STARS10{% else %}напр. STARS10{% endif %}" class="promo-input-upper">
-                    </div>
+                <div class="form-group">
+                    <label for="id_billing_month">{% if site_language == 'en' %}Select month{% else %}Изберете месец{% endif %}</label>
+                    <select id="id_billing_month" name="billing_month">
+                        {% for opt in month_options %}
+                        <option value="{{ opt.code }}">
+                            {% if site_language == 'en' %}{{ opt.label_en }}{% else %}{{ opt.label_bg }}{% endif %}
+                            {% if opt.is_paid %} — ({% if site_language == 'en' %}Paid{% else %}Платено{% endif %}){% endif %}
+                        </option>
+                        {% endfor %}
+                    </select>
                 </div>
-                <input type="hidden" name="terms_presented" value="1">
-                <label class="remember-row terms-check-row">
-                    <input type="checkbox" name="accept_terms" value="on" required>
-                    <span>
-                        {% if site_language == 'en' %}
-                        I agree to the <a href="{% url 'team:terms' %}" target="_blank" rel="noopener noreferrer">Terms &amp; Refund Policy</a> and <a href="{% url 'team:privacy' %}" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.
-                        {% else %}
-                        Съгласен съм с <a href="{% url 'team:terms' %}" target="_blank" rel="noopener noreferrer">Общите условия</a> и <a href="{% url 'team:privacy' %}" target="_blank" rel="noopener noreferrer">Политиката за поверителност</a>.
-                        {% endif %}
-                    </span>
-                </label>
                 <button class="mypos-pay-btn" type="submit">
                     <span class="mypos-btn-left">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
@@ -98,40 +81,6 @@
             </form>
         </article>
         {% endif %}
-
-        <article class="portal-box" aria-labelledby="payments-history-title">
-            <h2 id="payments-history-title">{% if site_language == 'en' %}Payment history{% else %}История на плащанията{% endif %}</h2>
-            {% if payments %}
-            <div class="table-scroll">
-                <table class="admin-table">
-                    <thead>
-                        <tr>
-                            <th>{% if site_language == 'en' %}Order{% else %}Поръчка{% endif %}</th>
-                            <th>{% if site_language == 'en' %}Month{% else %}Месец{% endif %}</th>
-                            <th>{% if site_language == 'en' %}Date &amp; time{% else %}Дата и час{% endif %}</th>
-                            <th>{% if site_language == 'en' %}Amount{% else %}Сума{% endif %}</th>
-                            <th>{% if site_language == 'en' %}Status{% else %}Статус{% endif %}</th>
-                            <th>{% if site_language == 'en' %}Receipt{% else %}Разписка{% endif %}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for p in payments %}
-                        <tr>
-                            <td><code>{{ p.order_id }}</code></td>
-                            <td>{{ p.billing_month }}</td>
-                            <td class="small">{{ p.display_time|date:"d.m.Y · H:i" }}</td>
-                            <td><strong>{{ p.amount_eur }} €</strong></td>
-                            <td><span class="status-badge status-{{ p.status }}">{{ p.get_status_display }}</span></td>
-                            <td><a class="receipt-link" href="{% url 'team:checkout_receipt' p.order_id %}" target="_blank" rel="noopener noreferrer">{% if site_language == 'en' %}Receipt ↗{% else %}Разписка ↗{% endif %}</a></td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            {% else %}
-            <p class="small">{% if site_language == 'en' %}No payments recorded yet.{% else %}Все още няма направени плащания.{% endif %}</p>
-            {% endif %}
-        </article>
     </div>
 
     <div class="account-col">
@@ -196,4 +145,41 @@
         </article>
     </div>
 </section>
+
+<article class="portal-box portal-history-full" aria-labelledby="payments-history-title">
+    <h2 id="payments-history-title">{% if site_language == 'en' %}Payment history{% else %}История на плащанията{% endif %}</h2>
+    {% if payments %}
+    <div class="table-scroll">
+        <table class="admin-table history-table">
+            <thead>
+                <tr>
+                    <th>{% if site_language == 'en' %}Order{% else %}Поръчка{% endif %}</th>
+                    <th>{% if site_language == 'en' %}Month{% else %}Месец{% endif %}</th>
+                    <th>{% if site_language == 'en' %}Date &amp; time{% else %}Дата и час{% endif %}</th>
+                    <th>{% if site_language == 'en' %}Amount{% else %}Сума{% endif %}</th>
+                    <th>{% if site_language == 'en' %}Status{% else %}Статус{% endif %}</th>
+                    <th>{% if site_language == 'en' %}Receipt{% else %}Разписка{% endif %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in payments %}
+                <tr>
+                    <td><code>{{ p.order_id }}</code></td>
+                    <td>{{ p.billing_month }}</td>
+                    <td class="small">{{ p.display_time|date:"d.m.Y · H:i" }}</td>
+                    <td>
+                        <strong>{{ p.amount_eur }} €</strong>
+                        {% if p.promo_code %}<span class="small">({{ p.promo_code }})</span>{% endif %}
+                    </td>
+                    <td><span class="status-badge status-{{ p.status }}">{{ p.get_status_display }}</span></td>
+                    <td><a class="receipt-link" href="{% url 'team:checkout_receipt' p.order_id %}" target="_blank" rel="noopener noreferrer">{% if site_language == 'en' %}Receipt ↗{% else %}Разписка ↗{% endif %}</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="small">{% if site_language == 'en' %}No payments recorded yet.{% else %}Все още няма направени плащания.{% endif %}</p>
+    {% endif %}
+</article>
 {% endblock %}

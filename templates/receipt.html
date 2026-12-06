@@ -20,11 +20,13 @@
         <div class="receipt-paper">
             <div class="auth-head receipt-head">
                 <div class="receipt-brand-left">
-                    <img src="{% static 'images/logo.png' %}" alt="" width="50" height="62">
+                    <div class="receipt-logo-badge">
+                        <img src="{% static 'images/logo.png' %}" alt="ФК Марев Старс" width="62" height="78">
+                    </div>
                     <div>
                         <p class="eyebrow">{% if site_language == 'en' %}Official Club Receipt{% else %}Електронна разписка{% endif %}</p>
                         <h1>ФК Марев Старс</h1>
-                        <span class="small">Сдружение „ФК Марев Старс“ · ЕИК 177117526</span>
+                        <span class="small receipt-eik-line">Сдружение „ФК Марев Старс“ · ЕИК 177117526</span>
                     </div>
                 </div>
                 <span class="status-badge status-{{ payment.status }}">{{ payment.get_status_display }}</span>

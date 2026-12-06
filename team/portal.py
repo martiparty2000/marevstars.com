@@ -19,7 +19,13 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
-from .emails import format_month_bg, resolve_base_url, send_2fa_email, send_payment_receipt_email
+from .emails import (
+    format_month_bg,
+    resolve_base_url,
+    send_2fa_email,
+    send_monthly_reminder_email,
+    send_payment_receipt_email,
+)
 from .models import ApprovalLog, EmailOTP, MonthlyReminderLog, PromoCode, TrainingPayment, UserProfile
 from .reminders import dispatch_monthly_payment_reminders
 from .sheets import google_sheets_configured, sync_members_to_sheet
@@ -439,15 +445,6 @@ def checkout_start_view(request):
         messages.info(request, 'Coaches do not pay monthly fees.' if en else 'Треньорите не дължат месечна такса.')
         return redirect('team:account')
 
-    if request.POST.get('terms_presented') == '1' and request.POST.get('accept_terms') != 'on':
-        messages.error(
-            request,
-            'Please accept the Terms & Privacy Policy before continuing to payment.'
-            if en else
-            'Моля, приемете Общите условия и Политиката за поверителност преди плащане.',
-        )
-        return redirect('team:account')
-
     billing_month = request.POST.get('billing_month', _current_billing_month()).strip()
     valid_codes = {m['code'] for m in _month_options()}
     if billing_month not in valid_codes:
@@ -596,6 +593,14 @@ def checkout_order_view(request, order_id):
 
         if not mypos_ready or payment.amount_eur <= Decimal('0.00'):
             if action == 'simulate_paid' and payment.status == 'pending':
+                if request.POST.get('terms_presented') == '1' and request.POST.get('accept_terms') != 'on':
+                    messages.error(
+                        request,
+                        'Please accept the Terms & Privacy Policy before paying.'
+                        if en else
+                        'Моля, приемете Общите условия и Политиката за поверителност преди плащане.',
+                    )
+                    return redirect('team:checkout_order', order_id=payment.order_id)
                 payment.status = 'paid'
                 payment.provider_ref = 'PROMO-100' if payment.amount_eur <= Decimal('0.00') else 'TEST-PREVIEW'
                 payment.paid_at = timezone.now()
@@ -883,6 +888,28 @@ def admin_dashboard_view(request):
                 if en else
                 f"Напомняния ({res['month']}): изпратени {res['sent']}, неуспешни {res['failed']}, вече уведомени {res['already_reminded']}.",
             )
+            return redirect('team:staff_dashboard')
+
+        if action == 'test_reminder':
+            res = send_monthly_reminder_email(
+                request.user,
+                _current_billing_month(),
+                base_url=resolve_base_url(request),
+            )
+            if res.get('sent'):
+                messages.success(
+                    request,
+                    f"Sample reminder email sent to {request.user.email}."
+                    if en else
+                    f"Тестово напомняне беше изпратено на {request.user.email}.",
+                )
+            else:
+                messages.info(
+                    request,
+                    'Reminder preview generated in server logs (email provider is not configured locally).'
+                    if en else
+                    'Тестовото напомняне е генерирано в логовете (локално няма настроен имейл сървър).',
+                )
             return redirect('team:staff_dashboard')
 
         if action == 'create_promo':

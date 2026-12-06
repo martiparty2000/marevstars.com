@@ -163,6 +163,8 @@ class PortalAuthAdminAndCheckoutTests(TestCase):
         self.assertEqual(paid_rows[0][5], '0.00')
         self.assertEqual(paid_rows[0][6], 'Платено')
         self.assertEqual(paid_rows[0][9], payment.order_id)
+        self.assertIn(f'/checkout/{payment.order_id}/receipt/', paid_rows[0][10])
+        self.assertIn('=HYPERLINK(', paid_rows[0][10])
 
         # Admin panel sees updated email, can edit email & password without 2FA, and can delete parent
         self.client.logout()
@@ -258,6 +260,7 @@ class StyledEmailsReceiptsAndMonthlyReminderTests(TestCase):
         html_alt = mail.outbox[0].alternatives[0][0]
         self.assertRegex(html_alt, r'images/logo(\.[a-f0-9]+)?\.png')
         self.assertIn(otp.code, html_alt)
+        self.assertIn('С уважение,', html_alt)
 
         # Complete login -> /account/ has pay button + password toggles
         self.client.post(reverse('team:verify_2fa'), {'action': 'verify', 'code': otp.code})
@@ -512,16 +515,35 @@ class PaymentRetentionCoachesAndReceiptTests(TestCase):
         cookies_page = self.client.get(reverse('team:cookies'))
         self.assertContains(cookies_page, 'BG/EN')
 
-        # HTTPS proxy header configured & checkout form requires Terms checkbox when presented
+        # /account/ only selects month + pay button (promo & terms checkbox moved to checkout)
         from django.conf import settings as dj_settings
         self.assertEqual(dj_settings.SECURE_PROXY_SSL_HEADER, ('HTTP_X_FORWARDED_PROTO', 'https'))
         acc = self.client.get(reverse('team:account'))
-        self.assertContains(acc, 'name="accept_terms"')
-        missing_terms = self.client.post(reverse('team:checkout_start'), {
-            'billing_month': '2026-12',
+        self.assertNotContains(acc, 'name="accept_terms"')
+        self.assertNotContains(acc, 'name="promo_code"')
+
+        # Test checkout order page requires Terms checkbox when presented
+        self.client.post(reverse('team:checkout_start'), {'billing_month': '2027-01'})
+        jan_order = TrainingPayment.objects.get(user=parent, billing_month='2027-01')
+        chk_page = self.client.get(reverse('team:checkout_order', args=[jan_order.order_id]))
+        self.assertContains(chk_page, 'name="accept_terms"')
+        self.assertContains(chk_page, 'name="promo_code"')
+        missing_terms = self.client.post(reverse('team:checkout_order', args=[jan_order.order_id]), {
+            'action': 'simulate_paid',
             'terms_presented': '1',
         })
-        self.assertRedirects(missing_terms, reverse('team:account'))
+        self.assertRedirects(missing_terms, reverse('team:checkout_order', args=[jan_order.order_id]))
+
+        # Admin panel test_reminder sends sample reminder email to current staff user
+        with override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend', BREVO_API_KEY=''):
+            mail.outbox.clear()
+            self.client.force_login(coach)
+            rem_resp = self.client.post(reverse('team:staff_dashboard'), {'action': 'test_reminder'})
+            self.assertRedirects(rem_resp, reverse('team:staff_dashboard'))
+            self.assertEqual(len(mail.outbox), 1)
+            self.assertIn('С уважение,', mail.outbox[0].alternatives[0][0])
+
+        self.client.force_login(parent)
 
         privacy = self.client.get(reverse('team:privacy'))
         self.assertContains(privacy, '177117526')

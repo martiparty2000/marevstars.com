@@ -6,7 +6,7 @@ from urllib import error as urlerror, request as urlrequest
 from django.conf import settings
 from django.utils import timezone
 
-from .emails import format_month_bg
+from .emails import format_month_bg, resolve_base_url
 from .models import TrainingPayment, UserProfile
 
 logger = logging.getLogger(__name__)
@@ -22,13 +22,15 @@ SHEET_HEADERS = [
     'Месец',
     'Дата на плащане',
     'Поръчка',
+    'Разписка',
 ]
 
 
-def build_sheet_rows(billing_month=None):
-    """Build spreadsheet rows listing all kids, parents, phone, amount due, and payment status."""
+def build_sheet_rows(billing_month=None, base_url=''):
+    """Build spreadsheet rows listing all kids, parents, phone, amount due, status, and receipt link."""
     month = billing_month or timezone.localdate().strftime('%Y-%m')
     month_label = format_month_bg(month)
+    origin = (base_url or resolve_base_url()).rstrip('/')
     fee = str(settings.MONTHLY_FEE_EUR)
     members = UserProfile.objects.filter(role='player').order_by('child_full_name', 'full_name')
 
@@ -40,6 +42,10 @@ def build_sheet_rows(billing_month=None):
     for member in members:
         paid_order = payments_by_user.get(member.pk)
         is_paid = paid_order is not None
+        receipt_cell = (
+            f'=HYPERLINK("{origin}/checkout/{paid_order.order_id}/receipt/", "Разписка ↗")'
+            if is_paid else ''
+        )
         rows.append([
             member.child_full_name or member.full_name,
             member.full_name,
@@ -51,6 +57,7 @@ def build_sheet_rows(billing_month=None):
             month_label,
             timezone.localtime(paid_order.paid_at).strftime('%d.%m.%Y %H:%M') if is_paid and paid_order.paid_at else '',
             paid_order.order_id if is_paid else '',
+            receipt_cell,
         ])
     return month, rows
 
@@ -99,7 +106,7 @@ def sync_members_to_sheet(billing_month=None):
             spreadsheet = client.open_by_key(sheet_id)
             worksheet = spreadsheet.worksheet(settings.GOOGLE_SHEET_TAB) if settings.GOOGLE_SHEET_TAB else spreadsheet.sheet1
             worksheet.clear()
-            worksheet.update([SHEET_HEADERS] + rows, range_name='A1')
+            worksheet.update([SHEET_HEADERS] + rows, range_name='A1', value_input_option='USER_ENTERED')
             return {'synced': True, 'method': 'gspread', 'rows': len(rows), 'month': month}
         except Exception as exc:
             logger.exception('Google Sheets gspread sync failed: %s', exc)

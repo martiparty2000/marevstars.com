@@ -1447,7 +1447,20 @@ input.is-invalid, select.is-invalid, textarea.is-invalid {
   border-radius: 10px;
   background: linear-gradient(180deg, #0d263d 0%, #091d30 100%);
 }
-.receipt-brand-left { display: flex; align-items: center; gap: 14px; }
+.receipt-brand-left { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.receipt-logo-badge {
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 90px;
+  padding: 6px;
+  border: 1px solid rgba(231, 189, 83, .42);
+  border-radius: 12px;
+  background: rgba(231, 189, 83, .08);
+  flex-shrink: 0;
+}
+.receipt-logo-badge img { width: 60px; height: 76px; object-fit: contain; }
+.receipt-eik-line { display: inline-block; line-height: 1.4; }
 .receipt-amount-banner {
   display: flex;
   flex-direction: column;
@@ -1571,21 +1584,26 @@ input.is-invalid, select.is-invalid, textarea.is-invalid {
 .account-col { display: grid; gap: 22px; min-width: 0; }
 
 .portal-box {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 26px;
   border: 1px solid #2b4963;
   border-radius: 6px;
   background: #0f273c;
   box-shadow: var(--shadow);
 }
+.portal-history-full { margin-top: 24px; }
+.history-table th, .history-table td { white-space: nowrap; }
 .portal-box-gold { border-top: 3px solid var(--gold); }
 .portal-box-blue { border-top: 3px solid #4b9ac4; }
 .portal-box h2 { font-size: 1.7rem; margin: 0 0 16px; }
 .box-title-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
 .box-title-row h2 { margin: 0; }
 
-.compact-form .form-group { margin-bottom: 14px; }
-.compact-form input, .compact-form select { padding: 10px 12px; font-size: .92rem; }
-.form-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.compact-form .form-group { margin-bottom: 14px; min-width: 0; }
+.compact-form input, .compact-form select { min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box; padding: 10px 12px; font-size: .92rem; }
+.form-two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 
 .fee-display { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 18px; }
 .fee-display strong { font-family: 'Barlow Condensed', 'Segoe UI', Arial, sans-serif; font-size: 3rem; line-height: 1; color: var(--gold); }

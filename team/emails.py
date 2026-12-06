@@ -103,9 +103,9 @@ def _render_club_email_html(
           <td style="background:linear-gradient(135deg,#081929 0%,#133350 100%);background-color:#081929;padding:24px 28px;border-bottom:1px solid #1e3f5e;">
             <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
               <tr>
-                <td width="66" valign="middle">
-                  <div style="width:54px;height:66px;padding:4px;border-radius:10px;background:rgba(231,189,83,0.08);border:1px solid rgba(231,189,83,0.35);">
-                    <img src="{logo}" width="46" height="58" alt="ФК Марев Старс" style="display:block;border:0;outline:none;margin:0 auto;">
+                <td width="72" valign="middle">
+                  <div style="width:62px;height:74px;padding:4px;border-radius:12px;background:rgba(231,189,83,0.10);border:1px solid rgba(231,189,83,0.45);">
+                    <img src="{logo}" width="54" height="66" alt="ФК Марев Старс" style="display:block;border:0;outline:none;margin:0 auto;">
                   </div>
                 </td>
                 <td valign="middle" style="padding-left:14px;">
@@ -126,6 +126,10 @@ def _render_club_email_html(
             {details_html}
             {cta_html}
             <p style="margin:20px 0 0;font-size:12.5px;line-height:1.55;color:#8ea9c2;">{html.escape(footer_note)}</p>
+            <div style="margin:20px 0 0;padding-top:16px;border-top:1px solid #1d3c59;font-size:14px;line-height:1.6;color:#d6e4f0;">
+              С уважение,<br>
+              <strong style="color:#f3cd64;">Екипът на ФК Марев Старс · Варна</strong>
+            </div>
           </td>
         </tr>
         <tr>
@@ -221,19 +225,22 @@ def send_2fa_email(user, recipient_email, code, purpose='login', base_url=''):
         f'Здравейте, {display_name},\n\n'
         f'{intro}\n\n'
         f'    {code}\n\n'
-        'Кодът е валиден 10 минути. Ако не сте направили тази заявка, незабавно се свържете с клуба на 089 917 3417.\n'
+        'Кодът е валиден 10 минути. Ако не сте направили тази заявка, незабавно се свържете с клуба на 089 917 3417.\n\n'
+        'С уважение,\n'
+        'Екипът на ФК Марев Старс · Варна\n'
     )
     highlight_html = (
-        '<div style="margin:20px 0;padding:22px 18px;border-radius:12px;background:#0b2033;'
+        '<div style="margin:22px 0;padding:26px 20px;border-radius:14px;'
+        'background:linear-gradient(135deg,#071625 0%,#0f2942 100%);background-color:#071625;'
         'border:2px solid #e7bd53;text-align:center;">'
-        '<div style="font-size:11px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;'
-        'color:#b8cbe0;margin-bottom:8px;">КОД ЗА ПОТВЪРЖДЕНИЕ</div>'
-        f'<div style="font-size:34px;font-weight:900;letter-spacing:9px;color:#f3cd64;'
-        f'font-family:\'Courier New\',Consolas,monospace;">{html.escape(code)}</div>'
-        '<div style="margin-top:10px;display:inline-block;padding:4px 12px;border-radius:999px;'
-        'background:rgba(231,189,83,0.16);color:#f3cd64;font-size:12px;font-weight:700;">'
-        'Валиден 10 минути'
-        '</div></div>'
+        '<div style="font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase;'
+        'color:#9bb5cd;margin-bottom:10px;">КОД ЗА ПОТВЪРЖДЕНИЕ</div>'
+        f'<div style="font-size:36px;font-weight:900;letter-spacing:10px;color:#f3cd64;'
+        f'font-family:\'Courier New\',Consolas,monospace;line-height:1.1;">{html.escape(code)}</div>'
+        '<div style="margin-top:14px;display:inline-block;padding:5px 14px;border-radius:999px;'
+        'background:rgba(231,189,83,0.16);border:1px solid rgba(231,189,83,0.38);color:#f3cd64;'
+        'font-size:12px;font-weight:700;">⏱ Валиден 10 минути</div>'
+        '</div>'
     )
     html_body = _render_club_email_html(
         base_url=base_url,
@@ -275,7 +282,9 @@ def send_payment_receipt_email(payment, base_url='', is_test=False):
         f'Сума: {payment.amount_eur:.2f} €\n'
         f'Статус: {status_text}\n'
         f'Дата: {paid_dt}\n\n'
-        f'Разписка: {receipt_url}\n'
+        f'Разписка: {receipt_url}\n\n'
+        'С уважение,\n'
+        'Екипът на ФК Марев Старс · Варна\n'
     )
 
     highlight_html = (
@@ -336,17 +345,22 @@ def send_monthly_reminder_email(user, billing_month, base_url=''):
         f'за {user.child_full_name or user.full_name} е {fee} €.\n\n'
         f'Можете да платите удобно онлайн с карта в клубния портал:\n'
         f'{origin}/login/?next=/account/\n\n'
-        'При въпроси се свържете с нас на 089 917 3417.\n'
+        'При въпроси се свържете с нас на 089 917 3417.\n\n'
+        'С уважение,\n'
+        'Екипът на ФК Марев Старс · Варна\n'
     )
 
     highlight_html = (
-        '<div style="margin:18px 0;padding:18px;border-radius:10px;background:#0b2033;'
-        'border:1px solid #355a7a;text-align:center;">'
-        f'<div style="font-size:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#e7bd53;">'
-        f'МЕСЕЧНА ТАКСА · {html.escape(month_label.upper())}</div>'
-        f'<div style="font-size:30px;font-weight:900;color:#ffffff;margin:6px 0 4px;">{html.escape(fee)} €</div>'
+        '<div style="margin:18px 0 20px;padding:22px 20px;border-radius:14px;'
+        'background:linear-gradient(135deg,#071625 0%,#102b44 100%);background-color:#08192a;'
+        'border:2px solid #e7bd53;text-align:center;">'
+        f'<div style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(231,189,83,0.14);'
+        f'border:1px solid rgba(231,189,83,0.4);font-size:11px;font-weight:800;letter-spacing:1.6px;'
+        f'text-transform:uppercase;color:#f3cd64;margin-bottom:8px;">МЕСЕЧНА ТАКСА · {html.escape(month_label.upper())}</div>'
+        f'<div style="font-size:36px;font-weight:900;color:#ffffff;line-height:1.05;margin:4px 0 6px;">{html.escape(fee)} €</div>'
         '<div style="font-size:13px;color:#b8cbe0;">Срок: началото на месеца</div>'
         '</div>'
+        '<div style="border-top:2px dashed #244a6b;margin:4px 0 18px;"></div>'
     )
     details = [
         ('Дете / Играч', user.child_full_name or user.full_name),

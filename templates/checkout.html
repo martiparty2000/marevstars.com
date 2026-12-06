@@ -34,10 +34,20 @@
         {% endif %}
 
         {% if mypos_ready and payment.status == 'pending' and payment.amount_eur > 0 %}
-            <form id="mypos-redirect-form" method="post" action="{{ mypos_url }}">
+            <form id="mypos-redirect-form" method="post" action="{{ mypos_url }}" class="club-form">
                 {% for key, val in mypos_fields %}
                 <input type="hidden" name="{{ key }}" value="{{ val }}">
                 {% endfor %}
+                <label class="remember-row terms-check-row">
+                    <input type="checkbox" name="accept_terms" value="on" required>
+                    <span>
+                        {% if site_language == 'en' %}
+                        I agree to the <a href="{% url 'team:terms' %}" target="_blank" rel="noopener noreferrer">Terms &amp; Refund Policy</a> and <a href="{% url 'team:privacy' %}" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.
+                        {% else %}
+                        Съгласен съм с <a href="{% url 'team:terms' %}" target="_blank" rel="noopener noreferrer">Общите условия</a> и <a href="{% url 'team:privacy' %}" target="_blank" rel="noopener noreferrer">Политиката за поверителност</a>.
+                        {% endif %}
+                    </span>
+                </label>
                 <button class="mypos-pay-btn" type="submit">
                     <span class="mypos-btn-left">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
@@ -64,8 +74,19 @@
             {% endif %}
 
             {% if payment.status == 'pending' %}
-            <form method="post" class="checkout-preview-actions">
+            <form method="post" class="checkout-preview-actions club-form">
                 {% csrf_token %}
+                <input type="hidden" name="terms_presented" value="1">
+                <label class="remember-row terms-check-row">
+                    <input type="checkbox" name="accept_terms" value="on" required>
+                    <span>
+                        {% if site_language == 'en' %}
+                        I agree to the <a href="{% url 'team:terms' %}" target="_blank" rel="noopener noreferrer">Terms &amp; Refund Policy</a> and <a href="{% url 'team:privacy' %}" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.
+                        {% else %}
+                        Съгласен съм с <a href="{% url 'team:terms' %}" target="_blank" rel="noopener noreferrer">Общите условия</a> и <a href="{% url 'team:privacy' %}" target="_blank" rel="noopener noreferrer">Политиката за поверителност</a>.
+                        {% endif %}
+                    </span>
+                </label>
                 <button class="mypos-pay-btn" type="submit" name="action" value="simulate_paid">
                     <span class="mypos-btn-left">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
@@ -85,7 +106,7 @@
                     <span class="card-scheme-badge scheme-apple"><span>Apple Pay</span></span>
                     <span class="card-scheme-badge scheme-gpay"><span>G Pay</span></span>
                 </div>
-                <button class="button button-outline btn-full" type="submit" name="action" value="cancel">
+                <button class="button button-outline btn-full" type="submit" name="action" value="cancel" formnovalidate>
                     {% if site_language == 'en' %}Cancel{% else %}Откажи поръчката{% endif %}
                 </button>
             </form>
