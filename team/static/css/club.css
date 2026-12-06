@@ -1077,6 +1077,8 @@ details p { padding-top: 12px; }
 .msg-info { border-color: #4b9ac4; background: #10324b; color: #dff2fd; }
 .remember-row { display: flex; align-items: center; gap: 10px; margin: 4px 0 20px; color: var(--muted); font-size: .88rem; cursor: pointer; }
 .remember-row input { width: 17px; height: 17px; accent-color: var(--gold); }
+.terms-check-row { margin: 2px 0 14px; font-size: .83rem; line-height: 1.45; }
+.terms-check-row a { color: var(--gold-soft); text-decoration: underline; }
 .otp-input { text-align: center; font-size: 1.6rem; font-weight: 800; letter-spacing: .32em; }
 .resend-form { margin-top: 14px; text-align: center; }
 .resend-btn { border: 0; background: transparent; cursor: pointer; font-size: .86rem; }

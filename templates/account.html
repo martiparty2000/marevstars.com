@@ -68,6 +68,17 @@
                         <input id="id_promo_code" name="promo_code" type="text" maxlength="32" autocomplete="off" placeholder="{% if site_language == 'en' %}e.g. STARS10{% else %}напр. STARS10{% endif %}" class="promo-input-upper">
                     </div>
                 </div>
+                <input type="hidden" name="terms_presented" value="1">
+                <label class="remember-row terms-check-row">
+                    <input type="checkbox" name="accept_terms" value="on" required>
+                    <span>
+                        {% if site_language == 'en' %}
+                        I agree to the <a href="{% url 'team:terms' %}" target="_blank" rel="noopener noreferrer">Terms &amp; Refund Policy</a> and <a href="{% url 'team:privacy' %}" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.
+                        {% else %}
+                        Съгласен съм с <a href="{% url 'team:terms' %}" target="_blank" rel="noopener noreferrer">Общите условия</a> и <a href="{% url 'team:privacy' %}" target="_blank" rel="noopener noreferrer">Политиката за поверителност</a>.
+                        {% endif %}
+                    </span>
+                </label>
                 <button class="mypos-pay-btn" type="submit">
                     <span class="mypos-btn-left">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>

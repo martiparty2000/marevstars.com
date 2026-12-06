@@ -15,8 +15,8 @@
     <p>A parent may cancel and request a <strong>100% refund</strong> up to 3 days before the start of the paid calendar month, within 14 days of payment if no training sessions have been attended for that month, or in the event of an accidental duplicate/erroneous transaction (by reporting the duplicate order IDs, e.g. <code>MS-...</code>, to the club email or phone). Once sessions in the paid month have begun, the monthly fee is non-refundable except for documented medical absence exceeding 14 days (credited at club discretion). Approved refunds are returned <strong>exclusively to the original bank card</strong> used for payment within 5 to 14 business days.</p>
     <h2>5. Content &amp; updates</h2>
     <p>All texts, photos, and club materials are intended for personal, non-commercial use. The club may update schedules and these terms when required; the active version is always published here.</p>
-    <h2>6. Contact &amp; complaints</h2>
-    <p>For questions, cancellations, or refund requests, contact us on <a href="tel:+359899173417">+359 899 173 417</a> or email (X).</p>
+    <h2>6. Contact &amp; consumer disputes</h2>
+    <p>For questions, cancellations, duplicate order reports, or refund requests, contact us on <a href="tel:+359899173417">+359 899 173 417</a>, email (X), or via the <a href="{% url 'team:contact' %}">Contact page</a>. Consumers also have the right to submit complaints or seek alternative dispute resolution via the Bulgarian <a href="https://kzp.bg/" target="_blank" rel="noopener noreferrer">Commission for Consumer Protection (KZP)</a>.</p>
 </article>
 {% else %}
 <header class="page-heading legal-heading"><p class="eyebrow">Правна информация</p><h1>Общи условия и политика за плащания</h1><p class="lead">Условия за ползване на сайта, онлайн плащане на месечна такса и политика за отказ и възстановяване.</p></header>
@@ -32,8 +32,8 @@
     <p>Родител може да се откаже и да получи <strong>100% възстановяване на платената сума</strong> най-късно до 3 дни преди началото на платения календарен месец, в 14-дневен срок от плащането при непосетени тренировки за съответния месец, както и при дублирано или погрешно плащане (достатъчно е да ни изпратите двата номера на поръчки, напр. <code>MS-...</code>, на посочения телефон или имейл). След стартиране на тренировките за платения месец таксата не подлежи на възстановяване, освен при документирано отсъствие по медицински причини над 14 дни (по преценка на клуба като кредит за следващ период). Всички одобрени суми се възстановяват <strong>единствено по същата банкова карта</strong>, с която е извършено плащането, в срок от 5 до 14 работни дни.</p>
     <h2>5. Авторски права и промени</h2>
     <p>Всички текстове, снимки и материали в сайта са за лично, нетърговско ползване. Клубът си запазва правото да актуализира графика и тези условия при необходимост, като актуалната версия е достъпна на тази страница.</p>
-    <h2>6. Контакти и рекламации</h2>
-    <p>За въпроси, откази или заявки за възстановяване се свържете с нас на <a href="tel:+359899173417">+359 899 173 417</a>, имейл (X) или чрез <a href="{% url 'team:contact' %}">Контакти</a>.</p>
+    <h2>6. Контакти, рекламации и потребителски спорове</h2>
+    <p>За въпроси, откази, сигнали за дублирано плащане или заявки за възстановяване се свържете с нас на <a href="tel:+359899173417">+359 899 173 417</a>, имейл (X) или чрез <a href="{% url 'team:contact' %}">Контакти</a>. При нерешен спор потребителите имат право да подадат жалба или да ползват алтернативно решаване на спорове чрез <a href="https://kzp.bg/" target="_blank" rel="noopener noreferrer">Комисията за защита на потребителите (КЗП)</a>.</p>
 </article>
 {% endif %}
 {% endblock %}

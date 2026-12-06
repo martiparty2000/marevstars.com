@@ -507,6 +507,21 @@ class PaymentRetentionCoachesAndReceiptTests(TestCase):
         terms = self.client.get(reverse('team:terms'))
         self.assertContains(terms, '177117526')
         self.assertContains(terms, 'възстановяване')
+        self.assertContains(terms, 'https://kzp.bg/')
+
+        cookies_page = self.client.get(reverse('team:cookies'))
+        self.assertContains(cookies_page, 'BG/EN')
+
+        # HTTPS proxy header configured & checkout form requires Terms checkbox when presented
+        from django.conf import settings as dj_settings
+        self.assertEqual(dj_settings.SECURE_PROXY_SSL_HEADER, ('HTTP_X_FORWARDED_PROTO', 'https'))
+        acc = self.client.get(reverse('team:account'))
+        self.assertContains(acc, 'name="accept_terms"')
+        missing_terms = self.client.post(reverse('team:checkout_start'), {
+            'billing_month': '2026-12',
+            'terms_presented': '1',
+        })
+        self.assertRedirects(missing_terms, reverse('team:account'))
 
         privacy = self.client.get(reverse('team:privacy'))
         self.assertContains(privacy, '177117526')

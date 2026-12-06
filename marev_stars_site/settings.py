@@ -12,6 +12,9 @@ SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'development-only-change-me')
 DEBUG = os.environ.get('DEBUG', 'False').lower() == 'true'
 ALLOWED_HOSTS = ['.onrender.com', 'localhost', '127.0.0.1']
 CSRF_TRUSTED_ORIGINS = ['https://*.onrender.com']
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 
 INSTALLED_APPS = [
     'team.apps.TeamConfig',
@@ -105,6 +108,10 @@ BREVO_SENDER_NAME = os.environ.get('BREVO_SENDER_NAME', 'Marev Stars')
 LOGIN_URL = 'team:login'
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 30
 SESSION_SAVE_EVERY_REQUEST = True
+SESSION_COOKIE_HTTPONLY = True
+if not DEBUG and (os.environ.get('RENDER') or os.environ.get('RENDER_EXTERNAL_HOSTNAME') or database_url):
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 # myPOS Checkout configuration (set these in environment variables when ready)
 MYPOS_CHECKOUT_URL = os.environ.get('MYPOS_CHECKOUT_URL', 'https://www.mypos.com/vmp/checkout')

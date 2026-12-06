@@ -439,6 +439,15 @@ def checkout_start_view(request):
         messages.info(request, 'Coaches do not pay monthly fees.' if en else 'Треньорите не дължат месечна такса.')
         return redirect('team:account')
 
+    if request.POST.get('terms_presented') == '1' and request.POST.get('accept_terms') != 'on':
+        messages.error(
+            request,
+            'Please accept the Terms & Privacy Policy before continuing to payment.'
+            if en else
+            'Моля, приемете Общите условия и Политиката за поверителност преди плащане.',
+        )
+        return redirect('team:account')
+
     billing_month = request.POST.get('billing_month', _current_billing_month()).strip()
     valid_codes = {m['code'] for m in _month_options()}
     if billing_month not in valid_codes:
