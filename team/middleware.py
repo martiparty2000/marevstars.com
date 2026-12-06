@@ -67,13 +67,25 @@ class EnsureDatabaseReadyMiddleware:
                     )
                     print(f'[init-admin] Created owner account for {email}.', flush=True)
                 else:
-                    if not (existing.is_staff and existing.is_superuser and existing.is_approved and existing.role == 'owner'):
+                    changed = False
+                    if not (existing.is_staff and existing.is_superuser and existing.is_approved and existing.is_active and existing.role == 'owner'):
                         existing.is_staff = True
                         existing.is_superuser = True
                         existing.is_approved = True
+                        existing.is_active = True
                         existing.role = 'owner'
                         existing.email_2fa_enabled = True
+                        changed = True
+                    if os.environ.get('INITIAL_ADMIN_RESET', '').lower() == 'true':
+                        existing.set_password(password)
+                        changed = True
+                        print(f'[init-admin] Reset password for owner {email}.', flush=True)
+                    if changed:
                         existing.save()
+                    print(
+                        f'[init-admin] Owner {email} exists (active={existing.is_active}, pw_matches={existing.check_password(password)}).',
+                        flush=True,
+                    )
                 EnsureDatabaseReadyMiddleware._admin_bootstrapped = True
             except Exception as exc:
                 print(f'[init-admin] FAILED: {exc!r}', flush=True)
