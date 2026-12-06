@@ -103,10 +103,8 @@ def _render_club_email_html(
           <td style="background:linear-gradient(135deg,#081929 0%,#133350 100%);background-color:#081929;padding:24px 28px;border-bottom:1px solid #1e3f5e;">
             <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
               <tr>
-                <td width="72" valign="middle">
-                  <div style="width:62px;height:74px;padding:4px;border-radius:12px;background:rgba(231,189,83,0.10);border:1px solid rgba(231,189,83,0.45);">
-                    <img src="{logo}" width="54" height="66" alt="ФК Марев Старс" style="display:block;border:0;outline:none;margin:0 auto;">
-                  </div>
+                <td width="64" valign="middle">
+                  <img src="{logo}" width="56" height="56" alt="ФК Марев Старс" style="display:block;width:56px;height:56px;border:0;outline:none;margin:0;">
                 </td>
                 <td valign="middle" style="padding-left:14px;">
                   <div style="display:inline-block;padding:3px 10px;border-radius:999px;background:rgba(231,189,83,0.14);border:1px solid rgba(231,189,83,0.4);font-size:10px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase;color:#f3cd64;margin:0 0 6px;">{html.escape(eyebrow)}</div>

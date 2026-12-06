@@ -577,6 +577,7 @@ class PaymentRetentionCoachesAndReceiptTests(TestCase):
             email_html = mail.outbox[0].alternatives[0][0]
             self.assertIn('С уважение,', email_html)
             self.assertNotIn('⏱', email_html)
+            self.assertIn('width="56" height="56"', email_html)
 
             bad_check = self.client.post(reverse('team:forgot_password_check_code'), {'code': '000000'})
             self.assertEqual(bad_check.status_code, 200)

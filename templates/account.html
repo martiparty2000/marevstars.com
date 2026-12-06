@@ -2,17 +2,32 @@
 {% load static %}
 {% block title %}{% if site_language == 'en' %}My Profile &amp; Fees | Marev Stars FC{% else %}Профил и такса | ФК Марев Старс{% endif %}{% endblock %}
 {% block content %}
-<header class="portal-topbar-head portal-member-head">
+<header class="portal-topbar-head portal-hero-banner portal-member-head">
     <div class="portal-member-id">
-        <img src="{% static 'images/logo.png' %}" alt="" width="48" height="60">
+        <div class="portal-crest-wrap">
+            <img src="{% static 'images/logo.png' %}" alt="ФК Марев Старс" width="58" height="58">
+        </div>
         <div>
+            <div class="portal-pill-row">
+                <span class="club-tag">
+                    {% if request.user.is_superuser or request.user.role == 'owner' %}
+                        {% if site_language == 'en' %}Owner{% else %}Администратор{% endif %}
+                    {% elif request.user.role == 'head_coach' %}
+                        {% if site_language == 'en' %}Head Coach{% else %}Гл. треньор{% endif %}
+                    {% elif request.user.role == 'coach' %}
+                        {% if site_language == 'en' %}Coach{% else %}Треньор{% endif %}
+                    {% else %}
+                        {% if site_language == 'en' %}Member Profile{% else %}Клубен профил{% endif %}
+                    {% endif %}
+                </span>
+                <span class="status-badge status-paid">{% if site_language == 'en' %}2FA: Always On{% else %}2FA: Винаги активна{% endif %}</span>
+            </div>
             <h1>{{ request.user.full_name }}</h1>
             <div class="portal-metrics-line">
                 <span>{{ request.user.email|default:request.user.egn }}</span>
-                {% if request.user.child_full_name %}<span>· <strong>{{ request.user.child_full_name }}</strong></span>{% endif %}
-                {% if request.user.training_group %}<span>({{ request.user.training_group }})</span>{% endif %}
-                <span>·</span>
-                <span class="status-badge status-paid">{% if site_language == 'en' %}2FA: Always On{% else %}2FA: Винаги активна{% endif %}</span>
+                {% if request.user.phone %}<span>· {{ request.user.phone }}</span>{% endif %}
+                {% if request.user.child_full_name %}<span>· {% if site_language == 'en' %}Player:{% else %}Дете:{% endif %} <strong>{{ request.user.child_full_name }}</strong></span>{% endif %}
+                {% if request.user.training_group %}<span>({{ request.user.training_group }} {% if site_language == 'en' %}yrs{% else %}г.{% endif %})</span>{% endif %}
             </div>
         </div>
     </div>
@@ -24,31 +39,100 @@
     </div>
 </header>
 
+<section class="portal-kpi-row" aria-label="{% if site_language == 'en' %}Profile overview{% else %}Обобщение на профила{% endif %}">
+    <article class="kpi-card {% if is_fee_exempt %}kpi-blue{% elif current_month_paid %}kpi-green{% else %}kpi-gold{% endif %}">
+        <div class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        </div>
+        <div class="kpi-meta">
+            <span>{{ current_month }}</span>
+            {% if is_fee_exempt %}
+                <strong>{% if site_language == 'en' %}Staff Exempt{% else %}Служебен{% endif %}</strong>
+                <small>{% if site_language == 'en' %}Coach account — no fee{% else %}Треньорите не плащат такса{% endif %}</small>
+            {% elif current_month_paid %}
+                <strong>{% if site_language == 'en' %}Paid{% else %}Платено{% endif %}</strong>
+                <small>{% if site_language == 'en' %}Monthly fee settled{% else %}Месечната такса е отчетена{% endif %}</small>
+            {% else %}
+                <strong>{% if site_language == 'en' %}Due{% else %}Дължимо{% endif %}</strong>
+                <small>{% if site_language == 'en' %}Ready for online payment{% else %}Очаква онлайн плащане{% endif %}</small>
+            {% endif %}
+        </div>
+    </article>
+
+    <article class="kpi-card kpi-gold">
+        <div class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
+        </div>
+        <div class="kpi-meta">
+            <span>{% if site_language == 'en' %}Monthly training fee{% else %}Месечна такса{% endif %}</span>
+            {% if is_fee_exempt %}
+                <strong>0.00 €</strong>
+                <small>{% if site_language == 'en' %}Coaching staff{% else %}Треньорски щаб{% endif %}</small>
+            {% else %}
+                <strong>{{ monthly_fee }} €</strong>
+                <small>{% if site_language == 'en' %}Card, Apple Pay &amp; Google Pay{% else %}Карта, Apple Pay и Google Pay{% endif %}</small>
+            {% endif %}
+        </div>
+    </article>
+
+    <article class="kpi-card kpi-blue">
+        <div class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        </div>
+        <div class="kpi-meta">
+            <span>{% if site_language == 'en' %}Recorded payments{% else %}Отчетени плащания{% endif %}</span>
+            <strong>{{ payments|length }}</strong>
+            <small>{% if site_language == 'en' %}Electronic receipts archived{% else %}Издадени ел. разписки{% endif %}</small>
+        </div>
+    </article>
+</section>
+
 <section class="account-workspace">
     <div class="account-col">
         {% if is_fee_exempt %}
-        <article class="portal-box portal-box-gold" aria-labelledby="coach-exempt-heading">
-            <div class="box-title-row">
-                <h2 id="coach-exempt-heading">{% if site_language == 'en' %}Coach profile{% else %}Служебен профил{% endif %}</h2>
-                <span class="club-tag">{% if request.user.role == 'head_coach' %}{% if site_language == 'en' %}Head Coach{% else %}Гл. треньор{% endif %}{% else %}{% if site_language == 'en' %}Coach{% else %}Треньор{% endif %}{% endif %}</span>
+        <article class="portal-box portal-box-luxe portal-box-gold" aria-labelledby="coach-exempt-heading">
+            <div class="portal-card-head">
+                <div class="portal-icon-box" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+                <div class="portal-card-head-text">
+                    <div class="box-title-row">
+                        <h2 id="coach-exempt-heading">{% if site_language == 'en' %}Coach profile{% else %}Служебен профил{% endif %}</h2>
+                        <span class="club-tag">{% if request.user.role == 'head_coach' %}{% if site_language == 'en' %}Head Coach{% else %}Гл. треньор{% endif %}{% else %}{% if site_language == 'en' %}Coach{% else %}Треньор{% endif %}{% endif %}</span>
+                    </div>
+                </div>
             </div>
             <p class="auth-note">{% if site_language == 'en' %}Coaches do not pay monthly training fees and are not listed in the parent payments sheet. You can manage club profiles and payments in the Admin Panel.{% else %}Треньорите в клуба не дължат месечна такса и не се добавят в таблицата за родителски плащания. Можете да управлявате профилите и плащанията от Админ панела.{% endif %}</p>
             <a class="button btn-full" href="{% url 'team:staff_dashboard' %}">{% if site_language == 'en' %}Open Admin Panel →{% else %}Отвори админ панела →{% endif %}</a>
         </article>
         {% else %}
-        <article class="portal-box portal-box-gold" aria-labelledby="checkout-heading">
-            <div class="box-title-row">
-                <h2 id="checkout-heading">{% if site_language == 'en' %}Monthly training fee{% else %}Месечна такса{% endif %}</h2>
-                {% if current_month_paid %}
-                    <span class="status-badge status-paid">{% if site_language == 'en' %}Paid · {{ current_month }}{% else %}Платено · {{ current_month }}{% endif %}</span>
-                {% else %}
-                    <span class="status-badge status-unpaid">{% if site_language == 'en' %}Due · {{ current_month }}{% else %}Дължимо · {{ current_month }}{% endif %}</span>
-                {% endif %}
+        <article class="portal-box portal-box-luxe portal-box-gold portal-checkout-panel" aria-labelledby="checkout-heading">
+            <div class="portal-card-head">
+                <div class="portal-icon-box" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
+                </div>
+                <div class="portal-card-head-text">
+                    <div class="box-title-row">
+                        <h2 id="checkout-heading">{% if site_language == 'en' %}Monthly training fee{% else %}Месечна такса{% endif %}</h2>
+                        {% if current_month_paid %}
+                            <span class="status-badge status-paid">{% if site_language == 'en' %}Paid · {{ current_month }}{% else %}Платено · {{ current_month }}{% endif %}</span>
+                        {% else %}
+                            <span class="status-badge status-unpaid">{% if site_language == 'en' %}Due · {{ current_month }}{% else %}Дължимо · {{ current_month }}{% endif %}</span>
+                        {% endif %}
+                    </div>
+                </div>
             </div>
-            <div class="fee-display">
-                <strong>{{ monthly_fee }} €</strong>
-                <span>/ {% if site_language == 'en' %}month{% else %}месец{% endif %}</span>
+
+            <div class="fee-highlight-box">
+                <div class="fee-display">
+                    <strong>{{ monthly_fee }} €</strong>
+                    <span>/ {% if site_language == 'en' %}month{% else %}месец{% endif %}</span>
+                </div>
+                <p class="small fee-subcopy">
+                    {% if site_language == 'en' %}Electronic receipt is issued right after checkout. Promo codes can be applied on the next step.{% else %}Електронна разписка се издава веднага след плащането. Промо код може да въведете на следващата стъпка.{% endif %}
+                </p>
             </div>
+
             <form method="post" action="{% url 'team:checkout_start' %}" class="club-form compact-form">
                 {% csrf_token %}
                 <div class="form-group">
@@ -84,70 +168,91 @@
     </div>
 
     <div class="account-col">
-        <article class="portal-box portal-box-blue" aria-label="{% if site_language == 'en' %}Account settings{% else %}Настройки за вход{% endif %}">
-            <h2>{% if site_language == 'en' %}Login settings{% else %}Данни за вход{% endif %}</h2>
-
-            <div class="settings-block">
-                <h3>{% if site_language == 'en' %}Change email{% else %}Смяна на имейл{% endif %}</h3>
-                <p class="small">{% if site_language == 'en' %}Verification code is sent to your current (old) email first.{% else %}Кодът за потвърждение се изпраща на стария ви имейл.{% endif %}</p>
-                <form method="post" class="club-form compact-form">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="update_email">
-                    <div class="form-group">
-                        <label for="id_new_email">{% if site_language == 'en' %}Email address{% else %}Имейл адрес{% endif %}</label>
-                        <input id="id_new_email" name="email" type="email" value="{{ request.user.email }}" required>
-                    </div>
-                    <button class="button button-outline" type="submit">{% if site_language == 'en' %}Verify on old email &amp; save{% else %}Потвърди и смени имейл{% endif %}</button>
-                </form>
+        <article class="portal-box portal-box-luxe portal-box-blue" aria-label="{% if site_language == 'en' %}Account settings{% else %}Настройки за вход{% endif %}">
+            <div class="portal-card-head">
+                <div class="portal-icon-box" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </div>
+                <div class="portal-card-head-text">
+                    <h2>{% if site_language == 'en' %}Login settings{% else %}Данни за вход{% endif %}</h2>
+                </div>
             </div>
 
-            <div class="settings-block settings-block-divider">
-                <h3>{% if site_language == 'en' %}Change password{% else %}Смяна на парола{% endif %}</h3>
-                <p class="small">{% if site_language == 'en' %}Requires a 6-digit email verification code.{% else %}Изисква потвърждение с 6-цифрен код по имейл.{% endif %}</p>
-                <form method="post" class="club-form compact-form">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="change_password">
-                    <div class="form-group">
-                        <label for="id_current_password">{% if site_language == 'en' %}Current password{% else %}Текуща парола{% endif %}</label>
-                        <div class="password-field">
-                            <input id="id_current_password" name="current_password" type="password" required autocomplete="current-password">
-                            <button type="button" class="password-toggle" data-toggle-password="id_current_password" aria-pressed="false" aria-label="{% if site_language == 'en' %}Show or hide password{% else %}Покажи или скрий паролата{% endif %}">
-                                <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
-                                <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.8 21.8 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="form-two-col">
+            <div class="settings-card-inner">
+                <div class="settings-block">
+                    <h3>{% if site_language == 'en' %}Change email{% else %}Смяна на имейл{% endif %}</h3>
+                    <p class="small">{% if site_language == 'en' %}Verification code is sent to your current (old) email first.{% else %}Кодът за потвърждение се изпраща на стария ви имейл.{% endif %}</p>
+                    <form method="post" class="club-form compact-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="update_email">
                         <div class="form-group">
-                            <label for="id_new_password">{% if site_language == 'en' %}New password{% else %}Нова парола{% endif %}</label>
+                            <label for="id_new_email">{% if site_language == 'en' %}Email address{% else %}Имейл адрес{% endif %}</label>
+                            <input id="id_new_email" name="email" type="email" value="{{ request.user.email }}" required>
+                        </div>
+                        <button class="button button-outline" type="submit">{% if site_language == 'en' %}Verify on old email &amp; save{% else %}Потвърди и смени имейл{% endif %}</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="settings-card-inner settings-card-spaced">
+                <div class="settings-block">
+                    <h3>{% if site_language == 'en' %}Change password{% else %}Смяна на парола{% endif %}</h3>
+                    <p class="small">{% if site_language == 'en' %}Requires a 6-digit email verification code.{% else %}Изисква потвърждение с 6-цифрен код по имейл.{% endif %}</p>
+                    <form method="post" class="club-form compact-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="change_password">
+                        <div class="form-group">
+                            <label for="id_current_password">{% if site_language == 'en' %}Current password{% else %}Текуща парола{% endif %}</label>
                             <div class="password-field">
-                                <input id="id_new_password" name="new_password" type="password" minlength="8" required autocomplete="new-password" placeholder="8+">
-                                <button type="button" class="password-toggle" data-toggle-password="id_new_password" aria-pressed="false" aria-label="{% if site_language == 'en' %}Show or hide password{% else %}Покажи или скрий паролата{% endif %}">
+                                <input id="id_current_password" name="current_password" type="password" required autocomplete="current-password">
+                                <button type="button" class="password-toggle" data-toggle-password="id_current_password" aria-pressed="false" aria-label="{% if site_language == 'en' %}Show or hide password{% else %}Покажи или скрий паролата{% endif %}">
                                     <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
                                     <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.8 21.8 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
                                 </button>
                             </div>
                         </div>
-                        <div class="form-group">
-                            <label for="id_confirm_password">{% if site_language == 'en' %}Confirm{% else %}Потвърди{% endif %}</label>
-                            <div class="password-field">
-                                <input id="id_confirm_password" name="confirm_password" type="password" minlength="8" required autocomplete="new-password">
-                                <button type="button" class="password-toggle" data-toggle-password="id_confirm_password" aria-pressed="false" aria-label="{% if site_language == 'en' %}Show or hide password{% else %}Покажи или скрий паролата{% endif %}">
-                                    <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
-                                    <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.8 21.8 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-                                </button>
+                        <div class="form-two-col">
+                            <div class="form-group">
+                                <label for="id_new_password">{% if site_language == 'en' %}New password{% else %}Нова парола{% endif %}</label>
+                                <div class="password-field">
+                                    <input id="id_new_password" name="new_password" type="password" minlength="8" required autocomplete="new-password" placeholder="8+">
+                                    <button type="button" class="password-toggle" data-toggle-password="id_new_password" aria-pressed="false" aria-label="{% if site_language == 'en' %}Show or hide password{% else %}Покажи или скрий паролата{% endif %}">
+                                        <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                                        <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.8 21.8 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="id_confirm_password">{% if site_language == 'en' %}Confirm{% else %}Потвърди{% endif %}</label>
+                                <div class="password-field">
+                                    <input id="id_confirm_password" name="confirm_password" type="password" minlength="8" required autocomplete="new-password">
+                                    <button type="button" class="password-toggle" data-toggle-password="id_confirm_password" aria-pressed="false" aria-label="{% if site_language == 'en' %}Show or hide password{% else %}Покажи или скрий паролата{% endif %}">
+                                        <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                                        <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.8 21.8 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                                    </button>
+                                </div>
                             </div>
                         </div>
-                    </div>
-                    <button class="button" type="submit">{% if site_language == 'en' %}Verify with 2FA &amp; save{% else %}Потвърди и смени парола{% endif %}</button>
-                </form>
+                        <button class="button" type="submit">{% if site_language == 'en' %}Verify with 2FA &amp; save{% else %}Потвърди и смени парола{% endif %}</button>
+                    </form>
+                </div>
             </div>
         </article>
     </div>
 </section>
 
-<article class="portal-box portal-history-full" aria-labelledby="payments-history-title">
-    <h2 id="payments-history-title">{% if site_language == 'en' %}Payment history{% else %}История на плащанията{% endif %}</h2>
+<article class="portal-box portal-box-luxe portal-history-full" aria-labelledby="payments-history-title">
+    <div class="portal-card-head">
+        <div class="portal-icon-box" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        </div>
+        <div class="portal-card-head-text">
+            <div class="box-title-row">
+                <h2 id="payments-history-title">{% if site_language == 'en' %}Payment history{% else %}История на плащанията{% endif %}</h2>
+                <span class="sheet-pill">{{ payments|length }} {% if site_language == 'en' %}records{% else %}записа{% endif %}</span>
+            </div>
+        </div>
+    </div>
     {% if payments %}
     <div class="table-scroll">
         <table class="admin-table history-table">
@@ -164,22 +269,24 @@
             <tbody>
                 {% for p in payments %}
                 <tr>
-                    <td><code>{{ p.order_id }}</code></td>
+                    <td><code class="order-chip">{{ p.order_id }}</code></td>
                     <td>{{ p.billing_month }}</td>
                     <td class="small">{{ p.display_time|date:"d.m.Y · H:i" }}</td>
                     <td>
                         <strong>{{ p.amount_eur }} €</strong>
-                        {% if p.promo_code %}<span class="small">({{ p.promo_code }})</span>{% endif %}
+                        {% if p.promo_code %}<span class="promo-mini-tag">{{ p.promo_code }}</span>{% endif %}
                     </td>
                     <td><span class="status-badge status-{{ p.status }}">{{ p.get_status_display }}</span></td>
-                    <td><a class="receipt-link" href="{% url 'team:checkout_receipt' p.order_id %}" target="_blank" rel="noopener noreferrer">{% if site_language == 'en' %}Receipt ↗{% else %}Разписка ↗{% endif %}</a></td>
+                    <td><a class="receipt-link receipt-link-pill" href="{% url 'team:checkout_receipt' p.order_id %}" target="_blank" rel="noopener noreferrer">{% if site_language == 'en' %}Receipt ↗{% else %}Разписка ↗{% endif %}</a></td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
     {% else %}
-    <p class="small">{% if site_language == 'en' %}No payments recorded yet.{% else %}Все още няма направени плащания.{% endif %}</p>
+    <div class="empty-state-box">
+        <p class="small">{% if site_language == 'en' %}No payments recorded yet.{% else %}Все още няма направени плащания.{% endif %}</p>
+    </div>
     {% endif %}
 </article>
 {% endblock %}
