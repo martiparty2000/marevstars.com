@@ -1261,6 +1261,40 @@ details p { padding-top: 12px; }
 .password-toggle.is-visible .eye-closed { display: block; }
 .password-toggle.is-visible { color: var(--gold); }
 
+/* Receipts & Preserved Payment Badges */
+.receipt-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid #486883;
+  border-radius: 4px;
+  color: #a9d6ff;
+  font-size: .76rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.receipt-link:hover { border-color: var(--gold); color: var(--gold); }
+.deleted-pill {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #3a232a;
+  color: #f4bec5;
+  font-size: .7rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.receipt-head { justify-content: space-between; }
+.receipt-head h1 { margin: 2px 0; font-size: 1.7rem; }
+.receipt-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+@media print {
+  .site-header, .site-footer, .support-widget, .receipt-actions, .skip-link { display: none !important; }
+  body { background: #fff !important; color: #111 !important; }
+  .receipt-card { box-shadow: none !important; border: 1px solid #ccc !important; background: #fff !important; color: #111 !important; }
+}
+
 /* Stylish Account Portal & Verification */
 .portal-banner {
   display: flex;

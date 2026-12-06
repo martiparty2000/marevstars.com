@@ -199,7 +199,11 @@ class TrainingPayment(models.Model):
     )
 
     order_id = models.CharField(max_length=40, unique=True)
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='payments', on_delete=models.CASCADE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='payments', on_delete=models.SET_NULL, null=True, blank=True)
+    payer_name = models.CharField(max_length=255, blank=True)
+    payer_email = models.EmailField(blank=True)
+    child_name = models.CharField(max_length=255, blank=True)
+    training_group = models.CharField(max_length=20, blank=True)
     billing_month = models.CharField(max_length=7)
     amount_eur = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal('65.00'))
     provider = models.CharField(max_length=20, default='mypos')
@@ -211,8 +215,53 @@ class TrainingPayment(models.Model):
     class Meta:
         ordering = ['-created_at']
 
+    def sync_user_snapshot(self):
+        if self.user_id and self.user:
+            self.payer_name = self.user.full_name or self.payer_name
+            self.payer_email = self.user.email or self.payer_email
+            self.child_name = self.user.child_full_name or self.child_name
+            self.training_group = self.user.training_group or self.training_group
+
+    def save(self, *args, **kwargs):
+        if self.user_id and not (self.payer_name and self.payer_email):
+            self.sync_user_snapshot()
+        super().save(*args, **kwargs)
+
+    @property
+    def display_payer_name(self):
+        if self.user:
+            return self.user.full_name
+        return self.payer_name or 'Изтрит профил'
+
+    @property
+    def display_payer_email(self):
+        if self.user and self.user.email:
+            return self.user.email
+        return self.payer_email
+
+    @property
+    def display_child_name(self):
+        if self.user and self.user.child_full_name:
+            return self.user.child_full_name
+        return self.child_name
+
+    @property
+    def display_group(self):
+        if self.user and self.user.training_group:
+            return self.user.training_group
+        return self.training_group
+
+    @property
+    def display_time(self):
+        return self.paid_at or self.created_at
+
+    @property
+    def is_account_deleted(self):
+        return self.user_id is None
+
     def __str__(self):
-        return f'{self.order_id} ({self.user.email or self.user.egn} · {self.billing_month} · {self.status})'
+        label = self.display_payer_email or self.display_payer_name
+        return f'{self.order_id} ({label} · {self.billing_month} · {self.status})'
 
 
 class MonthlyReminderLog(models.Model):

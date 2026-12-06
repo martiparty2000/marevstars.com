@@ -17,7 +17,7 @@
         </div>
     </div>
     <div class="portal-header-actions">
-        {% if request.user.is_superuser or request.user.role == 'owner' %}
+        {% if request.user.is_superuser or request.user.role == 'owner' or request.user.role == 'head_coach' or request.user.role == 'coach' %}
         <a class="button" href="{% url 'team:staff_dashboard' %}">{% if site_language == 'en' %}Admin Panel{% else %}Админ панел{% endif %}</a>
         {% endif %}
         <a class="button button-outline" href="{% url 'team:logout' %}">{% if site_language == 'en' %}Logout{% else %}Изход{% endif %}</a>
@@ -74,8 +74,10 @@
                         <tr>
                             <th>{% if site_language == 'en' %}Order{% else %}Поръчка{% endif %}</th>
                             <th>{% if site_language == 'en' %}Month{% else %}Месец{% endif %}</th>
+                            <th>{% if site_language == 'en' %}Date &amp; time{% else %}Дата и час{% endif %}</th>
                             <th>{% if site_language == 'en' %}Amount{% else %}Сума{% endif %}</th>
                             <th>{% if site_language == 'en' %}Status{% else %}Статус{% endif %}</th>
+                            <th>{% if site_language == 'en' %}Receipt{% else %}Разписка{% endif %}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -83,8 +85,10 @@
                         <tr>
                             <td><code>{{ p.order_id }}</code></td>
                             <td>{{ p.billing_month }}</td>
+                            <td class="small">{{ p.display_time|date:"d.m.Y · H:i" }}</td>
                             <td><strong>{{ p.amount_eur }} €</strong></td>
                             <td><span class="status-badge status-{{ p.status }}">{{ p.get_status_display }}</span></td>
+                            <td><a class="receipt-link" href="{% url 'team:checkout_receipt' p.order_id %}" target="_blank" rel="noopener noreferrer">{% if site_language == 'en' %}Receipt ↗{% else %}Разписка ↗{% endif %}</a></td>
                         </tr>
                         {% endfor %}
                     </tbody>

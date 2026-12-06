@@ -48,7 +48,7 @@
             <a href="{% url 'team:contact' %}" {% if current == 'contact' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Contact{% else %}Контакти{% endif %}</a>
             {% if user.is_authenticated %}
                 <a href="{% url 'team:account' %}" {% if current == 'account' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Pay / Profile{% else %}Профил и такса{% endif %}</a>
-                {% if user.is_superuser or user.role == 'owner' %}
+                {% if user.is_superuser or user.role == 'owner' or user.role == 'head_coach' or user.role == 'coach' %}
                 <a href="{% url 'team:staff_dashboard' %}" {% if current == 'staff_dashboard' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Admin Panel{% else %}Админ панел{% endif %}</a>
                 {% endif %}
                 <a href="{% url 'team:logout' %}">{% if site_language == 'en' %}Logout{% else %}Изход{% endif %}</a>

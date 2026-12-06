@@ -1,6 +1,8 @@
 from datetime import date
 from decimal import Decimal
+from io import BytesIO
 from unittest.mock import patch
+from urllib import error as urlerror
 
 from django.core import mail
 from django.test import TestCase, override_settings
@@ -8,7 +10,7 @@ from django.urls import reverse
 
 from .models import EmailOTP, MonthlyReminderLog, TrainingPayment, UserProfile
 from .reminders import dispatch_monthly_payment_reminders
-from .sheets import build_sheet_rows
+from .sheets import build_sheet_rows, sync_members_to_sheet
 
 
 class PublicAuthAndPaymentRemovalTests(TestCase):
@@ -324,3 +326,101 @@ class StyledEmailsReceiptsAndMonthlyReminderTests(TestCase):
         self.assertEqual(mail.outbox[0].to, ['unpaid@example.com'])
         self.assertIn('65.00 €', mail.outbox[0].alternatives[0][0])
         self.assertTrue(MonthlyReminderLog.objects.filter(user=unpaid_parent, billing_month='2026-12').exists())
+
+
+class PaymentRetentionCoachesAndReceiptTests(TestCase):
+    def test_payments_persist_after_account_delete_with_receipt_page_and_coach_access(self):
+        owner = UserProfile.objects.create_superuser(
+            egn='OWNER00001',
+            full_name='Club Owner',
+            email='owner@example.com',
+            password='OwnerPassword123!',
+            role='owner',
+        )
+        coach = UserProfile.objects.create_user(
+            egn='MSCOACH1',
+            full_name='Треньор Иван',
+            email='coach@example.com',
+            password='CoachPassword123!',
+            role='coach',
+            is_approved=True,
+            is_staff=True,
+        )
+        head_coach = UserProfile.objects.create_user(
+            egn='MSHEADC1',
+            full_name='Гл. треньор Йордан',
+            email='headcoach@example.com',
+            password='CoachPassword123!',
+            role='head_coach',
+            is_approved=True,
+            is_staff=True,
+        )
+        parent = UserProfile.objects.create_user(
+            egn='MSPAR999',
+            full_name='Мария Николова',
+            child_full_name='Калоян Николов',
+            email='maria@example.com',
+            password='ParentPassword123!',
+            role='player',
+            training_group='13-16',
+            is_approved=True,
+        )
+
+        # Parent cannot open /dashboard/, while coach and head_coach CAN
+        self.client.force_login(parent)
+        self.assertEqual(self.client.get(reverse('team:staff_dashboard')).status_code, 302)
+
+        self.client.force_login(coach)
+        self.assertEqual(self.client.get(reverse('team:staff_dashboard')).status_code, 200)
+
+        self.client.force_login(head_coach)
+        self.assertEqual(self.client.get(reverse('team:staff_dashboard')).status_code, 200)
+
+        # Create & complete a payment, then delete the parent account as coach
+        payment = TrainingPayment.objects.create(
+            order_id='MS-202612-KEEP01',
+            user=parent,
+            billing_month='2026-12',
+            amount_eur=Decimal('65.00'),
+            status='paid',
+        )
+        self.client.post(reverse('team:staff_dashboard'), {'action': 'delete_account', 'user_id': parent.pk})
+        self.assertFalse(UserProfile.objects.filter(pk=parent.pk).exists())
+
+        payment.refresh_from_db()
+        self.assertIsNone(payment.user)
+        self.assertEqual(payment.display_payer_name, 'Мария Николова')
+        self.assertEqual(payment.display_child_name, 'Калоян Николов')
+        self.assertEqual(payment.display_payer_email, 'maria@example.com')
+
+        dash = self.client.get(reverse('team:staff_dashboard'))
+        self.assertContains(dash, 'MS-202612-KEEP01')
+        self.assertContains(dash, 'Мария Николова')
+        self.assertContains(dash, reverse('team:checkout_receipt', args=['MS-202612-KEEP01']))
+
+        receipt = self.client.get(reverse('team:checkout_receipt', args=['MS-202612-KEEP01']))
+        self.assertEqual(receipt.status_code, 200)
+        self.assertContains(receipt, 'Мария Николова')
+        self.assertContains(receipt, 'Калоян Николов')
+        self.assertRegex(receipt.content.decode('utf-8'), r'65[.,]00 €')
+
+        # Coach/Head Coach cannot delete Owner account
+        self.client.post(reverse('team:staff_dashboard'), {'action': 'delete_account', 'user_id': owner.pk})
+        self.assertTrue(UserProfile.objects.filter(pk=owner.pk).exists())
+
+    def test_apps_script_401_returns_helpful_reason(self):
+        err = urlerror.HTTPError(
+            url='https://script.google.com/macros/s/demo/exec',
+            code=401,
+            msg='Unauthorized',
+            hdrs={},
+            fp=BytesIO(b'Unauthorized'),
+        )
+        with override_settings(
+            GOOGLE_SHEETS_WEBHOOK_URL='https://script.google.com/macros/s/demo/exec',
+            GOOGLE_SERVICE_ACCOUNT_JSON='',
+        ), patch('team.sheets.urlrequest.urlopen', side_effect=err):
+            res = sync_members_to_sheet('2026-12')
+        self.assertFalse(res['synced'])
+        self.assertIn('401', res['reason'])
+        self.assertIn('Anyone', res['reason'])

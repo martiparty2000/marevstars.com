@@ -250,27 +250,30 @@ def send_2fa_email(user, recipient_email, code, purpose='login', base_url=''):
 
 def send_payment_receipt_email(payment, base_url='', is_test=False):
     """Send stylized payment receipt email to member after successful payment."""
-    user = payment.user
-    recipient = (user.email or '').strip()
+    recipient = (payment.display_payer_email or '').strip()
     if not recipient:
         return {'sent': False, 'method': 'missing_email'}
 
+    payer_name = payment.display_payer_name
+    child_name = payment.display_child_name or payer_name
+    group_name = payment.display_group
     origin = resolve_base_url() if not base_url else base_url.rstrip('/')
     month_label = format_month_bg(payment.billing_month)
     paid_dt = timezone.localtime(payment.paid_at or timezone.now()).strftime('%d.%m.%Y · %H:%M')
     status_text = 'Платено (тестов режим)' if is_test or payment.provider_ref == 'TEST-PREVIEW' else 'Платено (myPOS)'
+    receipt_url = f'{origin}/checkout/{payment.order_id}/receipt/'
     subject = f'Разписка за плащане {payment.order_id} — ФК Марев Старс'
 
     text_body = (
-        f'Здравейте, {user.full_name},\n\n'
+        f'Здравейте, {payer_name},\n\n'
         f'Плащането за месечна такса ({month_label}) към ФК Марев Старс беше успешно отчетено.\n\n'
         f'Поръчка: {payment.order_id}\n'
-        f'Дете: {user.child_full_name or user.full_name}\n'
+        f'Дете: {child_name}\n'
         f'Месец: {month_label} ({payment.billing_month})\n'
         f'Сума: {payment.amount_eur:.2f} €\n'
         f'Статус: {status_text}\n'
         f'Дата: {paid_dt}\n\n'
-        f'Профил: {origin}/account/\n'
+        f'Разписка: {receipt_url}\n'
     )
 
     highlight_html = (
@@ -285,25 +288,25 @@ def send_payment_receipt_email(payment, base_url='', is_test=False):
 
     details = [
         ('Номер на поръчка', payment.order_id),
-        ('Дете / Играч', user.child_full_name or user.full_name),
-        ('Родител', user.full_name),
+        ('Дете / Играч', child_name),
+        ('Родител', payer_name),
         ('Месец', f'{month_label} ({payment.billing_month})'),
         ('Сума', f'{payment.amount_eur:.2f} €'),
         ('Дата на плащане', paid_dt),
     ]
-    if user.training_group:
-        details.insert(3, ('Група', f'{user.training_group} г.'))
+    if group_name:
+        details.insert(3, ('Група', f'{group_name} г.'))
 
     html_body = _render_club_email_html(
         base_url=origin,
         eyebrow='РАЗПИСКА ЗА ПЛАЩАНЕ',
         title='Благодарим ви! Таксата е платена',
-        greeting=f'Здравейте, {user.full_name},',
+        greeting=f'Здравейте, {payer_name},',
         intro=f'Получихме плащането ви за месечната тренировъчна такса за {month_label}.',
         highlight_html=highlight_html,
         details=details,
-        cta_label='Виж историята в профила →',
-        cta_url=f'{origin}/account/',
+        cta_label='Отвори разписката →',
+        cta_url=receipt_url,
         footer_note='Запазете този имейл като електронна разписка за извършеното плащане.',
     )
     return send_club_email(recipient, subject, text_body, html_body, dev_tag='RECEIPT-DEV')

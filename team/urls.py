@@ -26,6 +26,7 @@ urlpatterns = [
     path('checkout/success/', portal.checkout_success_view, name='checkout_success'),
     path('checkout/cancel/', portal.checkout_cancel_view, name='checkout_cancel'),
     path('checkout/mypos/notify/', portal.mypos_notify_view, name='mypos_notify'),
+    path('checkout/<str:order_id>/receipt/', portal.checkout_receipt_view, name='checkout_receipt'),
     path('checkout/<str:order_id>/', portal.checkout_order_view, name='checkout_order'),
 
     # Public support chat API

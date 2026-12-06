@@ -18,7 +18,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
-from .emails import resolve_base_url, send_2fa_email, send_payment_receipt_email
+from .emails import format_month_bg, resolve_base_url, send_2fa_email, send_payment_receipt_email
 from .models import ApprovalLog, EmailOTP, MonthlyReminderLog, TrainingPayment, UserProfile
 from .reminders import dispatch_monthly_payment_reminders
 from .sheets import google_sheets_configured, sync_members_to_sheet
@@ -29,6 +29,10 @@ REMEMBER_ME_SECONDS = 60 * 60 * 24 * 30  # 30 days
 
 
 def is_owner_admin(user):
+    return user.is_authenticated and (user.is_superuser or user.role in {'owner', 'head_coach', 'coach'})
+
+
+def is_top_owner(user):
     return user.is_authenticated and (user.is_superuser or user.role == 'owner')
 
 
@@ -426,6 +430,10 @@ def checkout_start_view(request):
     payment = TrainingPayment.objects.create(
         order_id=order_id,
         user=request.user,
+        payer_name=request.user.full_name or '',
+        payer_email=request.user.email or '',
+        child_name=request.user.child_full_name or '',
+        training_group=request.user.training_group or '',
         billing_month=billing_month,
         amount_eur=Decimal(settings.MONTHLY_FEE_EUR),
         status='pending',
@@ -533,6 +541,19 @@ def checkout_order_view(request, order_id):
         'mypos_ready': mypos_ready,
         'mypos_url': settings.MYPOS_CHECKOUT_URL,
         'mypos_fields': mypos_fields,
+    })
+
+
+@login_required
+def checkout_receipt_view(request, order_id):
+    payment = get_object_or_404(TrainingPayment.objects.select_related('user'), order_id=order_id)
+    if payment.user_id != request.user.pk and not is_owner_admin(request.user):
+        return redirect('team:account')
+
+    return render(request, 'receipt.html', {
+        'payment': payment,
+        'month_label': format_month_bg(payment.billing_month),
+        'is_test': payment.provider_ref == 'TEST-PREVIEW',
     })
 
 
@@ -654,15 +675,23 @@ def admin_dashboard_view(request):
             target = get_object_or_404(UserProfile, pk=request.POST.get('user_id'))
             if target.pk == request.user.pk:
                 messages.error(request, 'You cannot delete your own active admin account.' if en else 'Не можете да изтриете собствения си админ профил.')
+            elif is_top_owner(target) and not is_top_owner(request.user):
+                messages.error(request, 'Only the club owner can remove this account.' if en else 'Само собственикът на клуба може да изтрие този профил.')
             else:
+                for p in target.payments.all():
+                    p.sync_user_snapshot()
+                    p.save(update_fields=['payer_name', 'payer_email', 'child_name', 'training_group'])
                 label = target.email or target.full_name
                 target.delete()
                 sync_members_to_sheet()
-                messages.success(request, f'Deleted account {label}.' if en else f'Профилът {label} е изтрит.')
+                messages.success(request, f'Deleted account {label}. Payment history is preserved.' if en else f'Профилът {label} е изтрит. Историята на плащанията е запазена.')
             return redirect('team:staff_dashboard')
 
         if action == 'edit_account':
             target = get_object_or_404(UserProfile, pk=request.POST.get('user_id'))
+            if is_top_owner(target) and not is_top_owner(request.user):
+                messages.error(request, 'Only the club owner can edit this account.' if en else 'Само собственикът на клуба може да редактира този профил.')
+                return redirect('team:staff_dashboard')
             new_email = request.POST.get('new_email', '').strip()
             new_pw = request.POST.get('new_password', '')
             changed = []
@@ -705,6 +734,9 @@ def admin_dashboard_view(request):
 
         if action == 'reset_password':
             target = get_object_or_404(UserProfile, pk=request.POST.get('user_id'))
+            if is_top_owner(target) and not is_top_owner(request.user):
+                messages.error(request, 'Only the club owner can edit this account.' if en else 'Само собственикът на клуба може да смени паролата на този профил.')
+                return redirect('team:staff_dashboard')
             new_pw = request.POST.get('new_password', '')
             if len(new_pw) < 8:
                 messages.error(request, 'Password must be at least 8 characters.' if en else 'Новата парола трябва да е поне 8 символа.')
@@ -739,13 +771,15 @@ def admin_dashboard_view(request):
         TrainingPayment.objects.filter(billing_month=current_month, status='paid')
         .values_list('user_id', flat=True)
     )
+    viewer_is_top_owner = is_top_owner(request.user)
     accounts = list(UserProfile.objects.order_by('-date_joined'))
     for acc in accounts:
         acc.paid_this_month = acc.pk in paid_user_ids
+        acc.can_manage = viewer_is_top_owner or not is_top_owner(acc)
 
-    recent_payments = list(TrainingPayment.objects.select_related('user')[:15])
+    recent_payments = list(TrainingPayment.objects.select_related('user')[:30])
     total_collected = sum(
-        (p.amount_eur for p in recent_payments if p.status == 'paid'),
+        TrainingPayment.objects.filter(status='paid').values_list('amount_eur', flat=True),
         Decimal('0.00'),
     )
     reminded_count = MonthlyReminderLog.objects.filter(billing_month=current_month).count()
@@ -758,6 +792,7 @@ def admin_dashboard_view(request):
         'current_month': current_month,
         'recent_payments': recent_payments,
         'total_collected': total_collected,
+        'is_top_owner': is_top_owner(request.user),
         'mypos_ready': _mypos_configured(),
         'sheets_ready': google_sheets_configured(),
         'google_sheet_url': f'https://docs.google.com/spreadsheets/d/{settings.GOOGLE_SHEET_ID}/edit',

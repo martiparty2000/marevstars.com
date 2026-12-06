@@ -48,7 +48,10 @@
                 </button>
             </form>
             {% else %}
-            <a class="button btn-full" href="{% url 'team:account' %}">{% if site_language == 'en' %}Back to profile{% else %}Обратно към профила{% endif %}</a>
+            <div class="checkout-preview-actions">
+                <a class="button btn-full" href="{% url 'team:checkout_receipt' payment.order_id %}" target="_blank" rel="noopener noreferrer">{% if site_language == 'en' %}Open receipt ↗{% else %}Отвори разписката ↗{% endif %}</a>
+                <a class="button button-outline btn-full" href="{% url 'team:account' %}">{% if site_language == 'en' %}Back to profile{% else %}Обратно към профила{% endif %}</a>
+            </div>
             {% endif %}
         {% endif %}
     </div>

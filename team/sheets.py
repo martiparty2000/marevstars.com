@@ -124,7 +124,19 @@ def sync_members_to_sheet(billing_month=None):
                 if 200 <= resp.status < 300 and body.get('ok'):
                     return {'synced': True, 'method': 'apps_script', 'rows': len(rows), 'month': month}
                 return {'synced': False, 'reason': body.get('error') or f'Apps Script HTTP {resp.status}'}
-        except (urlerror.HTTPError, Exception) as exc:
+        except urlerror.HTTPError as exc:
+            logger.exception('Google Sheets Apps Script sync HTTP error: %s', exc)
+            if exc.code == 401:
+                return {
+                    'synced': False,
+                    'reason': (
+                        'Грешка 401 от Google Apps Script: в настройките на Web App '
+                        '(Deploy → Manage deployments → Edit) изберете „Who has access: Anyone“ (Всеки), '
+                        'а не „Само аз“ или „Всеки с профил в Google“.'
+                    ),
+                }
+            return {'synced': False, 'reason': f'Грешка при Apps Script: HTTP {exc.code}'}
+        except Exception as exc:
             logger.exception('Google Sheets Apps Script sync failed: %s', exc)
             return {'synced': False, 'reason': f'Грешка при Apps Script: {exc}'}
 

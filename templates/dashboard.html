@@ -113,8 +113,12 @@
                             </td>
                             <td>{{ acc.email|default:'—' }}</td>
                             <td>
-                                {% if acc.pk == request.user.pk %}
-                                    <span class="club-tag">{% if site_language == 'en' %}Admin{% else %}Админ{% endif %}</span>
+                                {% if acc.is_superuser or acc.role == 'owner' %}
+                                    <span class="club-tag">{% if site_language == 'en' %}Owner{% else %}Админ{% endif %}</span>
+                                {% elif acc.role == 'head_coach' %}
+                                    <span class="club-tag">{% if site_language == 'en' %}Head Coach{% else %}Гл. треньор{% endif %}</span>
+                                {% elif acc.role == 'coach' %}
+                                    <span class="club-tag">{% if site_language == 'en' %}Coach{% else %}Треньор{% endif %}</span>
                                 {% elif acc.paid_this_month %}
                                     <span class="status-badge status-paid">{% if site_language == 'en' %}Paid{% else %}Платено{% endif %}</span>
                                 {% else %}
@@ -123,6 +127,7 @@
                             </td>
                             <td>
                                 <div class="admin-actions-row">
+                                    {% if acc.can_manage %}
                                     <details class="inline-reset">
                                         <summary>{% if site_language == 'en' %}Edit{% else %}Редактирай{% endif %}</summary>
                                         <form method="post" class="inline-edit-form" autocomplete="off">
@@ -140,13 +145,18 @@
                                             <button type="submit" class="mini-btn mini-btn-save">{% if site_language == 'en' %}Save{% else %}Запази{% endif %}</button>
                                         </form>
                                     </details>
+                                    {% endif %}
                                     {% if acc.pk != request.user.pk %}
-                                    <form method="post" class="inline-form" onsubmit="return confirm('{% if site_language == 'en' %}Delete account{% else %}Изтриване на профил{% endif %} {{ acc.email|default:acc.full_name|escapejs }}?');">
-                                        {% csrf_token %}
-                                        <input type="hidden" name="action" value="delete_account">
-                                        <input type="hidden" name="user_id" value="{{ acc.pk }}">
-                                        <button type="submit" class="mini-btn mini-btn-danger">{% if site_language == 'en' %}Delete{% else %}Изтрий{% endif %}</button>
-                                    </form>
+                                        {% if acc.can_manage %}
+                                        <form method="post" class="inline-form" onsubmit="return confirm('{% if site_language == 'en' %}Delete account{% else %}Изтриване на профил{% endif %} {{ acc.email|default:acc.full_name|escapejs }}?');">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="delete_account">
+                                            <input type="hidden" name="user_id" value="{{ acc.pk }}">
+                                            <button type="submit" class="mini-btn mini-btn-danger">{% if site_language == 'en' %}Delete{% else %}Изтрий{% endif %}</button>
+                                        </form>
+                                        {% else %}
+                                        <span class="small">{% if site_language == 'en' %}(Protected){% else %}(Защитен){% endif %}</span>
+                                        {% endif %}
                                     {% else %}
                                     <span class="small">{% if site_language == 'en' %}(You){% else %}(Вие){% endif %}</span>
                                     {% endif %}
@@ -167,20 +177,31 @@
                     <thead>
                         <tr>
                             <th>{% if site_language == 'en' %}Order{% else %}Поръчка{% endif %}</th>
-                            <th>{% if site_language == 'en' %}Parent{% else %}Родител{% endif %}</th>
+                            <th>{% if site_language == 'en' %}Recipient / Player{% else %}Получател / Дете{% endif %}</th>
                             <th>{% if site_language == 'en' %}Month{% else %}Месец{% endif %}</th>
+                            <th>{% if site_language == 'en' %}Date &amp; time{% else %}Дата и час{% endif %}</th>
                             <th>{% if site_language == 'en' %}Amount{% else %}Сума{% endif %}</th>
                             <th>{% if site_language == 'en' %}Status{% else %}Статус{% endif %}</th>
+                            <th>{% if site_language == 'en' %}Receipt{% else %}Разписка{% endif %}</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for p in recent_payments %}
                         <tr>
                             <td><code>{{ p.order_id }}</code></td>
-                            <td>{{ p.user.full_name }}</td>
+                            <td>
+                                <strong>{{ p.display_payer_name }}</strong>
+                                {% if p.is_account_deleted %}<span class="deleted-pill">{% if site_language == 'en' %}Deleted{% else %}Изтрит{% endif %}</span>{% endif %}
+                                <div class="small">
+                                    {% if p.display_child_name %}{{ p.display_child_name }}{% endif %}
+                                    {% if p.display_payer_email %}{% if p.display_child_name %} · {% endif %}{{ p.display_payer_email }}{% endif %}
+                                </div>
+                            </td>
                             <td>{{ p.billing_month }}</td>
+                            <td class="small">{{ p.display_time|date:"d.m.Y · H:i" }}</td>
                             <td><strong>{{ p.amount_eur }} €</strong></td>
                             <td><span class="status-badge status-{{ p.status }}">{{ p.get_status_display }}</span></td>
+                            <td><a class="receipt-link" href="{% url 'team:checkout_receipt' p.order_id %}" target="_blank" rel="noopener noreferrer">{% if site_language == 'en' %}Receipt ↗{% else %}Разписка ↗{% endif %}</a></td>
                         </tr>
                         {% endfor %}
                     </tbody>
