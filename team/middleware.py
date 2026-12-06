@@ -36,6 +36,7 @@ class EnsureDatabaseReadyMiddleware:
             'team_emailotp',
             'team_trainingpayment',
             'team_monthlyreminderlog',
+            'team_promocode',
         }
         try:
             tables = set(connection.introspection.table_names())

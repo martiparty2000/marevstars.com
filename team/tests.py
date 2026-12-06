@@ -8,7 +8,7 @@ from django.core import mail
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .models import EmailOTP, MonthlyReminderLog, TrainingPayment, UserProfile
+from .models import EmailOTP, MonthlyReminderLog, PromoCode, TrainingPayment, UserProfile
 from .reminders import dispatch_monthly_payment_reminders
 from .sheets import build_sheet_rows, sync_members_to_sheet
 
@@ -68,12 +68,13 @@ class PortalAuthAdminAndCheckoutTests(TestCase):
         self.assertRedirects(ok, reverse('team:staff_dashboard'))
         self.assertGreater(self.client.session.get_expiry_age(), 60 * 60 * 24 * 20)
 
-        # Create parent account from Custom Admin Panel
+        # Create parent account from Custom Admin Panel (with phone)
         create = self.client.post(reverse('team:staff_dashboard'), {
             'action': 'create_account',
             'email': 'old.parent@example.com',
             'full_name': 'Иван Георгиев',
             'child_full_name': 'Борис Георгиев',
+            'phone': '0888123456',
             'training_group': '8-12',
             'role': 'player',
             'password': 'TempParent123!',
@@ -142,23 +143,26 @@ class PortalAuthAdminAndCheckoutTests(TestCase):
         parent.refresh_from_db()
         self.assertTrue(parent.check_password('NewParentPass456!'))
 
-        # Google Sheet row before paying shows 65.00 due & Неплатено
+        # Google Sheet row before paying shows phone, 65.00 due, Неплатено & Bulgarian month
         _, unpaid_rows = build_sheet_rows('2026-12')
         self.assertEqual(unpaid_rows[0][0], 'Борис Георгиев')
         self.assertEqual(unpaid_rows[0][1], 'Иван Георгиев')
-        self.assertEqual(unpaid_rows[0][4], '65.00')
-        self.assertEqual(unpaid_rows[0][5], 'Неплатено')
+        self.assertEqual(unpaid_rows[0][2], '0888123456')
+        self.assertEqual(unpaid_rows[0][5], '65.00')
+        self.assertEqual(unpaid_rows[0][6], 'Неплатено')
+        self.assertEqual(unpaid_rows[0][7], 'Декември 2026')
 
-        # Checkout -> Simulate payment -> Google Sheet row shows 0.00 due & Платено
+        # Checkout -> Simulate payment -> redirects to celebratory receipt & updates Google Sheet
         self.client.post(reverse('team:checkout_start'), {'billing_month': '2026-12'})
         payment = TrainingPayment.objects.get(user=parent, billing_month='2026-12')
         self.assertEqual(payment.amount_eur, Decimal('65.00'))
-        self.client.post(reverse('team:checkout_order', args=[payment.order_id]), {'action': 'simulate_paid'})
+        paid_resp = self.client.post(reverse('team:checkout_order', args=[payment.order_id]), {'action': 'simulate_paid'})
+        self.assertRedirects(paid_resp, f"{reverse('team:checkout_receipt', args=[payment.order_id])}?paid=1")
 
         _, paid_rows = build_sheet_rows('2026-12')
-        self.assertEqual(paid_rows[0][4], '0.00')
-        self.assertEqual(paid_rows[0][5], 'Платено')
-        self.assertEqual(paid_rows[0][8], payment.order_id)
+        self.assertEqual(paid_rows[0][5], '0.00')
+        self.assertEqual(paid_rows[0][6], 'Платено')
+        self.assertEqual(paid_rows[0][9], payment.order_id)
 
         # Admin panel sees updated email, can edit email & password without 2FA, and can delete parent
         self.client.logout()
@@ -424,3 +428,86 @@ class PaymentRetentionCoachesAndReceiptTests(TestCase):
         self.assertFalse(res['synced'])
         self.assertIn('401', res['reason'])
         self.assertIn('Anyone', res['reason'])
+
+    def test_promo_code_discount_coach_fee_exemption_and_mypos_legal_pages(self):
+        coach = UserProfile.objects.create_user(
+            egn='MSCOACH2',
+            full_name='Треньор Георги',
+            email='coach2@example.com',
+            password='CoachPassword123!',
+            role='coach',
+            is_approved=True,
+            is_staff=True,
+        )
+        parent = UserProfile.objects.create_user(
+            egn='MSPAR777',
+            full_name='Петър Стоянов',
+            child_full_name='Даниел Стоянов',
+            phone='0899111222',
+            email='petar@example.com',
+            password='ParentPassword123!',
+            role='player',
+            training_group='8-12',
+            is_approved=True,
+        )
+
+        # Coaches do NOT appear in Google Sheet rows & cannot start fee checkout
+        _, rows = build_sheet_rows('2026-12')
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0][1], 'Петър Стоянов')
+        self.assertEqual(rows[0][2], '0899111222')
+
+        self.client.force_login(coach)
+        coach_acc = self.client.get(reverse('team:account'))
+        self.assertNotContains(coach_acc, 'mypos-pay-btn')
+        self.client.post(reverse('team:checkout_start'), {'billing_month': '2026-12'})
+        self.assertFalse(TrainingPayment.objects.filter(user=coach).exists())
+
+        # Coach creates promo code STARS10 (10% discount) in admin panel
+        self.client.post(reverse('team:staff_dashboard'), {
+            'action': 'create_promo',
+            'code': 'stars10',
+            'discount_type': 'percent',
+            'discount_value': '10',
+            'max_uses': '5',
+        })
+        promo = PromoCode.objects.get(code='STARS10')
+        self.assertEqual(promo.discount_value, Decimal('10.00'))
+
+        # Parent starts checkout with promo code -> 65.00 - 6.50 = 58.50 EUR
+        self.client.force_login(parent)
+        self.client.post(reverse('team:checkout_start'), {
+            'billing_month': '2026-12',
+            'promo_code': 'STARS10',
+        })
+        payment = TrainingPayment.objects.get(user=parent, billing_month='2026-12')
+        self.assertEqual(payment.promo_code, 'STARS10')
+        self.assertEqual(payment.discount_eur, Decimal('6.50'))
+        self.assertEqual(payment.amount_eur, Decimal('58.50'))
+
+        paid = self.client.post(
+            reverse('team:checkout_order', args=[payment.order_id]),
+            {'action': 'simulate_paid'},
+            follow=True,
+        )
+        self.assertEqual(paid.status_code, 200)
+        self.assertContains(paid, 'Успешно плащане за месечната такса!')
+        self.assertContains(paid, 'STARS10')
+        promo.refresh_from_db()
+        self.assertEqual(promo.used_count, 1)
+
+        # Legal footer, card logos, and Terms/Privacy comply with myPOS requirements
+        home = self.client.get(reverse('team:home'))
+        self.assertContains(home, '177117526')
+        self.assertContains(home, 'VISA')
+        self.assertContains(home, 'Mastercard')
+        self.assertContains(home, 'Apple Pay')
+        self.assertContains(home, 'G Pay')
+
+        terms = self.client.get(reverse('team:terms'))
+        self.assertContains(terms, '177117526')
+        self.assertContains(terms, 'възстановяване')
+
+        privacy = self.client.get(reverse('team:privacy'))
+        self.assertContains(privacy, '177117526')
+        self.assertContains(privacy, 'myPOS')

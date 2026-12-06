@@ -34,7 +34,7 @@ function doPost(e) {
   const sheet = data.tab ? (ss.getSheetByName(data.tab) || ss.insertSheet(data.tab)) : ss.getSheets()[0];
 
   const headers = data.headers || [
-    'Дете', 'Родител', 'Имейл', 'Група', 'За плащане (€)', 'Статус', 'Месец', 'Дата на плащане', 'Поръчка'
+    'Дете', 'Родител', 'Телефон', 'Имейл', 'Група', 'За плащане (€)', 'Статус', 'Месец', 'Дата на плащане', 'Поръчка'
   ];
   const rows = data.rows || [];
   const allRows = [headers].concat(rows);
@@ -42,19 +42,35 @@ function doPost(e) {
   sheet.clearContents();
   sheet.getRange(1, 1, allRows.length, headers.length).setValues(allRows);
 
+  // Comfortable balanced column widths & row heights
+  const colWidths = [185, 185, 135, 230, 95, 135, 125, 145, 165, 175];
+  for (let c = 0; c < Math.min(colWidths.length, headers.length); c++) {
+    sheet.setColumnWidth(c + 1, colWidths[c]);
+  }
+  sheet.setRowHeight(1, 36);
+  if (rows.length > 0) {
+    sheet.setRowHeights(2, rows.length, 28);
+  }
+
   // Clean club formatting
   const headerRange = sheet.getRange(1, 1, 1, headers.length);
   headerRange
     .setBackground('#0b2033')
     .setFontColor('#e7bd53')
-    .setFontWeight('bold');
+    .setFontWeight('bold')
+    .setVerticalAlignment('middle');
   sheet.setFrozenRows(1);
-  sheet.autoResizeColumns(1, headers.length);
 
-  // Highlight Paid vs Unpaid in column F (index 6)
+  if (rows.length > 0) {
+    const bodyRange = sheet.getRange(2, 1, rows.length, headers.length);
+    bodyRange.setVerticalAlignment('middle');
+    sheet.getRange(2, 5, rows.length, 5).setHorizontalAlignment('center');
+  }
+
+  // Highlight Paid vs Unpaid in column G (index 7)
   for (let i = 0; i < rows.length; i++) {
-    const statusCell = sheet.getRange(i + 2, 6);
-    if (rows[i][5] === 'Платено') {
+    const statusCell = sheet.getRange(i + 2, 7);
+    if (rows[i][6] === 'Платено') {
       statusCell.setBackground('#d9f2e4').setFontColor('#145a32').setFontWeight('bold');
     } else {
       statusCell.setBackground('#fbe3e6').setFontColor('#8b1e24').setFontWeight('bold');

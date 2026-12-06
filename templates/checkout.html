@@ -12,23 +12,48 @@
             </div>
         </div>
 
-        {% if mypos_ready and payment.status == 'pending' %}
-            <p class="auth-note">{% if site_language == 'en' %}Redirecting to secure myPOS payment page for {{ payment.amount_eur }} €…{% else %}Пренасочване към защитената страница на myPOS за {{ payment.amount_eur }} €…{% endif %}</p>
+        <dl class="checkout-summary-dl">
+            <div><dt>{% if site_language == 'en' %}Order{% else %}Поръчка{% endif %}</dt><dd><code>{{ payment.order_id }}</code></dd></div>
+            <div><dt>{% if site_language == 'en' %}Member{% else %}Родител / Член{% endif %}</dt><dd>{{ payment.display_payer_name }}</dd></div>
+            <div><dt>{% if site_language == 'en' %}Month{% else %}Месец{% endif %}</dt><dd>{{ payment.billing_month }}</dd></div>
+            <div><dt>{% if site_language == 'en' %}Base fee{% else %}Основна такса{% endif %}</dt><dd>{{ base_fee }} €</dd></div>
+            {% if payment.promo_code %}
+            <div><dt>{% if site_language == 'en' %}Promo ({{ payment.promo_code }}){% else %}Промо код ({{ payment.promo_code }}){% endif %}</dt><dd class="promo-discount-val">-{{ payment.discount_eur }} €</dd></div>
+            {% endif %}
+            <div><dt>{% if site_language == 'en' %}Total due{% else %}Сума за плащане{% endif %}</dt><dd><strong class="fee-highlight">{{ payment.amount_eur }} €</strong></dd></div>
+            <div><dt>{% if site_language == 'en' %}Status{% else %}Статус{% endif %}</dt><dd><span class="status-badge status-{{ payment.status }}">{{ payment.get_status_display }}</span></dd></div>
+        </dl>
+
+        {% if payment.status == 'pending' %}
+        <form method="post" class="promo-apply-row" autocomplete="off">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="apply_promo">
+            <input type="text" name="promo_code" value="{{ payment.promo_code }}" maxlength="32" class="promo-input-upper" placeholder="{% if site_language == 'en' %}Enter promo code{% else %}Въведете промо код{% endif %}">
+            <button type="submit" class="button button-outline promo-apply-btn">{% if site_language == 'en' %}Apply{% else %}Приложи{% endif %}</button>
+        </form>
+        {% endif %}
+
+        {% if mypos_ready and payment.status == 'pending' and payment.amount_eur > 0 %}
             <form id="mypos-redirect-form" method="post" action="{{ mypos_url }}">
                 {% for key, val in mypos_fields %}
                 <input type="hidden" name="{{ key }}" value="{{ val }}">
                 {% endfor %}
-                <button class="button btn-full" type="submit">{% if site_language == 'en' %}Continue to myPOS{% else %}Продължи към myPOS{% endif %} →</button>
+                <button class="mypos-pay-btn" type="submit">
+                    <span class="mypos-btn-left">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
+                        <span>{% if site_language == 'en' %}Continue to myPOS ({{ payment.amount_eur }} €){% else %}Продължи към myPOS ({{ payment.amount_eur }} €){% endif %}</span>
+                    </span>
+                    <span class="mypos-btn-badge">myPOS →</span>
+                </button>
             </form>
-            <script>document.getElementById('mypos-redirect-form').submit();</script>
+            <div class="card-schemes-row" aria-label="{% if site_language == 'en' %}Accepted payment methods{% else %}Приемани методи за плащане{% endif %}">
+                <span class="card-scheme-badge scheme-visa"><span>VISA</span></span>
+                <span class="card-scheme-badge scheme-mc"><span class="mc-dots" aria-hidden="true"><i></i><i></i></span><span>Mastercard</span></span>
+                <span class="card-scheme-badge scheme-apple"><span>Apple Pay</span></span>
+                <span class="card-scheme-badge scheme-gpay"><span>G Pay</span></span>
+            </div>
         {% else %}
-            <dl class="checkout-summary-dl">
-                <div><dt>{% if site_language == 'en' %}Order{% else %}Поръчка{% endif %}</dt><dd><code>{{ payment.order_id }}</code></dd></div>
-                <div><dt>{% if site_language == 'en' %}Member{% else %}Потребител{% endif %}</dt><dd>{{ payment.user.full_name }}</dd></div>
-                <div><dt>{% if site_language == 'en' %}Month{% else %}Месец{% endif %}</dt><dd>{{ payment.billing_month }}</dd></div>
-                <div><dt>{% if site_language == 'en' %}Amount{% else %}Сума{% endif %}</dt><dd><strong class="fee-highlight">{{ payment.amount_eur }} €</strong></dd></div>
-                <div><dt>{% if site_language == 'en' %}Status{% else %}Статус{% endif %}</dt><dd><span class="status-badge status-{{ payment.status }}">{{ payment.get_status_display }}</span></dd></div>
-            </dl>
+            {% if not mypos_ready %}
             <p class="auth-note">
                 {% if site_language == 'en' %}
                 myPOS merchant keys (<code>MYPOS_SID</code>, <code>MYPOS_WALLET_NUMBER</code>, <code>MYPOS_PRIVATE_KEY</code>, <code>MYPOS_PUBLIC_CERT</code>) are not configured yet. Once added, this button opens live myPOS card checkout.
@@ -36,20 +61,37 @@
                 Търговските ключове за myPOS още не са добавени. След въвеждането им, оттук ще се отваря директно плащането с карта в myPOS.
                 {% endif %}
             </p>
+            {% endif %}
 
             {% if payment.status == 'pending' %}
             <form method="post" class="checkout-preview-actions">
                 {% csrf_token %}
-                <button class="button btn-full" type="submit" name="action" value="simulate_paid">
-                    {% if site_language == 'en' %}Simulate test payment{% else %}Тест: отбележи като платено{% endif %}
+                <button class="mypos-pay-btn" type="submit" name="action" value="simulate_paid">
+                    <span class="mypos-btn-left">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
+                        <span>
+                            {% if payment.amount_eur <= 0 %}
+                                {% if site_language == 'en' %}Confirm 0.00 € payment{% else %}Потвърди безплатно (0,00 €){% endif %}
+                            {% else %}
+                                {% if site_language == 'en' %}Simulate test payment ({{ payment.amount_eur }} €){% else %}Тест: плати {{ payment.amount_eur }} €{% endif %}
+                            {% endif %}
+                        </span>
+                    </span>
+                    <span class="mypos-btn-badge">myPOS →</span>
                 </button>
+                <div class="card-schemes-row">
+                    <span class="card-scheme-badge scheme-visa"><span>VISA</span></span>
+                    <span class="card-scheme-badge scheme-mc"><span class="mc-dots" aria-hidden="true"><i></i><i></i></span><span>Mastercard</span></span>
+                    <span class="card-scheme-badge scheme-apple"><span>Apple Pay</span></span>
+                    <span class="card-scheme-badge scheme-gpay"><span>G Pay</span></span>
+                </div>
                 <button class="button button-outline btn-full" type="submit" name="action" value="cancel">
                     {% if site_language == 'en' %}Cancel{% else %}Откажи поръчката{% endif %}
                 </button>
             </form>
             {% else %}
             <div class="checkout-preview-actions">
-                <a class="button btn-full" href="{% url 'team:checkout_receipt' payment.order_id %}" target="_blank" rel="noopener noreferrer">{% if site_language == 'en' %}Open receipt ↗{% else %}Отвори разписката ↗{% endif %}</a>
+                <a class="button btn-full" href="{% url 'team:checkout_receipt' payment.order_id %}">{% if site_language == 'en' %}Open receipt ↗{% else %}Отвори разписката ↗{% endif %}</a>
                 <a class="button button-outline btn-full" href="{% url 'team:account' %}">{% if site_language == 'en' %}Back to profile{% else %}Обратно към профила{% endif %}</a>
             </div>
             {% endif %}

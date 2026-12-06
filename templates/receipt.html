@@ -2,68 +2,108 @@
 {% load static %}
 {% block title %}{% if site_language == 'en' %}Receipt {{ payment.order_id }} | Marev Stars FC{% else %}Разписка {{ payment.order_id }} | ФК Марев Старс{% endif %}{% endblock %}
 {% block content %}
-<section class="auth-shell">
+<section class="auth-shell receipt-shell">
     <article class="auth-card checkout-card receipt-card">
-        <div class="auth-head receipt-head">
-            <img src="{% static 'images/logo.png' %}" alt="" width="48" height="60">
-            <div>
-                <p class="eyebrow">{% if site_language == 'en' %}Payment Receipt{% else %}Разписка за плащане{% endif %}</p>
-                <h1>ФК Марев Старс</h1>
-                <span class="small">Варна · Детско-юношеска школа</span>
+        {% if just_paid %}
+        <div class="receipt-celebrate" role="status">
+            <div class="receipt-check-circle" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
             </div>
-            <span class="status-badge status-{{ payment.status }}">{{ payment.get_status_display }}</span>
+            <div>
+                <p class="eyebrow receipt-success-eyebrow">{% if site_language == 'en' %}Payment successful{% else %}Успешно плащане{% endif %}</p>
+                <h2>{% if site_language == 'en' %}Monthly training fee paid!{% else %}Успешно плащане за месечната такса!{% endif %}</h2>
+                <p class="small">{% if site_language == 'en' %}Your monthly fee has been marked as paid and your receipt is ready below.{% else %}Месечната такса за {{ month_label }} е отчетена успешно. Електронната ви разписка е готова по-долу.{% endif %}</p>
+            </div>
         </div>
+        {% endif %}
 
-        <dl class="checkout-summary-dl">
-            <div>
-                <dt>{% if site_language == 'en' %}Order ID{% else %}Номер на поръчка{% endif %}</dt>
-                <dd><code>{{ payment.order_id }}</code></dd>
+        <div class="receipt-paper">
+            <div class="auth-head receipt-head">
+                <div class="receipt-brand-left">
+                    <img src="{% static 'images/logo.png' %}" alt="" width="50" height="62">
+                    <div>
+                        <p class="eyebrow">{% if site_language == 'en' %}Official Club Receipt{% else %}Електронна разписка{% endif %}</p>
+                        <h1>ФК Марев Старс</h1>
+                        <span class="small">Сдружение „ФК Марев Старс“ · ЕИК 177117526</span>
+                    </div>
+                </div>
+                <span class="status-badge status-{{ payment.status }}">{{ payment.get_status_display }}</span>
             </div>
-            <div>
-                <dt>{% if site_language == 'en' %}Recipient / Payer{% else %}Получател / Родител{% endif %}</dt>
-                <dd>
-                    <strong>{{ payment.display_payer_name }}</strong>
-                    {% if payment.is_account_deleted %}<span class="deleted-pill">{% if site_language == 'en' %}Deleted profile{% else %}Изтрит профил{% endif %}</span>{% endif %}
-                </dd>
+
+            <div class="receipt-amount-banner">
+                <span>{% if site_language == 'en' %}Total Paid{% else %}Платена сума{% endif %}</span>
+                <strong>{{ payment.amount_eur }} €</strong>
+                <small>{{ month_label }} ({{ payment.billing_month }})</small>
             </div>
-            {% if payment.display_payer_email %}
-            <div>
-                <dt>{% if site_language == 'en' %}Email{% else %}Имейл{% endif %}</dt>
-                <dd>{{ payment.display_payer_email }}</dd>
-            </div>
-            {% endif %}
-            {% if payment.display_child_name %}
-            <div>
-                <dt>{% if site_language == 'en' %}Player{% else %}Дете / Играч{% endif %}</dt>
-                <dd>{{ payment.display_child_name }}{% if payment.display_group %} ({{ payment.display_group }} г.){% endif %}</dd>
-            </div>
-            {% endif %}
-            <div>
-                <dt>{% if site_language == 'en' %}Billing period{% else %}Месец{% endif %}</dt>
-                <dd>{{ month_label }} ({{ payment.billing_month }})</dd>
-            </div>
-            <div>
-                <dt>{% if site_language == 'en' %}Date &amp; time{% else %}Дата и час{% endif %}</dt>
-                <dd>{{ payment.display_time|date:"d.m.Y · H:i" }}</dd>
-            </div>
-            <div>
-                <dt>{% if site_language == 'en' %}Amount{% else %}Сума{% endif %}</dt>
-                <dd><strong class="fee-highlight">{{ payment.amount_eur }} €</strong></dd>
-            </div>
-            {% if payment.provider_ref %}
-            <div>
-                <dt>{% if site_language == 'en' %}Reference{% else %}Референция{% endif %}</dt>
-                <dd><code>{{ payment.provider_ref }}</code>{% if is_test %} <span class="small">({% if site_language == 'en' %}Preview{% else %}Тестов режим{% endif %})</span>{% endif %}</dd>
-            </div>
-            {% endif %}
-        </dl>
+
+            <div class="receipt-divider" aria-hidden="true"></div>
+
+            <dl class="checkout-summary-dl receipt-dl">
+                <div>
+                    <dt>{% if site_language == 'en' %}Order ID{% else %}Номер на поръчка{% endif %}</dt>
+                    <dd><code>{{ payment.order_id }}</code></dd>
+                </div>
+                <div>
+                    <dt>{% if site_language == 'en' %}Recipient / Parent{% else %}Получател / Родител{% endif %}</dt>
+                    <dd>
+                        <strong>{{ payment.display_payer_name }}</strong>
+                        {% if payment.is_account_deleted %}<span class="deleted-pill">{% if site_language == 'en' %}Deleted profile{% else %}Изтрит профил{% endif %}</span>{% endif %}
+                    </dd>
+                </div>
+                {% if payment.display_payer_email %}
+                <div>
+                    <dt>{% if site_language == 'en' %}Email{% else %}Имейл{% endif %}</dt>
+                    <dd>{{ payment.display_payer_email }}</dd>
+                </div>
+                {% endif %}
+                {% if payment.user and payment.user.phone %}
+                <div>
+                    <dt>{% if site_language == 'en' %}Phone{% else %}Телефон{% endif %}</dt>
+                    <dd>{{ payment.user.phone }}</dd>
+                </div>
+                {% endif %}
+                {% if payment.display_child_name %}
+                <div>
+                    <dt>{% if site_language == 'en' %}Player{% else %}Дете / Играч{% endif %}</dt>
+                    <dd>{{ payment.display_child_name }}{% if payment.display_group %} ({{ payment.display_group }} г.){% endif %}</dd>
+                </div>
+                {% endif %}
+                <div>
+                    <dt>{% if site_language == 'en' %}Date &amp; time{% else %}Дата и час{% endif %}</dt>
+                    <dd>{{ payment.display_time|date:"d.m.Y · H:i" }}</dd>
+                </div>
+                {% if payment.promo_code %}
+                <div>
+                    <dt>{% if site_language == 'en' %}Standard fee{% else %}Стандартна такса{% endif %}</dt>
+                    <dd>{{ base_fee }} €</dd>
+                </div>
+                <div>
+                    <dt>{% if site_language == 'en' %}Promo discount ({{ payment.promo_code }}){% else %}Отстъпка ({{ payment.promo_code }}){% endif %}</dt>
+                    <dd class="promo-discount-val">-{{ payment.discount_eur }} €</dd>
+                </div>
+                {% endif %}
+                {% if payment.provider_ref %}
+                <div>
+                    <dt>{% if site_language == 'en' %}Reference{% else %}Референция{% endif %}</dt>
+                    <dd><code>{{ payment.provider_ref }}</code>{% if is_test %} <span class="small">({% if site_language == 'en' %}Preview{% else %}Тестов режим{% endif %})</span>{% endif %}</dd>
+                </div>
+                {% endif %}
+            </dl>
+
+            <p class="receipt-stamp">
+                {% if site_language == 'en' %}
+                Issued by Association "Football Club Marev Stars", UIC 177117526 · Varna · Tel: 089 917 3417
+                {% else %}
+                Издадено от Сдружение „Футболен клуб Марев Старс“, ЕИК 177117526 · гр. Варна · Тел.: 089 917 3417
+                {% endif %}
+            </p>
+        </div>
 
         <div class="receipt-actions">
             <button type="button" class="button" onclick="window.print()">{% if site_language == 'en' %}Print / Save PDF{% else %}Принтирай / Запази PDF{% endif %}</button>
+            <a class="button button-outline" href="{% url 'team:account' %}">{% if site_language == 'en' %}My Profile{% else %}Към профила{% endif %}</a>
             {% if user.is_superuser or user.role == 'owner' or user.role == 'head_coach' or user.role == 'coach' %}
             <a class="button button-outline" href="{% url 'team:staff_dashboard' %}">{% if site_language == 'en' %}Admin Panel{% else %}Админ панел{% endif %}</a>
-            {% else %}
-            <a class="button button-outline" href="{% url 'team:account' %}">{% if site_language == 'en' %}My Profile{% else %}Към профила{% endif %}</a>
             {% endif %}
         </div>
     </article>

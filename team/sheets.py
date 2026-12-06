@@ -6,6 +6,7 @@ from urllib import error as urlerror, request as urlrequest
 from django.conf import settings
 from django.utils import timezone
 
+from .emails import format_month_bg
 from .models import TrainingPayment, UserProfile
 
 logger = logging.getLogger(__name__)
@@ -13,6 +14,7 @@ logger = logging.getLogger(__name__)
 SHEET_HEADERS = [
     'Дете',
     'Родител',
+    'Телефон',
     'Имейл',
     'Група',
     'За плащане (€)',
@@ -24,8 +26,9 @@ SHEET_HEADERS = [
 
 
 def build_sheet_rows(billing_month=None):
-    """Build spreadsheet rows listing all kids, parents, amount due, and payment status."""
+    """Build spreadsheet rows listing all kids, parents, phone, amount due, and payment status."""
     month = billing_month or timezone.localdate().strftime('%Y-%m')
+    month_label = format_month_bg(month)
     fee = str(settings.MONTHLY_FEE_EUR)
     members = UserProfile.objects.filter(role='player').order_by('child_full_name', 'full_name')
 
@@ -40,12 +43,13 @@ def build_sheet_rows(billing_month=None):
         rows.append([
             member.child_full_name or member.full_name,
             member.full_name,
+            member.phone or '—',
             member.email or '',
             member.training_group or '—',
             '0.00' if is_paid else fee,
             'Платено' if is_paid else 'Неплатено',
-            month,
-            paid_order.paid_at.strftime('%d.%m.%Y %H:%M') if is_paid and paid_order.paid_at else '',
+            month_label,
+            timezone.localtime(paid_order.paid_at).strftime('%d.%m.%Y %H:%M') if is_paid and paid_order.paid_at else '',
             paid_order.order_id if is_paid else '',
         ])
     return month, rows

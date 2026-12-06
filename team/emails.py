@@ -294,6 +294,8 @@ def send_payment_receipt_email(payment, base_url='', is_test=False):
         ('Сума', f'{payment.amount_eur:.2f} €'),
         ('Дата на плащане', paid_dt),
     ]
+    if getattr(payment, 'promo_code', '') and getattr(payment, 'discount_eur', 0):
+        details.insert(-2, ('Промо код', f'{payment.promo_code} (-{payment.discount_eur:.2f} €)'))
     if group_name:
         details.insert(3, ('Група', f'{group_name} г.'))
 

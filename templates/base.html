@@ -71,6 +71,15 @@
                 <span class="logo-text">{% if site_language == 'en' %}MAREV STARS FC<small>VARNA · BULGARIA</small>{% else %}ФК МАРЕВ СТАРС<small>ВАРНА · БЪЛГАРИЯ</small>{% endif %}</span>
             </a>
             <p>{% if site_language == 'en' %}Studentska Sports Ground (Zhechka Karamfilova Pitch) &amp; ul. Fernando Magellan, Varna.{% else %}СК „Студентска“ (игрище „Жечка Карамфилова“) и ул. „Фернандо Магелан“, Варна.{% endif %}</p>
+            <p class="footer-legal-id">
+                {% if site_language == 'en' %}
+                Association "Football Club Marev Stars" · UIC (EIK): 177117526<br>
+                Address: (X), Varna · Email: (X)
+                {% else %}
+                Сдружение „Футболен клуб Марев Старс“ · ЕИК: 177117526<br>
+                Адрес: (X), гр. Варна · Имейл: (X)
+                {% endif %}
+            </p>
         </div>
         <nav class="footer-legal" aria-label="{% if site_language == 'en' %}Club &amp; legal links{% else %}Навигация и правна информация{% endif %}">
             <strong>{% if site_language == 'en' %}Club{% else %}Клуб{% endif %}</strong>
@@ -88,6 +97,12 @@
             <div class="social-links" aria-label="{% if site_language == 'en' %}Social links{% else %}Социални мрежи{% endif %}">
                 <a href="https://www.facebook.com/marevstars/?locale=bg_BG" target="_blank" rel="noopener noreferrer">Facebook ↗</a>
                 <a href="https://www.youtube.com/@marevstars" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
+            </div>
+            <div class="card-schemes-row card-schemes-footer" aria-label="{% if site_language == 'en' %}Accepted payment methods{% else %}Приемани методи за плащане{% endif %}">
+                <span class="card-scheme-badge scheme-visa" title="Visa"><span>VISA</span></span>
+                <span class="card-scheme-badge scheme-mc" title="Mastercard"><span class="mc-dots" aria-hidden="true"><i></i><i></i></span><span>Mastercard</span></span>
+                <span class="card-scheme-badge scheme-apple" title="Apple Pay"><span>Apple Pay</span></span>
+                <span class="card-scheme-badge scheme-gpay" title="Google Pay"><span>G Pay</span></span>
             </div>
         </div>
         <p class="copyright">© {% now 'Y' %} {% if site_language == 'en' %}Marev Stars FC · Varna{% else %}ФК Марев Старс · Варна{% endif %}</p>

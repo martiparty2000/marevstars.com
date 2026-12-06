@@ -26,6 +26,16 @@
 
 <section class="account-workspace">
     <div class="account-col">
+        {% if is_fee_exempt %}
+        <article class="portal-box portal-box-gold" aria-labelledby="coach-exempt-heading">
+            <div class="box-title-row">
+                <h2 id="coach-exempt-heading">{% if site_language == 'en' %}Coach profile{% else %}Служебен профил{% endif %}</h2>
+                <span class="club-tag">{% if request.user.role == 'head_coach' %}{% if site_language == 'en' %}Head Coach{% else %}Гл. треньор{% endif %}{% else %}{% if site_language == 'en' %}Coach{% else %}Треньор{% endif %}{% endif %}</span>
+            </div>
+            <p class="auth-note">{% if site_language == 'en' %}Coaches do not pay monthly training fees and are not listed in the parent payments sheet. You can manage club profiles and payments in the Admin Panel.{% else %}Треньорите в клуба не дължат месечна такса и не се добавят в таблицата за родителски плащания. Можете да управлявате профилите и плащанията от Админ панела.{% endif %}</p>
+            <a class="button btn-full" href="{% url 'team:staff_dashboard' %}">{% if site_language == 'en' %}Open Admin Panel →{% else %}Отвори админ панела →{% endif %}</a>
+        </article>
+        {% else %}
         <article class="portal-box portal-box-gold" aria-labelledby="checkout-heading">
             <div class="box-title-row">
                 <h2 id="checkout-heading">{% if site_language == 'en' %}Monthly training fee{% else %}Месечна такса{% endif %}</h2>
@@ -41,16 +51,22 @@
             </div>
             <form method="post" action="{% url 'team:checkout_start' %}" class="club-form compact-form">
                 {% csrf_token %}
-                <div class="form-group">
-                    <label for="id_billing_month">{% if site_language == 'en' %}Select month{% else %}Изберете месец{% endif %}</label>
-                    <select id="id_billing_month" name="billing_month">
-                        {% for opt in month_options %}
-                        <option value="{{ opt.code }}">
-                            {% if site_language == 'en' %}{{ opt.label_en }}{% else %}{{ opt.label_bg }}{% endif %}
-                            {% if opt.is_paid %} — ({% if site_language == 'en' %}Paid{% else %}Платено{% endif %}){% endif %}
-                        </option>
-                        {% endfor %}
-                    </select>
+                <div class="form-two-col">
+                    <div class="form-group">
+                        <label for="id_billing_month">{% if site_language == 'en' %}Select month{% else %}Изберете месец{% endif %}</label>
+                        <select id="id_billing_month" name="billing_month">
+                            {% for opt in month_options %}
+                            <option value="{{ opt.code }}">
+                                {% if site_language == 'en' %}{{ opt.label_en }}{% else %}{{ opt.label_bg }}{% endif %}
+                                {% if opt.is_paid %} — ({% if site_language == 'en' %}Paid{% else %}Платено{% endif %}){% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="id_promo_code">{% if site_language == 'en' %}Promo code (optional){% else %}Промо код (по избор){% endif %}</label>
+                        <input id="id_promo_code" name="promo_code" type="text" maxlength="32" autocomplete="off" placeholder="{% if site_language == 'en' %}e.g. STARS10{% else %}напр. STARS10{% endif %}" class="promo-input-upper">
+                    </div>
                 </div>
                 <button class="mypos-pay-btn" type="submit">
                     <span class="mypos-btn-left">
@@ -59,11 +75,18 @@
                     </span>
                     <span class="mypos-btn-badge">myPOS →</span>
                 </button>
+                <div class="card-schemes-row" aria-label="{% if site_language == 'en' %}Supported cards and wallets{% else %}Приемани карти и портфейли{% endif %}">
+                    <span class="card-scheme-badge scheme-visa" title="Visa"><span>VISA</span></span>
+                    <span class="card-scheme-badge scheme-mc" title="Mastercard"><span class="mc-dots" aria-hidden="true"><i></i><i></i></span><span>Mastercard</span></span>
+                    <span class="card-scheme-badge scheme-apple" title="Apple Pay"><span>Apple Pay</span></span>
+                    <span class="card-scheme-badge scheme-gpay" title="Google Pay"><span>G Pay</span></span>
+                </div>
                 {% if not mypos_ready %}
                 <p class="small fee-note">{% if site_language == 'en' %}myPOS Checkout is in preview mode until merchant keys are connected.{% else %}myPOS Checkout е в режим за преглед до въвеждане на търговските ключове.{% endif %}</p>
                 {% endif %}
             </form>
         </article>
+        {% endif %}
 
         <article class="portal-box" aria-labelledby="payments-history-title">
             <h2 id="payments-history-title">{% if site_language == 'en' %}Payment history{% else %}История на плащанията{% endif %}</h2>

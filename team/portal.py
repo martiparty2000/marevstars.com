@@ -1,8 +1,8 @@
 import base64
 import logging
 import secrets
-from datetime import timedelta
-from decimal import Decimal
+from datetime import date, timedelta
+from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
 from django.contrib import messages
@@ -11,6 +11,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.hashers import make_password
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from django.db.models import F
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -19,7 +20,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from .emails import format_month_bg, resolve_base_url, send_2fa_email, send_payment_receipt_email
-from .models import ApprovalLog, EmailOTP, MonthlyReminderLog, TrainingPayment, UserProfile
+from .models import ApprovalLog, EmailOTP, MonthlyReminderLog, PromoCode, TrainingPayment, UserProfile
 from .reminders import dispatch_monthly_payment_reminders
 from .sheets import google_sheets_configured, sync_members_to_sheet
 
@@ -34,6 +35,22 @@ def is_owner_admin(user):
 
 def is_top_owner(user):
     return user.is_authenticated and (user.is_superuser or user.role == 'owner')
+
+
+def is_exempt_from_fee(user):
+    return user.is_authenticated and user.role in {'coach', 'head_coach'}
+
+
+def _resolve_promo_code(raw_code, base_fee, en=False):
+    code = (raw_code or '').strip().upper()
+    if not code:
+        return None, Decimal('0.00'), base_fee, ''
+    promo = PromoCode.objects.filter(code__iexact=code).first()
+    if not promo or not promo.is_valid_today():
+        err = 'Invalid or expired promo code.' if en else 'Невалиден или изтекъл промо код.'
+        return None, Decimal('0.00'), base_fee, err
+    discount, final_amount = promo.calculate_amounts(base_fee)
+    return promo, discount, final_amount, ''
 
 
 def _is_local_host(request):
@@ -331,6 +348,7 @@ def account_view(request):
     return render(request, 'account.html', {
         'current_month': current_month,
         'current_month_paid': current_month in paid_months,
+        'is_fee_exempt': is_exempt_from_fee(request.user),
         'monthly_fee': settings.MONTHLY_FEE_EUR,
         'month_options': month_options,
         'payments': payments,
@@ -417,6 +435,10 @@ def account_verify_view(request):
 @require_POST
 def checkout_start_view(request):
     en = request.session.get('site_language') == 'en'
+    if is_exempt_from_fee(request.user):
+        messages.info(request, 'Coaches do not pay monthly fees.' if en else 'Треньорите не дължат месечна такса.')
+        return redirect('team:account')
+
     billing_month = request.POST.get('billing_month', _current_billing_month()).strip()
     valid_codes = {m['code'] for m in _month_options()}
     if billing_month not in valid_codes:
@@ -424,6 +446,16 @@ def checkout_start_view(request):
 
     if TrainingPayment.objects.filter(user=request.user, billing_month=billing_month, status='paid').exists():
         messages.info(request, 'This month is already marked as paid.' if en else 'Този месец вече е платен.')
+        return redirect('team:account')
+
+    base_fee = Decimal(settings.MONTHLY_FEE_EUR).quantize(Decimal('0.01'))
+    promo, discount_eur, final_amount, promo_err = _resolve_promo_code(
+        request.POST.get('promo_code', ''),
+        base_fee,
+        en=en,
+    )
+    if promo_err:
+        messages.error(request, promo_err)
         return redirect('team:account')
 
     order_id = f'MS-{billing_month.replace("-", "")}-{secrets.token_hex(3).upper()}'
@@ -435,9 +467,12 @@ def checkout_start_view(request):
         child_name=request.user.child_full_name or '',
         training_group=request.user.training_group or '',
         billing_month=billing_month,
-        amount_eur=Decimal(settings.MONTHLY_FEE_EUR),
+        amount_eur=final_amount,
+        promo_code=promo.code if promo else '',
+        discount_eur=discount_eur,
         status='pending',
     )
+    request.session['last_checkout_order_id'] = payment.order_id
     return redirect('team:checkout_order', order_id=payment.order_id)
 
 
@@ -501,43 +536,77 @@ def checkout_order_view(request, order_id):
 
     en = request.session.get('site_language') == 'en'
     mypos_ready = _mypos_configured()
+    request.session['last_checkout_order_id'] = payment.order_id
+    base_fee = Decimal(settings.MONTHLY_FEE_EUR).quantize(Decimal('0.01'))
 
-    if request.method == 'POST' and not mypos_ready:
+    if request.method == 'POST':
         action = request.POST.get('action')
-        if action == 'simulate_paid' and payment.status == 'pending':
-            payment.status = 'paid'
-            payment.provider_ref = 'TEST-PREVIEW'
-            payment.paid_at = timezone.now()
-            payment.save(update_fields=['status', 'provider_ref', 'paid_at'])
-            sync_members_to_sheet(payment.billing_month)
-            receipt = send_payment_receipt_email(
-                payment,
-                base_url=resolve_base_url(request),
-                is_test=True,
-            )
-            if receipt.get('sent'):
+        if action == 'apply_promo' and payment.status == 'pending':
+            raw_code = request.POST.get('promo_code', '')
+            promo, discount_eur, final_amount, promo_err = _resolve_promo_code(raw_code, base_fee, en=en)
+            if promo_err:
+                messages.error(request, promo_err)
+            elif promo:
+                payment.promo_code = promo.code
+                payment.discount_eur = discount_eur
+                payment.amount_eur = final_amount
+                payment.save(update_fields=['promo_code', 'discount_eur', 'amount_eur'])
                 messages.success(
                     request,
-                    f'Test payment recorded and receipt emailed to {payment.user.email}.'
+                    f'Promo code {promo.code} applied (-{discount_eur:.2f} €).'
                     if en else
-                    f'Тестовото плащане е отчетено и разписката е изпратена на {payment.user.email}.',
+                    f'Промо кодът {promo.code} е приложен (-{discount_eur:.2f} €).',
                 )
             else:
-                messages.success(
-                    request,
-                    'Test payment recorded (myPOS preview mode).'
-                    if en else
-                    'Тестовото плащане е отбелязано (режим преди настройка на myPOS).',
-                )
-            return redirect('team:account')
-        if action == 'cancel' and payment.status == 'pending':
-            payment.status = 'cancelled'
-            payment.save(update_fields=['status'])
-            return redirect('team:account')
+                payment.promo_code = ''
+                payment.discount_eur = Decimal('0.00')
+                payment.amount_eur = base_fee
+                payment.save(update_fields=['promo_code', 'discount_eur', 'amount_eur'])
+                messages.info(request, 'Promo code cleared.' if en else 'Промо кодът е премахнат.')
+            return redirect('team:checkout_order', order_id=payment.order_id)
 
-    mypos_fields = _build_mypos_fields(request, payment) if mypos_ready and payment.status == 'pending' else []
+        if not mypos_ready or payment.amount_eur <= Decimal('0.00'):
+            if action == 'simulate_paid' and payment.status == 'pending':
+                payment.status = 'paid'
+                payment.provider_ref = 'PROMO-100' if payment.amount_eur <= Decimal('0.00') else 'TEST-PREVIEW'
+                payment.paid_at = timezone.now()
+                payment.save(update_fields=['status', 'provider_ref', 'paid_at'])
+                if payment.promo_code:
+                    PromoCode.objects.filter(code=payment.promo_code).update(used_count=F('used_count') + 1)
+                sync_members_to_sheet(payment.billing_month)
+                receipt = send_payment_receipt_email(
+                    payment,
+                    base_url=resolve_base_url(request),
+                    is_test=(payment.provider_ref == 'TEST-PREVIEW'),
+                )
+                if receipt.get('sent'):
+                    messages.success(
+                        request,
+                        f'Payment recorded and receipt emailed to {payment.display_payer_email}.'
+                        if en else
+                        f'Плащането е успешно и разписката е изпратена на {payment.display_payer_email}.',
+                    )
+                else:
+                    messages.success(
+                        request,
+                        'Payment recorded successfully.'
+                        if en else
+                        'Плащането за месечната такса е успешно отчетено.',
+                    )
+                return redirect(f"{reverse('team:checkout_receipt', args=[payment.order_id])}?paid=1")
+            if action == 'cancel' and payment.status == 'pending':
+                payment.status = 'cancelled'
+                payment.save(update_fields=['status'])
+                return redirect('team:account')
+
+    mypos_fields = (
+        _build_mypos_fields(request, payment)
+        if mypos_ready and payment.status == 'pending' and payment.amount_eur > Decimal('0.00')
+        else []
+    )
     return render(request, 'checkout.html', {
         'payment': payment,
+        'base_fee': base_fee,
         'mypos_ready': mypos_ready,
         'mypos_url': settings.MYPOS_CHECKOUT_URL,
         'mypos_fields': mypos_fields,
@@ -552,14 +621,25 @@ def checkout_receipt_view(request, order_id):
 
     return render(request, 'receipt.html', {
         'payment': payment,
+        'base_fee': Decimal(settings.MONTHLY_FEE_EUR).quantize(Decimal('0.01')),
         'month_label': format_month_bg(payment.billing_month),
         'is_test': payment.provider_ref == 'TEST-PREVIEW',
+        'just_paid': request.GET.get('paid') == '1',
     })
 
 
 @login_required
 def checkout_success_view(request):
     en = request.session.get('site_language') == 'en'
+    order_id = (
+        request.GET.get('OrderID')
+        or request.POST.get('OrderID')
+        or request.session.pop('last_checkout_order_id', '')
+    ).strip()
+    if order_id:
+        payment = TrainingPayment.objects.filter(order_id=order_id).first()
+        if payment and (payment.user_id == request.user.pk or is_owner_admin(request.user)):
+            return redirect(f"{reverse('team:checkout_receipt', args=[payment.order_id])}?paid=1")
     messages.success(
         request,
         'Payment completed! Your monthly status will update shortly.'
@@ -615,6 +695,8 @@ def mypos_notify_view(request):
         payment.provider_ref = request.POST.get('IPC_Trnref', '')[:120]
         payment.paid_at = timezone.now()
         payment.save(update_fields=['status', 'provider_ref', 'paid_at'])
+        if not was_paid and payment.promo_code:
+            PromoCode.objects.filter(code=payment.promo_code).update(used_count=F('used_count') + 1)
         sync_members_to_sheet(payment.billing_month)
         if not was_paid:
             send_payment_receipt_email(payment, base_url=resolve_base_url(request), is_test=False)
@@ -630,6 +712,7 @@ def admin_dashboard_view(request):
             email = request.POST.get('email', '').strip()
             full_name = request.POST.get('full_name', '').strip()
             child_full_name = request.POST.get('child_full_name', '').strip()
+            phone = request.POST.get('phone', '').strip()[:30]
             training_group = request.POST.get('training_group', '').strip()
             password = request.POST.get('password', '')
             role = request.POST.get('role', 'player')
@@ -658,6 +741,7 @@ def admin_dashboard_view(request):
                     is_approved=True,
                     is_staff=(role in {'coach', 'head_coach'}),
                     child_full_name=child_full_name,
+                    phone=phone,
                     training_group=training_group,
                     email_2fa_enabled=True,
                 )
@@ -693,6 +777,7 @@ def admin_dashboard_view(request):
                 messages.error(request, 'Only the club owner can edit this account.' if en else 'Само собственикът на клуба може да редактира този профил.')
                 return redirect('team:staff_dashboard')
             new_email = request.POST.get('new_email', '').strip()
+            new_phone = request.POST.get('new_phone', '').strip()[:30]
             new_pw = request.POST.get('new_password', '')
             changed = []
 
@@ -708,6 +793,11 @@ def admin_dashboard_view(request):
                 target.email = new_email
                 target.save(update_fields=['email'])
                 changed.append('email' if en else 'имейл')
+
+            if new_phone != (target.phone or ''):
+                target.phone = new_phone
+                target.save(update_fields=['phone'])
+                changed.append('phone' if en else 'телефон')
 
             if new_pw:
                 if len(new_pw) < 8:
@@ -766,6 +856,65 @@ def admin_dashboard_view(request):
             )
             return redirect('team:staff_dashboard')
 
+        if action == 'create_promo':
+            code = ''.join(request.POST.get('code', '').split()).upper()[:32]
+            discount_type = request.POST.get('discount_type', 'percent')
+            if discount_type not in {'percent', 'fixed'}:
+                discount_type = 'percent'
+            raw_val = request.POST.get('discount_value', '').strip().replace(',', '.')
+            raw_max = request.POST.get('max_uses', '').strip()
+            raw_until = request.POST.get('valid_until', '').strip()
+            try:
+                val = Decimal(raw_val)
+            except (InvalidOperation, ValueError):
+                val = Decimal('0')
+
+            max_uses = None
+            if raw_max:
+                try:
+                    parsed_max = int(raw_max)
+                    if parsed_max > 0:
+                        max_uses = parsed_max
+                except ValueError:
+                    pass
+
+            valid_until = None
+            if raw_until:
+                try:
+                    valid_until = date.fromisoformat(raw_until)
+                except ValueError:
+                    pass
+
+            if not code or val <= Decimal('0'):
+                messages.error(request, 'Enter a promo code and positive discount.' if en else 'Въведете промо код и валидна отстъпка.')
+            elif discount_type == 'percent' and val > Decimal('100'):
+                messages.error(request, 'Percentage discount cannot exceed 100%.' if en else 'Процентната отстъпка не може да надвишава 100%.')
+            elif PromoCode.objects.filter(code__iexact=code).exists():
+                messages.error(request, 'This promo code already exists.' if en else 'Този промо код вече съществува.')
+            else:
+                PromoCode.objects.create(
+                    code=code,
+                    discount_type=discount_type,
+                    discount_value=val,
+                    max_uses=max_uses,
+                    valid_until=valid_until,
+                )
+                messages.success(request, f'Promo code {code} created.' if en else f'Промо кодът {code} е създаден.')
+            return redirect('team:staff_dashboard')
+
+        if action == 'toggle_promo':
+            promo = get_object_or_404(PromoCode, pk=request.POST.get('promo_id'))
+            promo.is_active = not promo.is_active
+            promo.save(update_fields=['is_active'])
+            return redirect('team:staff_dashboard')
+
+        if action == 'delete_promo':
+            promo = get_object_or_404(PromoCode, pk=request.POST.get('promo_id'))
+            code = promo.code
+            promo.delete()
+            messages.success(request, f'Promo code {code} deleted.' if en else f'Промо кодът {code} е изтрит.')
+            return redirect('team:staff_dashboard')
+
     current_month = _current_billing_month()
     paid_user_ids = set(
         TrainingPayment.objects.filter(billing_month=current_month, status='paid')
@@ -783,6 +932,7 @@ def admin_dashboard_view(request):
         Decimal('0.00'),
     )
     reminded_count = MonthlyReminderLog.objects.filter(billing_month=current_month).count()
+    promo_codes = list(PromoCode.objects.all()[:25])
 
     return render(request, 'dashboard.html', {
         'accounts': accounts,
@@ -790,7 +940,9 @@ def admin_dashboard_view(request):
         'paid_count': len(paid_user_ids),
         'reminded_count': reminded_count,
         'current_month': current_month,
+        'current_month_label': format_month_bg(current_month),
         'recent_payments': recent_payments,
+        'promo_codes': promo_codes,
         'total_collected': total_collected,
         'is_top_owner': is_top_owner(request.user),
         'mypos_ready': _mypos_configured(),

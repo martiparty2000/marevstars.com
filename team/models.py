@@ -206,6 +206,8 @@ class TrainingPayment(models.Model):
     training_group = models.CharField(max_length=20, blank=True)
     billing_month = models.CharField(max_length=7)
     amount_eur = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal('65.00'))
+    promo_code = models.CharField(max_length=32, blank=True)
+    discount_eur = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal('0.00'))
     provider = models.CharField(max_length=20, default='mypos')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
     provider_ref = models.CharField(max_length=120, blank=True)
@@ -278,3 +280,51 @@ class MonthlyReminderLog(models.Model):
 
     def __str__(self):
         return f'{self.billing_month} -> {self.user.email or self.user.egn} ({self.method})'
+
+
+class PromoCode(models.Model):
+    DISCOUNT_CHOICES = (
+        ('percent', '% Процент'),
+        ('fixed', '€ Фиксирана сума'),
+    )
+
+    code = models.CharField(max_length=32, unique=True)
+    discount_type = models.CharField(max_length=12, choices=DISCOUNT_CHOICES, default='percent')
+    discount_value = models.DecimalField(max_digits=6, decimal_places=2)
+    is_active = models.BooleanField(default=True)
+    max_uses = models.PositiveIntegerField(null=True, blank=True)
+    used_count = models.PositiveIntegerField(default=0)
+    valid_until = models.DateField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def save(self, *args, **kwargs):
+        self.code = (self.code or '').strip().upper()
+        super().save(*args, **kwargs)
+
+    def is_valid_today(self):
+        if not self.is_active:
+            return False
+        if self.valid_until and timezone.localdate() > self.valid_until:
+            return False
+        if self.max_uses is not None and self.used_count >= self.max_uses:
+            return False
+        return True
+
+    def calculate_amounts(self, base_amount):
+        """Return (discount_eur, final_amount_eur) clamped safely."""
+        base = Decimal(str(base_amount)).quantize(Decimal('0.01'))
+        if self.discount_type == 'percent':
+            pct = max(Decimal('0.00'), min(Decimal('100.00'), self.discount_value))
+            discount = (base * pct / Decimal('100')).quantize(Decimal('0.01'))
+        else:
+            discount = max(Decimal('0.00'), self.discount_value).quantize(Decimal('0.01'))
+        discount = min(discount, base)
+        final_amount = (base - discount).quantize(Decimal('0.01'))
+        return discount, final_amount
+
+    def __str__(self):
+        suffix = '%' if self.discount_type == 'percent' else ' €'
+        return f'{self.code} (-{self.discount_value}{suffix})'

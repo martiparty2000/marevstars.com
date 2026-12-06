@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from .emails import send_monthly_reminder_email
 from .models import MonthlyReminderLog, TrainingPayment, UserProfile
+from .sheets import sync_members_to_sheet
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +52,10 @@ def dispatch_monthly_payment_reminders(billing_month=None, only_on_first=False, 
 
     if sent or failed:
         print(f'[monthly-reminder] {month}: sent={sent}, failed={failed}.', flush=True)
+
+    # Refresh Google Sheet on the 1st of the month so the sheet advances to the new month automatically
+    if only_on_first and today.day == 1 and not already_sent_ids:
+        sync_members_to_sheet(month)
 
     return {
         'ran': True,

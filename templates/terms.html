@@ -1,25 +1,39 @@
 {% extends 'base.html' %}
-{% block title %}{% if site_language == 'en' %}Terms | Marev Stars FC{% else %}Общи условия | ФК Марев Старс{% endif %}{% endblock %}
+{% block title %}{% if site_language == 'en' %}Terms &amp; Refund Policy | Marev Stars FC{% else %}Общи условия | ФК Марев Старс{% endif %}{% endblock %}
 {% block content %}
 {% if site_language == 'en' %}
-<header class="page-heading legal-heading"><p class="eyebrow">Legal information</p><h1>Terms of use</h1><p class="lead">Terms for using the Marev Stars FC website.</p></header>
+<header class="page-heading legal-heading"><p class="eyebrow">Legal information</p><h1>Terms, Payments &amp; Refund Policy</h1><p class="lead">Terms of use, online fee payments, and cancellation policy of Marev Stars FC.</p></header>
 <article class="legal-copy">
     <p class="legal-updated">Last updated: December 6, 2026</p>
-    <h2>1. Purpose of the website</h2><p>This website provides information about training sessions, the coaching team, and ways to contact Marev Stars FC. Published information is general and does not constitute a confirmed training spot.</p>
-    <h2>2. Registration &amp; training</h2><p>Contacting the club does not create a binding contract or guarantee availability. Group placement, session times, fees, and participation terms are agreed directly with the club. For minors, communication and consent must come from a parent or legal guardian.</p>
-    <h2>3. Content &amp; rights</h2><p>All texts, photos, logos, and materials on this site are intended for personal, non-commercial use. Do not copy or republish them without prior permission from the club, except where permitted by law.</p>
-    <h2>4. External links &amp; updates</h2><p>External links (such as official BFU tournament pages or social media) are governed by their respective providers. The club may update site content, schedules, and these terms when necessary.</p>
-    <h2>5. Contact</h2><p>For questions about the site or training, please call us on <a href="tel:+359899173417">+359 899 173 417</a> or visit the <a href="{% url 'team:contact' %}">Contact page</a>.</p>
+    <h2>1. Club identification</h2>
+    <p>This website and club portal are operated by <strong>Association "Football Club Marev Stars"</strong> (Сдружение „Футболен клуб Марев Старс“), UIC (ЕИК): <strong>177117526</strong>, registered address: (X), Varna, Bulgaria, phone: <a href="tel:+359899173417">+359 899 173 417</a>, email: (X).</p>
+    <h2>2. Training &amp; club portal accounts</h2>
+    <p>Member and parent accounts are created by the club administration after enrollment. For minors, registration, communication, and fee payments must be carried out by a parent or legal guardian.</p>
+    <h2>3. Monthly training fee &amp; online card payments</h2>
+    <p>The standard monthly training fee is <strong>65.00 EUR</strong> (unless a valid club promo code discount applies) and covers access to scheduled group training sessions for the selected calendar month. Payments are processed securely in EUR via <strong>myPOS Virtual Checkout</strong> (Visa, Mastercard, Apple Pay, Google Pay). Card details are entered directly on the PCI-DSS compliant myPOS page and are never stored by the club.</p>
+    <h2>4. Cancellation &amp; refund policy</h2>
+    <p>A parent may cancel and request a <strong>100% refund</strong> up to 3 days before the start of the paid calendar month, within 14 days of payment if no training sessions have been attended for that month, or in the event of an accidental duplicate/erroneous transaction. Once sessions in the paid month have begun, the monthly fee is non-refundable except for documented medical absence exceeding 14 days (credited at club discretion). Approved refunds are returned <strong>exclusively to the original bank card</strong> used for payment within 5 to 14 business days.</p>
+    <h2>5. Content &amp; updates</h2>
+    <p>All texts, photos, and club materials are intended for personal, non-commercial use. The club may update schedules and these terms when required; the active version is always published here.</p>
+    <h2>6. Contact &amp; complaints</h2>
+    <p>For questions, cancellations, or refund requests, contact us on <a href="tel:+359899173417">+359 899 173 417</a> or email (X).</p>
 </article>
 {% else %}
-<header class="page-heading legal-heading"><p class="eyebrow">Правна информация</p><h1>Общи условия</h1><p class="lead">Условия за използване на сайта на ФК Марев Старс.</p></header>
+<header class="page-heading legal-heading"><p class="eyebrow">Правна информация</p><h1>Общи условия и политика за плащания</h1><p class="lead">Условия за ползване на сайта, онлайн плащане на месечна такса и политика за отказ и възстановяване.</p></header>
 <article class="legal-copy">
     <p class="legal-updated">Последна актуализация: 6 декември 2026 г.</p>
-    <h2>1. За какво служи сайтът</h2><p>Сайтът предоставя информация за тренировките, треньорския екип и начините за контакт с ФК Марев Старс. Информацията е с общ характер и не представлява потвърждение за свободно място, окончателен график или записване.</p>
-    <h2>2. Записване и тренировки</h2><p>Запитването не създава договор и не гарантира участие. Детайлите за подходяща група, график, такси и условия за участие се уточняват директно с клуба. За непълнолетни участници комуникацията и съгласието за участие следва да бъдат от родител или законен настойник.</p>
-    <h2>3. Съдържание и права</h2><p>Текстовете, снимките, логото и другите материали на сайта са предназначени за лично, нетърговско ползване. Не ги копирайте, публикувайте или използвайте за друга цел без предварително разрешение от клуба, освен когато законът позволява това.</p>
-    <h2>4. Външни връзки и промени</h2><p>Ако сайтът съдържа връзки към външни услуги, те се управляват от съответните им доставчици. Клубът може да променя съдържанието, графика и тези условия, когато това е необходимо. Актуалната версия е публикувана на тази страница.</p>
-    <h2>5. Контакт</h2><p>При въпроси за сайта или тренировките се свържете с нас на <a href="tel:+359899173417">+359 899 173 417</a> или посетете страница <a href="{% url 'team:contact' %}">Контакти</a>.</p>
+    <h2>1. Данни за клуба</h2>
+    <p>Сайтът и клубният портал се управляват от <strong>Сдружение „Футболен клуб Марев Старс“</strong>, ЕИК: <strong>177117526</strong>, седалище и адрес на управление: (X), гр. Варна, телефон: <a href="tel:+359899173417">+359 899 173 417</a>, имейл: (X).</p>
+    <h2>2. Профили и тренировки</h2>
+    <p>Профилите на родители и членове в портала се създават от администрацията и треньорския екип на клуба след записване. За непълнолетни състезатели записването, комуникацията и плащанията се извършват от родител или законен настойник.</p>
+    <h2>3. Месечна такса и онлайн картово плащане</h2>
+    <p>Стандартната месечна тренировъчна такса е <strong>65,00 € (EUR)</strong> (освен при приложен валиден промо код за отстъпка) и покрива участието в груповите тренировки за избрания календарен месец. Плащанията се извършват сигурно в евро чрез <strong>myPOS Virtual Checkout</strong> с карти Visa, Mastercard, Apple Pay и Google Pay. Картовите данни се въвеждат директно на защитената страница на myPOS и не се съхраняват на сървърите на клуба.</p>
+    <h2>4. Политика за отказ и възстановяване на суми</h2>
+    <p>Родител може да се откаже и да получи <strong>100% възстановяване на платената сума</strong> най-късно до 3 дни преди началото на платения календарен месец, в 14-дневен срок от плащането при непосетени тренировки за съответния месец, както и при дублирано или погрешно плащане. След стартиране на тренировките за платения месец таксата не подлежи на възстановяване, освен при документирано отсъствие по медицински причини над 14 дни (по преценка на клуба като кредит за следващ период). Всички одобрени суми се възстановяват <strong>единствено по същата банкова карта</strong>, с която е извършено плащането, в срок от 5 до 14 работни дни.</p>
+    <h2>5. Авторски права и промени</h2>
+    <p>Всички текстове, снимки и материали в сайта са за лично, нетърговско ползване. Клубът си запазва правото да актуализира графика и тези условия при необходимост, като актуалната версия е достъпна на тази страница.</p>
+    <h2>6. Контакти и рекламации</h2>
+    <p>За въпроси, откази или заявки за възстановяване се свържете с нас на <a href="tel:+359899173417">+359 899 173 417</a>, имейл (X) или чрез <a href="{% url 'team:contact' %}">Контакти</a>.</p>
 </article>
 {% endif %}
 {% endblock %}
