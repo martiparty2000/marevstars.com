@@ -1079,6 +1079,52 @@ details p { padding-top: 12px; }
 .remember-row input { width: 17px; height: 17px; accent-color: var(--gold); }
 .terms-check-row { margin: 2px 0 14px; font-size: .83rem; line-height: 1.45; }
 .terms-check-row a { color: var(--gold-soft); text-decoration: underline; }
+
+/* Custom Club Form Validation Callouts */
+input.is-invalid, select.is-invalid, textarea.is-invalid {
+  border-color: #df636c !important;
+  box-shadow: 0 0 0 3px rgba(223, 99, 108, .22) !important;
+}
+.password-field.is-invalid input {
+  border-color: #df636c !important;
+  box-shadow: 0 0 0 3px rgba(223, 99, 108, .22) !important;
+}
+.terms-check-row.is-invalid {
+  padding: 8px 10px;
+  border: 1px solid #b84b53;
+  border-radius: 6px;
+  background: rgba(158, 66, 73, .18);
+  color: #ffd9dc;
+}
+.field-error-msg {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 6px 0 10px;
+  padding: 8px 11px;
+  border: 1px solid #9e4249;
+  border-left: 3px solid #f06e78;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #361920 0%, #261218 100%);
+  color: #ffd9dc;
+  font-size: .8rem;
+  font-weight: 700;
+  line-height: 1.4;
+  animation: checkPop .22s ease-out;
+}
+.field-error-msg::before {
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #e35661;
+  color: #fff;
+  font-size: .72rem;
+  font-weight: 900;
+  flex-shrink: 0;
+  content: '!';
+}
 .otp-input { text-align: center; font-size: 1.6rem; font-weight: 800; letter-spacing: .32em; }
 .resend-form { margin-top: 14px; text-align: center; }
 .resend-btn { border: 0; background: transparent; cursor: pointer; font-size: .86rem; }
@@ -1157,6 +1203,7 @@ details p { padding-top: 12px; }
 .table-scroll { overflow-x: auto; margin-top: 12px; }
 .admin-table { width: 100%; border-collapse: collapse; font-size: .88rem; }
 .admin-table th, .admin-table td { padding: 12px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.admin-table code { white-space: nowrap; font-size: .82rem; }
 .admin-table th { color: var(--muted); font-size: .74rem; text-transform: uppercase; letter-spacing: .08em; }
 .status-badge { display: inline-block; padding: 4px 9px; border-radius: 4px; font-size: .74rem; font-weight: 700; white-space: nowrap; }
 .status-paid { background: #1b4b36; color: #b7f0d2; }

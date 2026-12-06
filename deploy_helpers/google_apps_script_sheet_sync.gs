@@ -42,14 +42,14 @@ function doPost(e) {
   sheet.clearContents();
   sheet.getRange(1, 1, allRows.length, headers.length).setValues(allRows);
 
-  // Comfortable balanced column widths & row heights
-  const colWidths = [185, 185, 135, 230, 95, 135, 125, 145, 165, 175];
+  // Generous balanced column widths & row heights
+  const colWidths = [215, 215, 165, 265, 120, 175, 155, 175, 200, 210];
   for (let c = 0; c < Math.min(colWidths.length, headers.length); c++) {
     sheet.setColumnWidth(c + 1, colWidths[c]);
   }
-  sheet.setRowHeight(1, 36);
+  sheet.setRowHeight(1, 44);
   if (rows.length > 0) {
-    sheet.setRowHeights(2, rows.length, 28);
+    sheet.setRowHeights(2, rows.length, 34);
   }
 
   // Clean club formatting
@@ -58,6 +58,7 @@ function doPost(e) {
     .setBackground('#0b2033')
     .setFontColor('#e7bd53')
     .setFontWeight('bold')
+    .setHorizontalAlignment('center')
     .setVerticalAlignment('middle');
   sheet.setFrozenRows(1);
 

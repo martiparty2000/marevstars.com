@@ -141,6 +141,71 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.setAttribute('aria-pressed', String(show));
         btn.classList.toggle('is-visible', show);
     });
+
+    const isEn = (document.documentElement.lang || '').toLowerCase() === 'en';
+    const validationText = (field) => {
+        if (field.name === 'accept_terms') {
+            return isEn
+                ? 'Please confirm that you agree to the Terms & Privacy Policy.'
+                : 'Моля, отметнете, че сте съгласни с Общите условия и Политиката за поверителност.';
+        }
+        const v = field.validity;
+        if (v.valueMissing) {
+            return isEn ? 'Please fill out this required field.' : 'Моля, попълнете това задължително поле.';
+        }
+        if (v.typeMismatch && field.type === 'email') {
+            return isEn ? 'Please enter a valid email address.' : 'Моля, въведете валиден имейл адрес.';
+        }
+        if (v.tooShort) {
+            return isEn
+                ? `Please enter at least ${field.minLength} characters.`
+                : `Въведете поне ${field.minLength} символа.`;
+        }
+        if (v.rangeUnderflow || v.rangeOverflow || v.stepMismatch || v.badInput) {
+            return isEn ? 'Please enter a valid number.' : 'Моля, въведете валидна стойност.';
+        }
+        return isEn ? 'Please check this field.' : 'Моля, проверете това поле.';
+    };
+
+    const clearFieldError = (field) => {
+        const holder = field.closest('.terms-check-row') || field.closest('.password-field') || field;
+        field.classList.remove('is-invalid');
+        holder.classList.remove('is-invalid');
+        const next = holder.nextElementSibling;
+        if (next && next.classList.contains('field-error-msg')) {
+            next.remove();
+        }
+    };
+
+    document.querySelectorAll('.club-form, .inline-edit-form').forEach((form) => {
+        form.noValidate = true;
+        form.addEventListener('submit', (event) => {
+            form.querySelectorAll('.field-error-msg').forEach((el) => el.remove());
+            form.querySelectorAll('.is-invalid').forEach((el) => el.classList.remove('is-invalid'));
+
+            const invalidFields = Array.from(form.elements).filter(
+                (el) => el.willValidate && !el.validity.valid
+            );
+            if (!invalidFields.length) return;
+
+            event.preventDefault();
+            invalidFields.forEach((field) => {
+                const holder = field.closest('.terms-check-row') || field.closest('.password-field') || field;
+                field.classList.add('is-invalid');
+                holder.classList.add('is-invalid');
+
+                const msg = document.createElement('div');
+                msg.className = 'field-error-msg';
+                msg.setAttribute('role', 'alert');
+                msg.textContent = validationText(field);
+                holder.insertAdjacentElement('afterend', msg);
+            });
+            invalidFields[0].focus();
+        });
+
+        form.addEventListener('input', (event) => clearFieldError(event.target));
+        form.addEventListener('change', (event) => clearFieldError(event.target));
+    });
 });
 </script>
 </body>
