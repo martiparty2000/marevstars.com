@@ -47,13 +47,20 @@ def is_exempt_from_fee(user):
     return user.is_authenticated and user.role in {'coach', 'head_coach'}
 
 
-def _resolve_promo_code(raw_code, base_fee, en=False):
+def _resolve_promo_code(raw_code, base_fee, en=False, user=None, exclude_order_id=''):
     code = (raw_code or '').strip().upper()
     if not code:
         return None, Decimal('0.00'), base_fee, ''
     promo = PromoCode.objects.filter(code__iexact=code).first()
     if not promo or not promo.is_valid_today():
         err = 'Invalid or expired promo code.' if en else 'Невалиден или изтекъл промо код.'
+        return None, Decimal('0.00'), base_fee, err
+    if user and promo.has_user_used(user=user, exclude_order_id=exclude_order_id):
+        err = (
+            'You have already used this promo code (1 use per profile).'
+            if en else
+            'Вече сте използвали този промо код (важи 1 път на профил).'
+        )
         return None, Decimal('0.00'), base_fee, err
     discount, final_amount = promo.calculate_amounts(base_fee)
     return promo, discount, final_amount, ''
@@ -606,6 +613,7 @@ def checkout_start_view(request):
         request.POST.get('promo_code', ''),
         base_fee,
         en=en,
+        user=request.user,
     )
     if promo_err:
         messages.error(request, promo_err)
@@ -712,11 +720,37 @@ def checkout_order_view(request, order_id):
         )
         return redirect('team:account')
 
+    if payment.status == 'pending' and payment.promo_code and not (
+        request.method == 'POST' and request.POST.get('action') == 'apply_promo'
+    ):
+        attached = PromoCode.objects.filter(code__iexact=payment.promo_code).first()
+        if not attached or not attached.is_valid_today() or attached.has_user_used(
+            user=request.user,
+            exclude_order_id=payment.order_id,
+        ):
+            payment.promo_code = ''
+            payment.discount_eur = Decimal('0.00')
+            payment.amount_eur = base_fee
+            payment.save(update_fields=['promo_code', 'discount_eur', 'amount_eur'])
+            messages.error(
+                request,
+                'This promo code can only be used once per profile and was removed.'
+                if en else
+                'Този промо код важи еднократно на профил и беше премахнат от поръчката.',
+            )
+            return redirect('team:checkout_order', order_id=payment.order_id)
+
     if request.method == 'POST':
         action = request.POST.get('action')
         if action == 'apply_promo' and payment.status == 'pending':
             raw_code = request.POST.get('promo_code', '')
-            promo, discount_eur, final_amount, promo_err = _resolve_promo_code(raw_code, base_fee, en=en)
+            promo, discount_eur, final_amount, promo_err = _resolve_promo_code(
+                raw_code,
+                base_fee,
+                en=en,
+                user=request.user,
+                exclude_order_id=payment.order_id,
+            )
             if promo_err:
                 messages.error(request, promo_err)
             elif promo:
@@ -1065,21 +1099,11 @@ def admin_dashboard_view(request):
             if discount_type not in {'percent', 'fixed'}:
                 discount_type = 'percent'
             raw_val = request.POST.get('discount_value', '').strip().replace(',', '.')
-            raw_max = request.POST.get('max_uses', '').strip()
             raw_until = request.POST.get('valid_until', '').strip()
             try:
                 val = Decimal(raw_val)
             except (InvalidOperation, ValueError):
                 val = Decimal('0')
-
-            max_uses = None
-            if raw_max:
-                try:
-                    parsed_max = int(raw_max)
-                    if parsed_max > 0:
-                        max_uses = parsed_max
-                except ValueError:
-                    pass
 
             valid_until = None
             if raw_until:
@@ -1099,7 +1123,7 @@ def admin_dashboard_view(request):
                     code=code,
                     discount_type=discount_type,
                     discount_value=val,
-                    max_uses=max_uses,
+                    max_uses=None,
                     valid_until=valid_until,
                 )
                 messages.success(request, f'Promo code {code} created.' if en else f'Промо кодът {code} е създаден.')

@@ -530,16 +530,30 @@ class PaymentRetentionCoachesAndReceiptTests(TestCase):
         chk_page = self.client.get(reverse('team:checkout_order', args=[jan_order.order_id]))
         self.assertContains(chk_page, 'name="accept_terms"')
         self.assertContains(chk_page, 'name="promo_code"')
+
+        # Promo code can only be used once per person
+        reuse_promo = self.client.post(
+            reverse('team:checkout_order', args=[jan_order.order_id]),
+            {'action': 'apply_promo', 'promo_code': 'STARS10'},
+            follow=True,
+        )
+        self.assertContains(reuse_promo, '1 път на профил')
+        jan_order.refresh_from_db()
+        self.assertEqual(jan_order.promo_code, '')
+        self.assertEqual(jan_order.amount_eur, Decimal('65.00'))
+
         missing_terms = self.client.post(reverse('team:checkout_order', args=[jan_order.order_id]), {
             'action': 'simulate_paid',
             'terms_presented': '1',
         })
         self.assertRedirects(missing_terms, reverse('team:checkout_order', args=[jan_order.order_id]))
 
-        # Admin panel test_reminder sends sample reminder email to current staff user
+        # Admin panel test_reminder sends sample reminder email to current staff user & no max_uses input
         with override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend', BREVO_API_KEY=''):
             mail.outbox.clear()
             self.client.force_login(coach)
+            dash_page = self.client.get(reverse('team:staff_dashboard'))
+            self.assertNotContains(dash_page, 'name="max_uses"')
             rem_resp = self.client.post(reverse('team:staff_dashboard'), {'action': 'test_reminder'})
             self.assertRedirects(rem_resp, reverse('team:staff_dashboard'))
             self.assertEqual(len(mail.outbox), 1)

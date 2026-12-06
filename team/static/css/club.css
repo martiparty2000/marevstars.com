@@ -1423,7 +1423,7 @@ input.is-invalid, select.is-invalid, textarea.is-invalid {
 .promo-apply-row input { flex: 1; padding: 10px 12px; border: 1px solid #486883; border-radius: 6px; background: #071726; color: var(--text); }
 .promo-apply-btn { min-height: 42px; padding: 8px 16px; }
 .promo-discount-val { color: #7ae2a8; font-weight: 800; }
-.promo-create-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 10px; align-items: end; margin-bottom: 16px; }
+.promo-create-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 10px; align-items: end; margin-bottom: 16px; }
 .promo-create-grid .form-group { margin-bottom: 0; }
 .promo-create-grid label { white-space: nowrap; }
 .promo-create-grid input, .promo-create-grid select { height: 42px; }

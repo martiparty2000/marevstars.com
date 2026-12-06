@@ -332,10 +332,6 @@
                     <label for="promo_val_new">{% if site_language == 'en' %}Value{% else %}Стойност{% endif %}</label>
                     <input id="promo_val_new" name="discount_value" type="number" step="0.01" min="1" required placeholder="10">
                 </div>
-                <div class="form-group">
-                    <label for="promo_max_new">{% if site_language == 'en' %}Max uses{% else %}Лимит (опц.){% endif %}</label>
-                    <input id="promo_max_new" name="max_uses" type="number" min="1" placeholder="∞">
-                </div>
                 <div class="form-group promo-create-submit">
                     <button class="button" type="submit">{% if site_language == 'en' %}+ Add code{% else %}+ Добави код{% endif %}</button>
                 </div>
@@ -358,7 +354,7 @@
                         <tr>
                             <td><code class="order-chip">{{ pc.code }}</code></td>
                             <td><strong>-{{ pc.discount_value }}{% if pc.discount_type == 'percent' %}%{% else %} €{% endif %}</strong></td>
-                            <td>{{ pc.used_count }}{% if pc.max_uses %} / {{ pc.max_uses }}{% endif %}</td>
+                            <td>{{ pc.used_count }} <span class="small">({% if site_language == 'en' %}1× / profile{% else %}1× / профил{% endif %})</span></td>
                             <td>
                                 {% if pc.is_valid_today %}
                                     <span class="status-badge status-paid">{% if site_language == 'en' %}Active{% else %}Активен{% endif %}</span>

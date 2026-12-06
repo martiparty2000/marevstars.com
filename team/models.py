@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from typing import ClassVar
 from django.utils import timezone
@@ -313,6 +314,21 @@ class PromoCode(models.Model):
         if self.max_uses is not None and self.used_count >= self.max_uses:
             return False
         return True
+
+    def has_user_used(self, user=None, email='', exclude_order_id=''):
+        """Return True if this member/email already completed a paid order with this promo code."""
+        qs = TrainingPayment.objects.filter(status='paid', promo_code__iexact=self.code)
+        if exclude_order_id:
+            qs = qs.exclude(order_id=exclude_order_id)
+        target_email = ((getattr(user, 'email', '') if user else '') or email or '').strip()
+        cond = Q()
+        if user and getattr(user, 'is_authenticated', False):
+            cond |= Q(user=user)
+        if target_email:
+            cond |= Q(payer_email__iexact=target_email)
+        if not cond:
+            return False
+        return qs.filter(cond).exists()
 
     def calculate_amounts(self, base_amount):
         """Return (discount_eur, final_amount_eur) clamped safely."""
