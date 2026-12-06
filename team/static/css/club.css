@@ -1073,6 +1073,7 @@ details p { padding-top: 12px; }
 .auth-note { color: var(--muted); font-size: .92rem; line-height: 1.6; margin-bottom: 22px; }
 .btn-full { width: 100%; justify-content: center; }
 .msg-error { border-color: #9e4249; background: #361920; color: #ffd9dc; }
+.msg-success { border-color: #3f9164; background: #163d2b; color: #c7f7de; }
 .msg-info { border-color: #4b9ac4; background: #10324b; color: #dff2fd; }
 .remember-row { display: flex; align-items: center; gap: 10px; margin: 4px 0 20px; color: var(--muted); font-size: .88rem; cursor: pointer; }
 .remember-row input { width: 17px; height: 17px; accent-color: var(--gold); }
@@ -1206,19 +1207,19 @@ details p { padding-top: 12px; }
   gap: 14px;
   width: 100%;
   padding: 13px 16px;
-  border: 1px solid #f6d87b;
+  border: 1px solid #63b0ff;
   border-radius: 8px;
-  background: linear-gradient(135deg, #f3cd64 0%, #dfa831 100%);
-  color: #071726;
+  background: linear-gradient(135deg, #2578d4 0%, #14529e 100%);
+  color: #ffffff;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 10px 24px rgba(231, 189, 83, .22), inset 0 1px 0 rgba(255, 255, 255, .55);
+  box-shadow: 0 10px 24px rgba(31, 114, 204, .28), inset 0 1px 0 rgba(255, 255, 255, .28);
   transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
 }
 .mypos-pay-btn:hover {
   transform: translateY(-2px);
-  filter: brightness(1.04);
-  box-shadow: 0 14px 28px rgba(231, 189, 83, .32), inset 0 1px 0 rgba(255, 255, 255, .65);
+  filter: brightness(1.06);
+  box-shadow: 0 14px 28px rgba(31, 114, 204, .38), inset 0 1px 0 rgba(255, 255, 255, .36);
 }
 .mypos-pay-btn:active { transform: translateY(0); }
 .mypos-btn-left { display: inline-flex; align-items: center; gap: 10px; font-size: 1rem; letter-spacing: .01em; }
@@ -1226,12 +1227,39 @@ details p { padding-top: 12px; }
 .mypos-btn-badge {
   padding: 5px 11px;
   border-radius: 5px;
-  background: #071726;
-  color: #f3cd64;
+  background: #082342;
+  color: #a9d6ff;
   font-size: .78rem;
   font-weight: 800;
   letter-spacing: .04em;
 }
+
+/* Password visibility toggle */
+.password-field { position: relative; display: flex; align-items: center; }
+.password-field input { width: 100%; padding-right: 44px; }
+.password-field-compact input { padding-right: 38px; }
+.password-toggle {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #9bb4c9;
+  cursor: pointer;
+}
+.password-toggle:hover { color: var(--gold); background: rgba(255, 255, 255, .07); }
+.password-toggle svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.password-toggle .eye-closed { display: none; }
+.password-toggle.is-visible .eye-open { display: none; }
+.password-toggle.is-visible .eye-closed { display: block; }
+.password-toggle.is-visible { color: var(--gold); }
 
 /* Stylish Account Portal & Verification */
 .portal-banner {

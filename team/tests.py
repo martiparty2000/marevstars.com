@@ -1,9 +1,13 @@
+from datetime import date
 from decimal import Decimal
+from unittest.mock import patch
 
-from django.test import TestCase
+from django.core import mail
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .models import EmailOTP, TrainingPayment, UserProfile
+from .models import EmailOTP, MonthlyReminderLog, TrainingPayment, UserProfile
+from .reminders import dispatch_monthly_payment_reminders
 from .sheets import build_sheet_rows
 
 
@@ -208,3 +212,115 @@ class InitialAdminBootstrapTests(TestCase):
         created.refresh_from_db()
         self.assertTrue(created.check_password('UpdatedBootPassword456!'))
         EnsureDatabaseReadyMiddleware._admin_bootstrapped = False
+
+
+@override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend', BREVO_API_KEY='')
+class StyledEmailsReceiptsAndMonthlyReminderTests(TestCase):
+    def test_2fa_and_test_checkout_send_branded_html_emails_and_toggles_render(self):
+        admin = UserProfile.objects.create_superuser(
+            egn='OWNER00001',
+            full_name='Martin Dimitrov',
+            email='owner@example.com',
+            password='OwnerPassword123!',
+            email_2fa_enabled=True,
+        )
+        parent = UserProfile.objects.create_user(
+            egn='MSPAR0001',
+            full_name='Иван Петров',
+            child_full_name='Георги Петров',
+            email='parent@example.com',
+            password='ParentPassword123!',
+            role='player',
+            training_group='8-12',
+            is_approved=True,
+            email_2fa_enabled=True,
+        )
+
+        # Login page has password show/hide toggle
+        login_page = self.client.get(reverse('team:login'))
+        self.assertContains(login_page, 'data-toggle-password="id_password"')
+
+        # Login sends styled 2FA email containing club logo & OTP code
+        mail.outbox.clear()
+        self.client.post(reverse('team:login'), {
+            'email': 'parent@example.com',
+            'password': 'ParentPassword123!',
+            'remember_me': 'on',
+        })
+        otp = EmailOTP.objects.get(user=parent, purpose='login', is_used=False)
+        self.assertEqual(len(mail.outbox), 1)
+        html_alt = mail.outbox[0].alternatives[0][0]
+        self.assertRegex(html_alt, r'images/logo(\.[a-f0-9]+)?\.png')
+        self.assertIn(otp.code, html_alt)
+
+        # Complete login -> /account/ has pay button + password toggles
+        self.client.post(reverse('team:verify_2fa'), {'action': 'verify', 'code': otp.code})
+        account_page = self.client.get(reverse('team:account'))
+        self.assertContains(account_page, 'mypos-pay-btn')
+        self.assertContains(account_page, 'data-toggle-password="id_current_password"')
+
+        # Test checkout -> sends branded payment receipt email
+        mail.outbox.clear()
+        self.client.post(reverse('team:checkout_start'), {'billing_month': '2026-12'})
+        payment = TrainingPayment.objects.get(user=parent, billing_month='2026-12')
+        self.client.post(reverse('team:checkout_order', args=[payment.order_id]), {'action': 'simulate_paid'})
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn(payment.order_id, mail.outbox[0].subject)
+        receipt_html = mail.outbox[0].alternatives[0][0]
+        self.assertRegex(receipt_html, r'images/logo(\.[a-f0-9]+)?\.png')
+        self.assertIn('65.00 €', receipt_html)
+        self.assertIn('Георги Петров', receipt_html)
+
+        # Dashboard renders password toggles + reminder controls
+        self.client.force_login(admin)
+        dash = self.client.get(reverse('team:staff_dashboard'))
+        self.assertContains(dash, 'data-toggle-password="c_pw"')
+        self.assertContains(dash, f'data-toggle-password="edit_pw_{parent.pk}"')
+        self.assertContains(dash, 'value="send_reminders"')
+
+    def test_monthly_reminders_run_only_on_first_for_unpaid_and_do_not_duplicate(self):
+        paid_parent = UserProfile.objects.create_user(
+            egn='MSPAID01',
+            full_name='Платил Родител',
+            child_full_name='Дете Платил',
+            email='paid@example.com',
+            password='ParentPassword123!',
+            role='player',
+            is_approved=True,
+        )
+        unpaid_parent = UserProfile.objects.create_user(
+            egn='MSUNPD01',
+            full_name='Неплатил Родител',
+            child_full_name='Дете Неплатил',
+            email='unpaid@example.com',
+            password='ParentPassword123!',
+            role='player',
+            is_approved=True,
+        )
+        TrainingPayment.objects.create(
+            order_id='MS-202612-PAID01',
+            user=paid_parent,
+            billing_month='2026-12',
+            amount_eur=Decimal('65.00'),
+            status='paid',
+        )
+
+        # Day 6 -> skipped when only_on_first=True
+        with patch('team.reminders.timezone.localdate', return_value=date(2026, 12, 6)):
+            skipped = dispatch_monthly_payment_reminders(only_on_first=True)
+        self.assertFalse(skipped['ran'])
+        self.assertEqual(len(mail.outbox), 0)
+
+        # Day 1 -> sends only to unpaid_parent, not paid_parent
+        mail.outbox.clear()
+        with patch('team.reminders.timezone.localdate', return_value=date(2026, 12, 1)):
+            sent_res = dispatch_monthly_payment_reminders(only_on_first=True)
+            repeat_res = dispatch_monthly_payment_reminders(only_on_first=True)
+
+        self.assertTrue(sent_res['ran'])
+        self.assertEqual(sent_res['sent'], 1)
+        self.assertEqual(repeat_res['sent'], 0)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['unpaid@example.com'])
+        self.assertIn('65.00 €', mail.outbox[0].alternatives[0][0])
+        self.assertTrue(MonthlyReminderLog.objects.filter(user=unpaid_parent, billing_month='2026-12').exists())

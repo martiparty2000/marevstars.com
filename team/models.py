@@ -213,3 +213,19 @@ class TrainingPayment(models.Model):
 
     def __str__(self):
         return f'{self.order_id} ({self.user.email or self.user.egn} · {self.billing_month} · {self.status})'
+
+
+class MonthlyReminderLog(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='monthly_reminders', on_delete=models.CASCADE)
+    billing_month = models.CharField(max_length=7)
+    method = models.CharField(max_length=20, blank=True)
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-sent_at']
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'billing_month'], name='uniq_monthly_reminder_user_month'),
+        ]
+
+    def __str__(self):
+        return f'{self.billing_month} -> {self.user.email or self.user.egn} ({self.method})'

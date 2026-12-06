@@ -1,11 +1,8 @@
 import base64
-import html
-import json
 import logging
 import secrets
 from datetime import timedelta
 from decimal import Decimal
-from urllib import error as urlerror, request as urlrequest
 
 from django.conf import settings
 from django.contrib import messages
@@ -13,7 +10,6 @@ from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.hashers import make_password
 from django.core.exceptions import ValidationError
-from django.core.mail import send_mail
 from django.core.validators import validate_email
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -22,7 +18,9 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
-from .models import ApprovalLog, EmailOTP, TrainingPayment, UserProfile
+from .emails import resolve_base_url, send_2fa_email, send_payment_receipt_email
+from .models import ApprovalLog, EmailOTP, MonthlyReminderLog, TrainingPayment, UserProfile
+from .reminders import dispatch_monthly_payment_reminders
 from .sheets import google_sheets_configured, sync_members_to_sheet
 
 logger = logging.getLogger(__name__)
@@ -55,77 +53,7 @@ def _generate_unique_egn():
     raise RuntimeError('Could not allocate unique user code.')
 
 
-def _send_2fa_email(user, recipient_email, code, purpose='login'):
-    """Send 6-digit 2FA verification code via Brevo or Gmail SMTP to recipient_email."""
-    purpose_titles = {
-        'login': ('Код за вход — ФК Марев Старс', 'Вашият код за вход в сайта на ФК Марев Старс е:'),
-        'change_email': ('Код за смяна на имейл — ФК Марев Старс', 'Заявена е смяна на имейл адреса на профила ви. Кодът за потвърждение (изпратен на стария ви имейл) е:'),
-        'change_password': ('Код за смяна на парола — ФК Марев Старс', 'Заявена е смяна на паролата на профила ви. Кодът за потвърждение е:'),
-    }
-    subject, intro = purpose_titles.get(purpose, purpose_titles['login'])
-    display_name = user.full_name or recipient_email
-
-    text_body = (
-        f'Здравейте, {display_name},\n\n'
-        f'{intro}\n\n'
-        f'    {code}\n\n'
-        'Кодът е валиден 10 минути. Ако не сте направили тази заявка, незабавно се свържете с клуба.\n'
-    )
-    html_body = (
-        '<div style="font-family:Arial,sans-serif;color:#122434;line-height:1.6">'
-        f'<h2 style="margin:0 0 12px;color:#0b2033">{html.escape(subject)}</h2>'
-        f'<p>Здравейте, {html.escape(display_name)},</p>'
-        f'<p>{html.escape(intro)}</p>'
-        f'<div style="display:inline-block;margin:10px 0 16px;padding:12px 22px;background:#0b2033;color:#e7bd53;font-size:26px;font-weight:800;letter-spacing:6px;border-radius:6px">{code}</div>'
-        '<p style="color:#5c6b78;font-size:13px">Кодът е валиден 10 минути.</p>'
-        '</div>'
-    )
-
-    if settings.BREVO_API_KEY:
-        payload = json.dumps({
-            'sender': {'name': settings.BREVO_SENDER_NAME, 'email': settings.BREVO_SENDER_EMAIL},
-            'to': [{'email': recipient_email}],
-            'subject': f'[{subject}]',
-            'textContent': text_body,
-            'htmlContent': html_body,
-        }).encode('utf-8')
-        try:
-            req = urlrequest.Request(
-                'https://api.brevo.com/v3/smtp/email',
-                data=payload,
-                headers={
-                    'Accept': 'application/json',
-                    'Content-Type': 'application/json',
-                    'api-key': settings.BREVO_API_KEY,
-                    'User-Agent': 'MarevStarsAuth/1.0',
-                },
-                method='POST',
-            )
-            with urlrequest.urlopen(req, timeout=10) as resp:
-                if 200 <= resp.status < 300:
-                    return {'sent': True, 'method': 'brevo'}
-        except (urlerror.HTTPError, Exception) as exc:
-            logger.exception('Brevo 2FA email failed for %s: %s', recipient_email, exc)
-
-    if settings.EMAIL_HOST_PASSWORD:
-        try:
-            send_mail(
-                subject,
-                text_body,
-                settings.DEFAULT_FROM_EMAIL,
-                [recipient_email],
-                html_message=html_body,
-                fail_silently=False,
-            )
-            return {'sent': True, 'method': 'smtp'}
-        except Exception as exc:
-            logger.exception('SMTP 2FA email failed for %s: %s', recipient_email, exc)
-
-    print(f'[2FA-DEV] ({purpose}) Verification code for {recipient_email}: {code}', flush=True)
-    return {'sent': False, 'method': 'console'}
-
-
-def _issue_otp(user, remember_me=True, purpose='login', target_email=''):
+def _issue_otp(user, remember_me=True, purpose='login', target_email='', base_url=''):
     recipient = (target_email or user.email).strip()
     EmailOTP.objects.filter(user=user, purpose=purpose, is_used=False).update(is_used=True)
     code = f'{secrets.randbelow(1000000):06d}'
@@ -137,7 +65,7 @@ def _issue_otp(user, remember_me=True, purpose='login', target_email=''):
         remember_me=remember_me,
         expires_at=timezone.now() + timedelta(minutes=10),
     )
-    delivery = _send_2fa_email(user, recipient, code, purpose=purpose)
+    delivery = send_2fa_email(user, recipient, code, purpose=purpose, base_url=base_url)
     return otp, delivery
 
 
@@ -184,7 +112,13 @@ def login_view(request):
                 user.save(update_fields=['email_2fa_enabled'])
 
             if user.email:
-                otp, delivery = _issue_otp(user, remember_me=remember_me, purpose='login', target_email=user.email)
+                otp, delivery = _issue_otp(
+                    user,
+                    remember_me=remember_me,
+                    purpose='login',
+                    target_email=user.email,
+                    base_url=resolve_base_url(request),
+                )
                 request.session['pending_2fa_user_id'] = user.pk
                 request.session['pending_2fa_otp_id'] = otp.pk
                 if not delivery['sent'] and _is_local_host(request):
@@ -226,7 +160,13 @@ def verify_2fa_view(request):
         action = request.POST.get('action', 'verify')
         if action == 'resend':
             remember = otp.remember_me if otp else True
-            otp, delivery = _issue_otp(user, remember_me=remember, purpose='login', target_email=user.email)
+            otp, delivery = _issue_otp(
+                user,
+                remember_me=remember,
+                purpose='login',
+                target_email=user.email,
+                base_url=resolve_base_url(request),
+            )
             request.session['pending_2fa_otp_id'] = otp.pk
             if not delivery['sent'] and _is_local_host(request):
                 request.session['pending_2fa_dev_code'] = otp.code
@@ -326,6 +266,7 @@ def account_view(request):
                 remember_me=True,
                 purpose='change_email',
                 target_email=old_email,
+                base_url=resolve_base_url(request),
             )
             request.session['pending_account_action'] = {
                 'type': 'change_email',
@@ -363,6 +304,7 @@ def account_view(request):
                 remember_me=True,
                 purpose='change_password',
                 target_email=target_email,
+                base_url=resolve_base_url(request),
             )
             request.session['pending_account_action'] = {
                 'type': 'change_password',
@@ -419,6 +361,7 @@ def account_verify_view(request):
                 remember_me=True,
                 purpose=purpose,
                 target_email=target_email,
+                base_url=resolve_base_url(request),
             )
             request.session['pending_account_otp_id'] = otp.pk
             if not delivery['sent'] and _is_local_host(request):
@@ -559,7 +502,25 @@ def checkout_order_view(request, order_id):
             payment.paid_at = timezone.now()
             payment.save(update_fields=['status', 'provider_ref', 'paid_at'])
             sync_members_to_sheet(payment.billing_month)
-            messages.success(request, 'Test payment recorded (myPOS preview mode).' if en else 'Тестовото плащане е отбелязано (режим преди настройка на myPOS).')
+            receipt = send_payment_receipt_email(
+                payment,
+                base_url=resolve_base_url(request),
+                is_test=True,
+            )
+            if receipt.get('sent'):
+                messages.success(
+                    request,
+                    f'Test payment recorded and receipt emailed to {payment.user.email}.'
+                    if en else
+                    f'Тестовото плащане е отчетено и разписката е изпратена на {payment.user.email}.',
+                )
+            else:
+                messages.success(
+                    request,
+                    'Test payment recorded (myPOS preview mode).'
+                    if en else
+                    'Тестовото плащане е отбелязано (режим преди настройка на myPOS).',
+                )
             return redirect('team:account')
         if action == 'cancel' and payment.status == 'pending':
             payment.status = 'cancelled'
@@ -628,11 +589,14 @@ def mypos_notify_view(request):
 
     payment = TrainingPayment.objects.filter(order_id=order_id).first()
     if payment and ipc_method == 'IPCPurchaseNotify':
+        was_paid = payment.status == 'paid'
         payment.status = 'paid'
         payment.provider_ref = request.POST.get('IPC_Trnref', '')[:120]
         payment.paid_at = timezone.now()
         payment.save(update_fields=['status', 'provider_ref', 'paid_at'])
         sync_members_to_sheet(payment.billing_month)
+        if not was_paid:
+            send_payment_receipt_email(payment, base_url=resolve_base_url(request), is_test=False)
     return HttpResponse('OK')
 
 
@@ -757,7 +721,17 @@ def admin_dashboard_view(request):
             if res.get('synced'):
                 messages.success(request, f"Google Sheet updated ({res.get('rows', 0)} rows)." if en else f"Google Sheet е синхронизиран ({res.get('rows', 0)} реда).")
             else:
-                messages.info(request, res.get('reason', 'Google Sheet sync skipped.'))
+                messages.error(request, res.get('reason', 'Google Sheet sync skipped.'))
+            return redirect('team:staff_dashboard')
+
+        if action == 'send_reminders':
+            res = dispatch_monthly_payment_reminders(only_on_first=False, base_url=resolve_base_url(request))
+            messages.success(
+                request,
+                f"Reminders ({res['month']}): sent {res['sent']}, failed {res['failed']}, already notified {res['already_reminded']}."
+                if en else
+                f"Напомняния ({res['month']}): изпратени {res['sent']}, неуспешни {res['failed']}, вече уведомени {res['already_reminded']}.",
+            )
             return redirect('team:staff_dashboard')
 
     current_month = _current_billing_month()
@@ -774,11 +748,13 @@ def admin_dashboard_view(request):
         (p.amount_eur for p in recent_payments if p.status == 'paid'),
         Decimal('0.00'),
     )
+    reminded_count = MonthlyReminderLog.objects.filter(billing_month=current_month).count()
 
     return render(request, 'dashboard.html', {
         'accounts': accounts,
         'account_count': len(accounts),
         'paid_count': len(paid_user_ids),
+        'reminded_count': reminded_count,
         'current_month': current_month,
         'recent_payments': recent_payments,
         'total_collected': total_collected,

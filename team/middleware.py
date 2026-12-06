@@ -1,18 +1,23 @@
 import os
 import secrets
+import threading
+import time
 from threading import Lock
 
 from django.core.management import call_command
 from django.db import connection
 from django.db.utils import OperationalError
+from django.utils import timezone
 
 
 class EnsureDatabaseReadyMiddleware:
-    """Ensure required tables and an optional first support admin exist."""
+    """Ensure required tables, initial admin, and 1st-of-month reminders run."""
 
     _migrate_lock = Lock()
     _admin_lock = Lock()
+    _reminder_lock = Lock()
     _admin_bootstrapped = False
+    _last_reminder_check_ts = 0.0
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -20,19 +25,28 @@ class EnsureDatabaseReadyMiddleware:
     def __call__(self, request):
         self.ensure_database()
         self.ensure_initial_support_admin()
+        self.ensure_monthly_reminders(request)
         return self.get_response(request)
 
     def ensure_database(self):
+        required = {
+            'team_userprofile',
+            'team_supportticket',
+            'team_supportmessage',
+            'team_emailotp',
+            'team_trainingpayment',
+            'team_monthlyreminderlog',
+        }
         try:
             tables = set(connection.introspection.table_names())
-            if {'team_userprofile', 'team_supportticket', 'team_supportmessage', 'team_emailotp', 'team_trainingpayment'} <= tables:
+            if required <= tables:
                 return
         except (OperationalError, Exception):
             pass
         with self._migrate_lock:
             try:
                 tables = set(connection.introspection.table_names())
-                if {'team_userprofile', 'team_supportticket', 'team_supportmessage', 'team_emailotp', 'team_trainingpayment'} <= tables:
+                if required <= tables:
                     return
             except (OperationalError, Exception):
                 pass
@@ -89,3 +103,38 @@ class EnsureDatabaseReadyMiddleware:
                 EnsureDatabaseReadyMiddleware._admin_bootstrapped = True
             except Exception as exc:
                 print(f'[init-admin] FAILED: {exc!r}', flush=True)
+
+    def ensure_monthly_reminders(self, request):
+        if request.path.startswith('/static/'):
+            return
+        db_name = str(connection.settings_dict.get('NAME', ''))
+        if 'memory' in db_name:
+            return
+        if timezone.localdate().day != 1:
+            return
+        now_ts = time.monotonic()
+        if now_ts - EnsureDatabaseReadyMiddleware._last_reminder_check_ts < 1800:
+            return
+        with self._reminder_lock:
+            now_ts = time.monotonic()
+            if now_ts - EnsureDatabaseReadyMiddleware._last_reminder_check_ts < 1800:
+                return
+            EnsureDatabaseReadyMiddleware._last_reminder_check_ts = now_ts
+        try:
+            base_url = request.build_absolute_uri('/').rstrip('/')
+        except Exception:
+            base_url = ''
+        threading.Thread(
+            target=self._run_first_of_month_reminders,
+            args=(base_url,),
+            daemon=True,
+        ).start()
+
+    @staticmethod
+    def _run_first_of_month_reminders(base_url=''):
+        try:
+            from .reminders import dispatch_monthly_payment_reminders
+
+            dispatch_monthly_payment_reminders(only_on_first=True, base_url=base_url)
+        except Exception as exc:
+            print(f'[monthly-reminder] FAILED: {exc!r}', flush=True)

@@ -59,7 +59,7 @@
 </header>
 <main id="main" class="site-main {% block main_class %}{% endblock %}" tabindex="-1">
     {% if messages %}
-        <div class="wrap">{% for message in messages %}<div class="msg" role="status">{{ message }}</div>{% endfor %}</div>
+        <div class="wrap">{% for message in messages %}<div class="msg {% if message.tags %}msg-{{ message.tags }}{% endif %}" role="status">{{ message }}</div>{% endfor %}</div>
     {% endif %}
     {% block content %}{% endblock %}
 </main>
@@ -115,6 +115,17 @@ document.addEventListener('DOMContentLoaded', () => {
             nav.classList.toggle('is-open', !expanded);
         });
     }
+
+    document.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-toggle-password]');
+        if (!btn) return;
+        const input = document.getElementById(btn.getAttribute('data-toggle-password'));
+        if (!input) return;
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.setAttribute('aria-pressed', String(show));
+        btn.classList.toggle('is-visible', show);
+    });
 });
 </script>
 </body>

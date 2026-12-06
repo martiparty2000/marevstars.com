@@ -122,16 +122,34 @@
                     <input type="hidden" name="action" value="change_password">
                     <div class="form-group">
                         <label for="id_current_password">{% if site_language == 'en' %}Current password{% else %}Текуща парола{% endif %}</label>
-                        <input id="id_current_password" name="current_password" type="password" required>
+                        <div class="password-field">
+                            <input id="id_current_password" name="current_password" type="password" required autocomplete="current-password">
+                            <button type="button" class="password-toggle" data-toggle-password="id_current_password" aria-pressed="false" aria-label="{% if site_language == 'en' %}Show or hide password{% else %}Покажи или скрий паролата{% endif %}">
+                                <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                                <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.8 21.8 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                            </button>
+                        </div>
                     </div>
                     <div class="form-two-col">
                         <div class="form-group">
                             <label for="id_new_password">{% if site_language == 'en' %}New password{% else %}Нова парола{% endif %}</label>
-                            <input id="id_new_password" name="new_password" type="password" minlength="8" required placeholder="8+">
+                            <div class="password-field">
+                                <input id="id_new_password" name="new_password" type="password" minlength="8" required autocomplete="new-password" placeholder="8+">
+                                <button type="button" class="password-toggle" data-toggle-password="id_new_password" aria-pressed="false" aria-label="{% if site_language == 'en' %}Show or hide password{% else %}Покажи или скрий паролата{% endif %}">
+                                    <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.8 21.8 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                                </button>
+                            </div>
                         </div>
                         <div class="form-group">
                             <label for="id_confirm_password">{% if site_language == 'en' %}Confirm{% else %}Потвърди{% endif %}</label>
-                            <input id="id_confirm_password" name="confirm_password" type="password" minlength="8" required>
+                            <div class="password-field">
+                                <input id="id_confirm_password" name="confirm_password" type="password" minlength="8" required autocomplete="new-password">
+                                <button type="button" class="password-toggle" data-toggle-password="id_confirm_password" aria-pressed="false" aria-label="{% if site_language == 'en' %}Show or hide password{% else %}Покажи или скрий паролата{% endif %}">
+                                    <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.8 21.8 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                                </button>
+                            </div>
                         </div>
                     </div>
                     <button class="button" type="submit">{% if site_language == 'en' %}Verify with 2FA &amp; save{% else %}Потвърди и смени парола{% endif %}</button>

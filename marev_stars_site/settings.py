@@ -64,11 +64,14 @@ else:
 AUTH_USER_MODEL = 'team.UserProfile'
 
 LANGUAGE_CODE = 'bg'
+TIME_ZONE = 'Europe/Sofia'
 USE_I18N = True
+USE_TZ = True
 LANGUAGES = [
     ('bg', 'Bulgarian'),
     ('en', 'English'),
 ]
+SITE_BASE_URL = os.environ.get('SITE_BASE_URL', 'https://marevstars-com.onrender.com').rstrip('/')
 
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'team/static']
