@@ -9,3 +9,4 @@ dj-database-url
 psycopg[binary]
 gspread
 oauth2client
+cryptography

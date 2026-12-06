@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views, fixtures
+from . import fixtures, portal, views
 
 app_name = 'team'
 
@@ -14,7 +14,21 @@ urlpatterns = [
     path('privacy/', views.privacy_view, name='privacy'),
     path('cookies/', views.cookies_view, name='cookies'),
 
-    # Public support chat
+    # Login (admin-provisioned accounts only; no public registration), 2FA & Parent Portal
+    path('login/', portal.login_view, name='login'),
+    path('login/verify/', portal.verify_2fa_view, name='verify_2fa'),
+    path('logout/', portal.logout_view, name='logout'),
+    path('account/', portal.account_view, name='account'),
+    path('account/verify/', portal.account_verify_view, name='account_verify'),
+
+    # Monthly Training Checkout (myPOS)
+    path('checkout/', portal.checkout_start_view, name='checkout_start'),
+    path('checkout/success/', portal.checkout_success_view, name='checkout_success'),
+    path('checkout/cancel/', portal.checkout_cancel_view, name='checkout_cancel'),
+    path('checkout/mypos/notify/', portal.mypos_notify_view, name='mypos_notify'),
+    path('checkout/<str:order_id>/', portal.checkout_order_view, name='checkout_order'),
+
+    # Public support chat API
     path('support/api/start/', views.support_start, name='support_start'),
     path('support/api/thread/<uuid:public_id>/', views.support_thread, name='support_thread'),
     path('support/api/thread/<uuid:public_id>/message/', views.support_message, name='support_message'),
@@ -28,8 +42,8 @@ urlpatterns = [
     path('support/access/', views.support_access_manage, name='support_access_manage'),
     path('support/ticket/<uuid:public_id>/', views.support_ticket_detail, name='support_ticket_detail'),
 
-    # Staff/Admin Portal
-    path('dashboard/', views.staff_dashboard, name='staff_dashboard'),
+    # Custom Admin Panel & Staff Portal
+    path('dashboard/', portal.admin_dashboard_view, name='staff_dashboard'),
     path('approvals/', views.approval_dashboard, name='approval_dashboard'),
     path('manage-roles/', views.manage_roles_view, name='manage_roles'),
 ]

@@ -11,6 +11,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'development-only-change-me')
 DEBUG = os.environ.get('DEBUG', 'False').lower() == 'true'
 ALLOWED_HOSTS = ['.onrender.com', 'localhost', '127.0.0.1']
+CSRF_TRUSTED_ORIGINS = ['https://*.onrender.com']
 
 INSTALLED_APPS = [
     'team.apps.TeamConfig',
@@ -62,10 +63,24 @@ else:
 
 AUTH_USER_MODEL = 'team.UserProfile'
 
+LANGUAGE_CODE = 'bg'
+USE_I18N = True
+LANGUAGES = [
+    ('bg', 'Bulgarian'),
+    ('en', 'English'),
+]
+
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'team/static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+    },
+}
 
 # Email notifications for Support tickets that are waiting for a consultant.
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
@@ -82,3 +97,24 @@ SUPPORT_NOTIFICATION_EMAIL = os.environ.get('SUPPORT_NOTIFICATION_EMAIL', 'marev
 BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '')
 BREVO_SENDER_EMAIL = os.environ.get('BREVO_SENDER_EMAIL', 'marevstars.support@gmail.com')
 BREVO_SENDER_NAME = os.environ.get('BREVO_SENDER_NAME', 'Marev Stars')
+
+# Auth & "Remember me" session duration (30 days)
+LOGIN_URL = 'team:login'
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 30
+SESSION_SAVE_EVERY_REQUEST = True
+
+# myPOS Checkout configuration (set these in environment variables when ready)
+MYPOS_CHECKOUT_URL = os.environ.get('MYPOS_CHECKOUT_URL', 'https://www.mypos.com/vmp/checkout')
+MYPOS_SID = os.environ.get('MYPOS_SID', '')
+MYPOS_WALLET_NUMBER = os.environ.get('MYPOS_WALLET_NUMBER', '')
+MYPOS_KEY_INDEX = os.environ.get('MYPOS_KEY_INDEX', '1')
+MYPOS_PRIVATE_KEY = os.environ.get('MYPOS_PRIVATE_KEY', '')
+MYPOS_PUBLIC_CERT = os.environ.get('MYPOS_PUBLIC_CERT', '')
+MONTHLY_FEE_EUR = os.environ.get('MONTHLY_FEE_EUR', '65.00')
+
+# Google Sheets sync for kids, parents & monthly payments
+GOOGLE_SHEET_ID = os.environ.get('GOOGLE_SHEET_ID', '1EatlRH_GqvFWjjM_MZynOFghE_ErZlRTyn03p3HjZSk')
+GOOGLE_SHEET_TAB = os.environ.get('GOOGLE_SHEET_TAB', '')
+GOOGLE_SERVICE_ACCOUNT_JSON = os.environ.get('GOOGLE_SERVICE_ACCOUNT_JSON', '')
+GOOGLE_SHEETS_WEBHOOK_URL = os.environ.get('GOOGLE_SHEETS_WEBHOOK_URL', '')
+GOOGLE_SHEETS_WEBHOOK_SECRET = os.environ.get('GOOGLE_SHEETS_WEBHOOK_SECRET', '')

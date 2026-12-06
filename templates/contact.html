@@ -1,11 +1,85 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}{% if site_language == 'en' %}Contact | Marev Stars FC{% else %}Контакти | ФК Марев Старс{% endif %}{% endblock %}
 {% block content %}
-{% if site_language == 'en' %}
-<section class="page-heading contact-heading"><p class="eyebrow">LET'S TALK ABOUT FOOTBALL</p><h1>We are here to help</h1><p class="lead">For registration, group questions or individual training, call the team directly.</p></section>
-<section class="contact-grid contact-grid-single" aria-label="Contact details"><article class="contact-card contact-card-primary contact-card-call"><div><p class="eyebrow">FASTEST WAY</p><h2>Call us</h2><p>For registration, group questions or individual training, speak directly with the head coach.</p></div><a class="button" href="tel:+359899173417">089 917 3417 <span aria-hidden="true">↗</span></a><small>We will help you choose the appropriate group and first session.</small></article></section>
-{% else %}
-<section class="page-heading contact-heading"><p class="eyebrow">ДА ПОГОВОРИМ ЗА ФУТБОЛ</p><h1>Очакваме ви</h1><p class="lead">За записване, въпроси за групите или индивидуална тренировка, обадете се директно на екипа.</p></section>
-<section class="contact-grid contact-grid-single" aria-label="Начин за връзка"><article class="contact-card contact-card-primary contact-card-call"><div><p class="eyebrow">НАЙ-БЪРЗИЯТ НАЧИН</p><h2>Обадете се</h2><p>За записване, въпроси за групите или индивидуална тренировка разговаряйте директно с главния треньор.</p></div><a class="button" href="tel:+359899173417">089 917 3417 <span aria-hidden="true">↗</span></a><small>Ще ви помогнем да изберете подходящата група и първа тренировка.</small></article></section>
-{% endif %}
+<header class="page-heading contact-heading">
+    <p class="eyebrow">{% if site_language == 'en' %}Club contact · Varna{% else %}Контакти · Варна{% endif %}</p>
+    <h1>{% if site_language == 'en' %}Contact Marev Stars FC{% else %}Свържете се с нас{% endif %}</h1>
+    <p class="lead">
+        {% if site_language == 'en' %}
+        For trial session booking, group placement or individual training, contact Head Coach Blagovest Marev directly.
+        {% else %}
+        За записване за пробна тренировка, въпроси за групите или индивидуални занимания, свържете се директно с главния треньор Благовест Марев.
+        {% endif %}
+    </p>
+</header>
+
+<section class="contact-club-grid" aria-label="{% if site_language == 'en' %}Contact details and training pitches{% else %}Контакти и тренировъчни терени{% endif %}">
+    <article class="contact-panel contact-panel-call">
+        <div class="contact-coach-head">
+            <img src="{% static 'images/logo.png' %}" alt="" width="54" height="68">
+            <div>
+                <p class="eyebrow">{% if site_language == 'en' %}Direct line{% else %}Директна връзка{% endif %}</p>
+                <h2>{% if site_language == 'en' %}Blagovest Marev{% else %}Благовест Марев{% endif %}</h2>
+                <span>{% if site_language == 'en' %}Head Coach · Marev Stars FC{% else %}Главен треньор · ФК Марев Старс{% endif %}</span>
+            </div>
+        </div>
+        <p class="contact-copy">
+            {% if site_language == 'en' %}
+            Call directly to choose the right age group (8–12 or 13–16) and arrange your child’s free first training session.
+            {% else %}
+            Обадете се директно, за да изберем подходящата възрастова група (8–12 или 13–16 г.) и да уговорим безплатна първа тренировка.
+            {% endif %}
+        </p>
+        <a class="button contact-call-btn" href="tel:+359899173417">089 917 3417 <span aria-hidden="true">↗</span></a>
+
+        <dl class="contact-info-list">
+            <div>
+                <dt>{% if site_language == 'en' %}First session{% else %}Първа тренировка{% endif %}</dt>
+                <dd>{% if site_language == 'en' %}Free of charge{% else %}Безплатна{% endif %}</dd>
+            </div>
+            <div>
+                <dt>{% if site_language == 'en' %}Monthly fee{% else %}Месечна такса{% endif %}</dt>
+                <dd>65 € ({% if site_language == 'en' %}in cash{% else %}в брой{% endif %})</dd>
+            </div>
+            <div>
+                <dt>{% if site_language == 'en' %}Age groups{% else %}Възрастови групи{% endif %}</dt>
+                <dd>8–12 &amp; 13–16 {% if site_language == 'en' %}years{% else %}години{% endif %}</dd>
+            </div>
+        </dl>
+
+        <div class="contact-social-row">
+            <a class="social-pill" href="https://www.facebook.com/marevstars/?locale=bg_BG" target="_blank" rel="noopener noreferrer">Facebook ↗</a>
+            <a class="social-pill" href="https://www.youtube.com/@marevstars" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
+        </div>
+    </article>
+
+    <article class="contact-panel contact-panel-pitches">
+        <div class="contact-pitch-media">
+            <img src="{% static 'images/privateteren.png' %}" alt="{% if site_language == 'en' %}Football pitch in Varna{% else %}Футболно игрище във Варна{% endif %}" loading="lazy">
+        </div>
+        <div class="contact-pitches-body">
+            <p class="eyebrow">{% if site_language == 'en' %}Training locations{% else %}Тренировъчни бази{% endif %}</p>
+            <h2>{% if site_language == 'en' %}Where we train in Varna{% else %}Къде тренираме във Варна{% endif %}</h2>
+
+            <div class="venue-list">
+                <div class="venue-item">
+                    <div>
+                        <strong>{% if site_language == 'en' %}Studentska Sports Ground — Zhechka Karamfilova Pitch{% else %}СК „Студентска“ — игрище „Жечка Карамфилова“{% endif %}</strong>
+                        <p>{% if site_language == 'en' %}Group training: 8–12 yrs (Mon, Wed, Thu · 18:00–19:00) &amp; 13–16 yrs (Mon, Wed, Fri · 20:00–21:00).{% else %}Групови тренировки: 8–12 г. (Пон, Сря, Четв · 18:00–19:00) и 13–16 г. (Пон, Сря, Пет · 20:00–21:00).{% endif %}</p>
+                    </div>
+                    <a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=%D0%A1%D0%BF%D0%BE%D1%80%D1%82%D0%BD%D0%B0+%D0%BF%D0%BB%D0%BE%D1%89%D0%B0%D0%B4%D0%BA%D0%B0+%D0%A1%D1%82%D1%83%D0%B4%D0%B5%D0%BD%D1%82%D1%81%D0%BA%D0%B0+%D0%92%D0%B0%D1%80%D0%BD%D0%B0" target="_blank" rel="noopener noreferrer">{% if site_language == 'en' %}Map{% else %}Карта{% endif %} ↗</a>
+                </div>
+
+                <div class="venue-item">
+                    <div>
+                        <strong>{% if site_language == 'en' %}ul. “Fernando Magellan”, Varna{% else %}ул. „Фернандо Магелан“, Варна{% endif %}</strong>
+                        <p>{% if site_language == 'en' %}Individual 1-on-1 training sessions arranged by appointment.{% else %}Индивидуални тренировки по предварителна уговорка.{% endif %}</p>
+                    </div>
+                    <a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=%D1%83%D0%BB.+%D0%A4%D0%B5%D1%80%D0%BD%D0%B0%D0%BD%D0%B4%D0%BE+%D0%9C%D0%B0%D0%B3%D0%B5%D0%BB%D0%B0%D0%BD+%D0%92%D0%B0%D1%80%D0%BD%D0%B0" target="_blank" rel="noopener noreferrer">{% if site_language == 'en' %}Map{% else %}Карта{% endif %} ↗</a>
+                </div>
+            </div>
+        </div>
+    </article>
+</section>
 {% endblock %}

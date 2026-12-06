@@ -3,39 +3,65 @@
 {% block title %}{% if site_language == 'en' %}Coaching Team | Marev Stars FC{% else %}Треньорски екип | ФК Марев Старс{% endif %}{% endblock %}
 {% block content %}
 <header class="page-heading">
-  <p class="eyebrow">{% if site_language == 'en' %}The people behind the club{% else %}Хората зад клуба{% endif %}</p>
-  <h1>{% if site_language == 'en' %}Our coaches{% else %}Нашите треньори{% endif %}</h1>
-  <p class="lead">{% if site_language == 'en' %}Meet the Marev Stars coaching team and their football experience.{% else %}Запознайте се с екипа на Марев Старс и неговия опит във футбола.{% endif %}</p>
+    <p class="eyebrow">{% if site_language == 'en' %}Coaching staff · Varna{% else %}Треньорски щаб · Варна{% endif %}</p>
+    <h1>{% if site_language == 'en' %}Our coaches{% else %}Нашите треньори{% endif %}</h1>
+    <p class="lead">
+        {% if site_language == 'en' %}
+        Meet the Marev Stars coaching team and their playing and coaching experience in Bulgarian football and futsal.
+        {% else %}
+        Запознайте се с треньорите на ФК „Марев Старс“ и техния опит в българския футбол и футзал.
+        {% endif %}
+    </p>
 </header>
-<div class="coach-grid">
+
+<section class="coach-grid coach-grid-club" aria-label="{% if site_language == 'en' %}Coaches{% else %}Треньори{% endif %}">
 {% for coach in coaches %}
-  <article class="coach-card">
-    <img class="coach-image" src="{% static 'images/'|add:coach.image %}" alt="{{ coach.name }}">
-    <div class="coach-copy">
-      {% if site_language == 'en' %}
-        <p class="eyebrow">{% if coach.image == 'todor.png' %}Senior Coach{% elif coach.image == 'marev.png' %}Head Coach{% else %}Coach{% endif %}</p>
-        <h2>{% if coach.image == 'todor.png' %}Todor Marev{% elif coach.image == 'marev.png' %}Blagovest Marev{% else %}Yordan Radev{% endif %}</h2>
-        <p>{% if coach.image == 'todor.png' %}Former defender and long-serving Cherno More player, with experience in youth development and women’s football.{% elif coach.image == 'marev.png' %}Cherno More academy graduate with a career in football and futsal in Bulgaria and abroad.{% else %}Central defender, captain and Bulgarian U19 champion with Cherno More in 2018.{% endif %}</p>
-        <details>
-          <summary>Football biography</summary>
-          {% if coach.image == 'todor.png' %}
-            <p>Todor Boychev Marev is a legendary Bulgarian footballer and defender. He holds Cherno More Varna’s A Group appearance record with 422 matches. Born in 1953, he came through every level of the club and made his first-team debut in 1972. He played 530 official matches for Cherno More in total   a national record for appearances with one club. For Bulgaria, he made 16 appearances for the senior national team and 36 for youth teams. He won the Footballer of Varna award in three consecutive seasons: 1976, 1977 and 1978. After finishing his playing career, he coached in Cherno More’s academy and led Grand Hotel Varna’s women’s team to two league titles.</p>
-          {% elif coach.image == 'marev.png' %}
-            <p>Blagovest Todorov Marev was born on 21 April 1983 in Varna, Bulgaria. A Cherno More academy graduate, he later played for Dobrudzha and Kaliakra. From 2007 to 2009 he was part of MFC Varna, one of Bulgaria’s leading futsal teams. In 2009-2010 he played for Croatia’s Bitumina, then returned to Bulgaria and represented Grand Pro, MFC Varna and Odessos Hidroremont. In 2013 he joined Malta’s Hibernians and became a Maltese champion. His time there was also linked with some of the Bulgarian national futsal team’s strongest results.</p>
-          {% else %}
-            <p>Yordan Radev was born in 2001 and plays as a central defender. He was captain and Bulgarian U19 champion with Cherno More in 2018. During the previous campaign, he briefly played on loan at Spartak Pleven before returning to Cherno More after financial difficulties at the Pleven club.</p>
-          {% endif %}
-        </details>
-      {% else %}
-        <p class="eyebrow">{{ coach.role }}</p>
-        <h2>{{ coach.name }}</h2>
-        <p>{% if coach.image == 'todor.png' %}Бивш защитник и дългогодишен футболист на „Черно море“, с опит в клубната школа и женския футбол.{% elif coach.image == 'marev.png' %}Юноша на „Черно море“ с кариера във футбола и футзала в България и чужбина.{% else %}Централен защитник, капитан и шампион на България с юношите на „Черно море“ до 19 години през 2018 г.{% endif %}</p>
-        <details><summary>Футболна биография</summary><p>{{ coach.bio }}</p></details>
-      {% endif %}
-    </div>
-  </article>
+    <article class="coach-card coach-club-card">
+        <div class="coach-media">
+            <img class="coach-image" src="{% static 'images/'|add:coach.image %}" alt="{% if site_language == 'en' %}{{ coach.name_en }}{% else %}{{ coach.name }}{% endif %}">
+        </div>
+        <div class="coach-copy">
+            {% if site_language == 'en' %}
+                <span class="club-tag">{{ coach.role_en }}</span>
+                <h2>{{ coach.name_en }}</h2>
+                <p class="coach-highlight">{{ coach.highlight_en }}</p>
+                <div class="coach-tags">
+                    {% for tag in coach.tags_en %}<span>{{ tag }}</span>{% endfor %}
+                </div>
+                <p>{{ coach.summary_en }}</p>
+                <details class="coach-bio">
+                    <summary>Full football biography</summary>
+                    <p>{{ coach.bio_en }}</p>
+                </details>
+            {% else %}
+                <span class="club-tag">{{ coach.role }}</span>
+                <h2>{{ coach.name }}</h2>
+                <p class="coach-highlight">{{ coach.highlight }}</p>
+                <div class="coach-tags">
+                    {% for tag in coach.tags %}<span>{{ tag }}</span>{% endfor %}
+                </div>
+                <p>{{ coach.summary }}</p>
+                <details class="coach-bio">
+                    <summary>Пълна футболна биография</summary>
+                    <p>{{ coach.bio }}</p>
+                </details>
+            {% endif %}
+        </div>
+    </article>
 {% empty %}
-  <p>{% if site_language == 'en' %}Team information will be added soon.{% else %}Информацията за екипа ще бъде добавена скоро.{% endif %}</p>
+    <p>{% if site_language == 'en' %}Team information will be added soon.{% else %}Информацията за екипа ще бъде добавена скоро.{% endif %}</p>
 {% endfor %}
-</div>
+</section>
+
+<section class="contact-banner" aria-label="{% if site_language == 'en' %}Contact the coaches{% else %}Връзка с треньорите{% endif %}">
+    <div>
+        <p class="eyebrow">{% if site_language == 'en' %}Book a trial session{% else %}Записване за тренировка{% endif %}</p>
+        <h2>{% if site_language == 'en' %}Want to speak directly with Head Coach Blagovest Marev?{% else %}Искате да говорите директно с главния треньор Благовест Марев?{% endif %}</h2>
+        <p>{% if site_language == 'en' %}Call to arrange your child’s free first session or check the weekly group schedule.{% else %}Обадете се, за да уговорим безплатна първа тренировка или да уточним подходящата възрастова група.{% endif %}</p>
+    </div>
+    <div class="actions">
+        <a class="button" href="tel:+359899173417">089 917 3417 <span aria-hidden="true">↗</span></a>
+        <a class="button button-outline" href="{% url 'team:schedule' %}">{% if site_language == 'en' %}Schedule{% else %}График{% endif %}</a>
+    </div>
+</section>
 {% endblock %}

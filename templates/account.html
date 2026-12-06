@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{% if site_language == 'en' %}My Profile &amp; Fees | Marev Stars FC{% else %}Профил и такса | ФК Марев Старс{% endif %}{% endblock %}
+{% block content %}
+<header class="portal-topbar-head portal-member-head">
+    <div class="portal-member-id">
+        <img src="{% static 'images/logo.png' %}" alt="" width="48" height="60">
+        <div>
+            <h1>{{ request.user.full_name }}</h1>
+            <div class="portal-metrics-line">
+                <span>{{ request.user.email|default:request.user.egn }}</span>
+                {% if request.user.child_full_name %}<span>· <strong>{{ request.user.child_full_name }}</strong></span>{% endif %}
+                {% if request.user.training_group %}<span>({{ request.user.training_group }})</span>{% endif %}
+                <span>·</span>
+                <span class="status-badge status-paid">{% if site_language == 'en' %}2FA: Always On{% else %}2FA: Винаги активна{% endif %}</span>
+            </div>
+        </div>
+    </div>
+    <div class="portal-header-actions">
+        {% if request.user.is_superuser or request.user.role == 'owner' %}
+        <a class="button" href="{% url 'team:staff_dashboard' %}">{% if site_language == 'en' %}Admin Panel{% else %}Админ панел{% endif %}</a>
+        {% endif %}
+        <a class="button button-outline" href="{% url 'team:logout' %}">{% if site_language == 'en' %}Logout{% else %}Изход{% endif %}</a>
+    </div>
+</header>
+
+<section class="account-workspace">
+    <div class="account-col">
+        <article class="portal-box portal-box-gold" aria-labelledby="checkout-heading">
+            <div class="box-title-row">
+                <h2 id="checkout-heading">{% if site_language == 'en' %}Monthly training fee{% else %}Месечна такса{% endif %}</h2>
+                {% if current_month_paid %}
+                    <span class="status-badge status-paid">{% if site_language == 'en' %}Paid · {{ current_month }}{% else %}Платено · {{ current_month }}{% endif %}</span>
+                {% else %}
+                    <span class="status-badge status-unpaid">{% if site_language == 'en' %}Due · {{ current_month }}{% else %}Дължимо · {{ current_month }}{% endif %}</span>
+                {% endif %}
+            </div>
+            <div class="fee-display">
+                <strong>{{ monthly_fee }} €</strong>
+                <span>/ {% if site_language == 'en' %}month{% else %}месец{% endif %}</span>
+            </div>
+            <form method="post" action="{% url 'team:checkout_start' %}" class="club-form compact-form">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="id_billing_month">{% if site_language == 'en' %}Select month{% else %}Изберете месец{% endif %}</label>
+                    <select id="id_billing_month" name="billing_month">
+                        {% for opt in month_options %}
+                        <option value="{{ opt.code }}">
+                            {% if site_language == 'en' %}{{ opt.label_en }}{% else %}{{ opt.label_bg }}{% endif %}
+                            {% if opt.is_paid %} — ({% if site_language == 'en' %}Paid{% else %}Платено{% endif %}){% endif %}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button class="mypos-pay-btn" type="submit">
+                    <span class="mypos-btn-left">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
+                        <span>{% if site_language == 'en' %}Pay {{ monthly_fee }} €{% else %}Плати {{ monthly_fee }} €{% endif %}</span>
+                    </span>
+                    <span class="mypos-btn-badge">myPOS →</span>
+                </button>
+                {% if not mypos_ready %}
+                <p class="small fee-note">{% if site_language == 'en' %}myPOS Checkout is in preview mode until merchant keys are connected.{% else %}myPOS Checkout е в режим за преглед до въвеждане на търговските ключове.{% endif %}</p>
+                {% endif %}
+            </form>
+        </article>
+
+        <article class="portal-box" aria-labelledby="payments-history-title">
+            <h2 id="payments-history-title">{% if site_language == 'en' %}Payment history{% else %}История на плащанията{% endif %}</h2>
+            {% if payments %}
+            <div class="table-scroll">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>{% if site_language == 'en' %}Order{% else %}Поръчка{% endif %}</th>
+                            <th>{% if site_language == 'en' %}Month{% else %}Месец{% endif %}</th>
+                            <th>{% if site_language == 'en' %}Amount{% else %}Сума{% endif %}</th>
+                            <th>{% if site_language == 'en' %}Status{% else %}Статус{% endif %}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in payments %}
+                        <tr>
+                            <td><code>{{ p.order_id }}</code></td>
+                            <td>{{ p.billing_month }}</td>
+                            <td><strong>{{ p.amount_eur }} €</strong></td>
+                            <td><span class="status-badge status-{{ p.status }}">{{ p.get_status_display }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="small">{% if site_language == 'en' %}No payments recorded yet.{% else %}Все още няма направени плащания.{% endif %}</p>
+            {% endif %}
+        </article>
+    </div>
+
+    <div class="account-col">
+        <article class="portal-box portal-box-blue" aria-label="{% if site_language == 'en' %}Account settings{% else %}Настройки за вход{% endif %}">
+            <h2>{% if site_language == 'en' %}Login settings{% else %}Данни за вход{% endif %}</h2>
+
+            <div class="settings-block">
+                <h3>{% if site_language == 'en' %}Change email{% else %}Смяна на имейл{% endif %}</h3>
+                <p class="small">{% if site_language == 'en' %}Verification code is sent to your current (old) email first.{% else %}Кодът за потвърждение се изпраща на стария ви имейл.{% endif %}</p>
+                <form method="post" class="club-form compact-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="update_email">
+                    <div class="form-group">
+                        <label for="id_new_email">{% if site_language == 'en' %}Email address{% else %}Имейл адрес{% endif %}</label>
+                        <input id="id_new_email" name="email" type="email" value="{{ request.user.email }}" required>
+                    </div>
+                    <button class="button button-outline" type="submit">{% if site_language == 'en' %}Verify on old email &amp; save{% else %}Потвърди и смени имейл{% endif %}</button>
+                </form>
+            </div>
+
+            <div class="settings-block settings-block-divider">
+                <h3>{% if site_language == 'en' %}Change password{% else %}Смяна на парола{% endif %}</h3>
+                <p class="small">{% if site_language == 'en' %}Requires a 6-digit email verification code.{% else %}Изисква потвърждение с 6-цифрен код по имейл.{% endif %}</p>
+                <form method="post" class="club-form compact-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="change_password">
+                    <div class="form-group">
+                        <label for="id_current_password">{% if site_language == 'en' %}Current password{% else %}Текуща парола{% endif %}</label>
+                        <input id="id_current_password" name="current_password" type="password" required>
+                    </div>
+                    <div class="form-two-col">
+                        <div class="form-group">
+                            <label for="id_new_password">{% if site_language == 'en' %}New password{% else %}Нова парола{% endif %}</label>
+                            <input id="id_new_password" name="new_password" type="password" minlength="8" required placeholder="8+">
+                        </div>
+                        <div class="form-group">
+                            <label for="id_confirm_password">{% if site_language == 'en' %}Confirm{% else %}Потвърди{% endif %}</label>
+                            <input id="id_confirm_password" name="confirm_password" type="password" minlength="8" required>
+                        </div>
+                    </div>
+                    <button class="button" type="submit">{% if site_language == 'en' %}Verify with 2FA &amp; save{% else %}Потвърди и смени парола{% endif %}</button>
+                </form>
+            </div>
+        </article>
+    </div>
+</section>
+{% endblock %}

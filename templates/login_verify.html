@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{% if site_language == 'en' %}2-Step Verification | Marev Stars FC{% else %}Двуфакторно потвърждение | ФК Марев Старс{% endif %}{% endblock %}
+{% block content %}
+<section class="auth-shell">
+    <div class="auth-card">
+        <div class="auth-head">
+            <img src="{% static 'images/logo.png' %}" alt="" width="48" height="60">
+            <div>
+                <p class="eyebrow">{% if site_language == 'en' %}2-Step Email Verification{% else %}Двуфакторна защита{% endif %}</p>
+                <h1>{% if site_language == 'en' %}Enter email code{% else %}Въведете кода от имейла{% endif %}</h1>
+            </div>
+        </div>
+        <p class="auth-note">
+            {% if site_language == 'en' %}
+            We sent a 6-digit verification code to <strong>{{ pending_email }}</strong>. Enter it below within 10 minutes.
+            {% else %}
+            Изпратихме 6-цифрен код за потвърждение на <strong>{{ pending_email }}</strong>. Въведете го по-долу в рамките на 10 минути.
+            {% endif %}
+        </p>
+
+        {% if dev_code %}
+        <div class="msg msg-info">
+            {% if site_language == 'en' %}
+            Local preview mode (no SMTP/Brevo password set): your 6-digit code is <strong>{{ dev_code }}</strong>.
+            {% else %}
+            Локален режим (няма зададена SMTP/Brevo парола): вашият 6-цифрен код е <strong>{{ dev_code }}</strong>.
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if error %}<div class="msg msg-error" role="alert">{{ error }}</div>{% endif %}
+
+        <form method="post" class="club-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="verify">
+            <div class="form-group">
+                <label for="id_code">{% if site_language == 'en' %}6-digit code{% else %}6-цифрен код{% endif %}</label>
+                <input id="id_code" name="code" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required autofocus autocomplete="one-time-code" class="otp-input" placeholder="000000">
+            </div>
+            <button class="button btn-full" type="submit">{% if site_language == 'en' %}Verify &amp; sign in{% else %}Потвърди и влез{% endif %} →</button>
+        </form>
+
+        <form method="post" class="resend-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="resend">
+            <button type="submit" class="text-link resend-btn">{% if site_language == 'en' %}Send a new code{% else %}Изпрати нов код{% endif %}</button>
+        </form>
+    </div>
+</section>
+{% endblock %}

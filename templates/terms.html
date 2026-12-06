@@ -1,13 +1,25 @@
 {% extends 'base.html' %}
-{% block title %}Общи условия | ФК Марев Старс{% endblock %}
+{% block title %}{% if site_language == 'en' %}Terms | Marev Stars FC{% else %}Общи условия | ФК Марев Старс{% endif %}{% endblock %}
 {% block content %}
+{% if site_language == 'en' %}
+<header class="page-heading legal-heading"><p class="eyebrow">Legal information</p><h1>Terms of use</h1><p class="lead">Terms for using the Marev Stars FC website.</p></header>
+<article class="legal-copy">
+    <p class="legal-updated">Last updated: December 6, 2026</p>
+    <h2>1. Purpose of the website</h2><p>This website provides information about training sessions, the coaching team, and ways to contact Marev Stars FC. Published information is general and does not constitute a confirmed training spot.</p>
+    <h2>2. Registration &amp; training</h2><p>Contacting the club does not create a binding contract or guarantee availability. Group placement, session times, fees, and participation terms are agreed directly with the club. For minors, communication and consent must come from a parent or legal guardian.</p>
+    <h2>3. Content &amp; rights</h2><p>All texts, photos, logos, and materials on this site are intended for personal, non-commercial use. Do not copy or republish them without prior permission from the club, except where permitted by law.</p>
+    <h2>4. External links &amp; updates</h2><p>External links (such as official BFU tournament pages or social media) are governed by their respective providers. The club may update site content, schedules, and these terms when necessary.</p>
+    <h2>5. Contact</h2><p>For questions about the site or training, please call us on <a href="tel:+359899173417">+359 899 173 417</a> or visit the <a href="{% url 'team:contact' %}">Contact page</a>.</p>
+</article>
+{% else %}
 <header class="page-heading legal-heading"><p class="eyebrow">Правна информация</p><h1>Общи условия</h1><p class="lead">Условия за използване на сайта на ФК Марев Старс.</p></header>
 <article class="legal-copy">
-    <p class="legal-updated">Последна актуализация: 16 септември 2026 г.</p>
+    <p class="legal-updated">Последна актуализация: 6 декември 2026 г.</p>
     <h2>1. За какво служи сайтът</h2><p>Сайтът предоставя информация за тренировките, треньорския екип и начините за контакт с ФК Марев Старс. Информацията е с общ характер и не представлява потвърждение за свободно място, окончателен график или записване.</p>
-    <h2>2. Записване и тренировки</h2><p>Запитването през сайта не създава договор и не гарантира участие. Детайлите за подходяща група, график, такси и условия за участие се уточняват директно с клуба. За непълнолетни участници комуникацията и съгласието за участие следва да бъдат от родител или законен настойник.</p>
+    <h2>2. Записване и тренировки</h2><p>Запитването не създава договор и не гарантира участие. Детайлите за подходяща група, график, такси и условия за участие се уточняват директно с клуба. За непълнолетни участници комуникацията и съгласието за участие следва да бъдат от родител или законен настойник.</p>
     <h2>3. Съдържание и права</h2><p>Текстовете, снимките, логото и другите материали на сайта са предназначени за лично, нетърговско ползване. Не ги копирайте, публикувайте или използвайте за друга цел без предварително разрешение от клуба, освен когато законът позволява това.</p>
     <h2>4. Външни връзки и промени</h2><p>Ако сайтът съдържа връзки към външни услуги, те се управляват от съответните им доставчици. Клубът може да променя съдържанието, графика и тези условия, когато това е необходимо. Актуалната версия е публикувана на тази страница.</p>
-    <h2>5. Контакт</h2><p>При въпроси за сайта или тренировките, използвайте Support в долния десен ъгъл или се свържете с нас на <a href="tel:+359899173417">+359 899 173 417</a>.</p>
+    <h2>5. Контакт</h2><p>При въпроси за сайта или тренировките се свържете с нас на <a href="tel:+359899173417">+359 899 173 417</a> или посетете страница <a href="{% url 'team:contact' %}">Контакти</a>.</p>
 </article>
+{% endif %}
 {% endblock %}

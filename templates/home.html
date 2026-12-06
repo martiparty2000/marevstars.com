@@ -1,59 +1,172 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}{% if site_language == 'en' %}Marev Stars FC | Football in Varna{% else %}ФК Марев Старс | Футбол във Варна{% endif %}{% endblock %}
+{% block title %}{% if site_language == 'en' %}Marev Stars FC | Varna{% else %}ФК Марев Старс | Варна{% endif %}{% endblock %}
+{% block main_class %}site-main-full{% endblock %}
 {% block content %}
-<style>
-.home-reference{padding:0 0 30px}
-.home-reference .ref-hero{position:relative;min-height:540px;overflow:hidden;border-bottom:1px solid #315066;background:#09243a}
-.home-reference .ref-hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 48%}
-.home-reference .ref-hero:after{position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,24,39,.95) 0%,rgba(7,31,49,.90) 38%,rgba(7,31,49,.38) 66%,rgba(7,31,49,.05));content:""}
-.home-reference .ref-hero-copy{position:relative;z-index:1;width:49%;padding:82px 0 72px 48px}
-.home-reference .ref-kicker{margin:0 0 8px;color:#efc34f;font-size:.66rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase}
-.home-reference h1,.home-reference h2,.home-reference h3{margin:0;color:#f7f5ef}
-.home-reference .ref-hero h1{font-size:clamp(4rem,6vw,6.2rem);line-height:.92;letter-spacing:-.055em}
-.home-reference .ref-hero h1 span{color:#efc34f}
-.home-reference .ref-hero-copy>p:not(.ref-kicker){max-width:430px;margin:18px 0 23px;color:#e2e9ee;font-size:1.05rem;line-height:1.5}
-.home-reference .button{min-height:48px;padding:13px 21px;gap:16px;font-size:.92rem}
-.ref-values{position:absolute;right:48px;bottom:46px;z-index:1;display:grid;gap:6px;color:#e9eff3;font-size:.76rem;font-weight:700;letter-spacing:.17em;text-transform:uppercase}.ref-values:after{width:24px;height:2px;margin-top:4px;background:#efc34f;content:""}
-.ref-content{max-width:1180px;margin:auto;padding:34px 42px 0}
-.ref-heading h2{font-size:clamp(2rem,3vw,3rem);line-height:1}.ref-heading p:not(.ref-kicker){margin:5px 0 0;color:#c8d5dc;font-size:.95rem}
-.ref-steps{padding:26px 0 30px}.ref-step-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px;margin-top:18px}.ref-step{position:relative;display:grid;grid-template-columns:34px 37px 1fr;align-items:start;gap:9px;min-height:108px;padding:17px 15px;border:1px solid #31566f;border-radius:6px;background:#0e2a41}.ref-step:not(:last-child):after{position:absolute;right:-27px;top:50%;transform:translateY(-50%);color:#efc34f;font-size:1.45rem;font-weight:700;content:'→'}.ref-step-number{display:grid;place-items:center;width:26px;height:26px;border:2px solid #efc34f;border-radius:50%;color:#efc34f;font-size:.9rem;font-weight:800}.ref-step-icon,.ref-development-icon{color:#efc34f;line-height:1}.ref-icon-svg{display:block;width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.ref-step-icon .ref-icon-svg{width:26px;height:26px}.ref-step h3{margin:0 0 4px;font-size:.96rem;line-height:1.1}.ref-step p{margin:0;color:#c3d0d8;font-size:.77rem;line-height:1.35}
-.ref-development{padding:8px 0 0}.ref-development-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}.ref-development-card{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;min-height:100px;padding:15px;border:1px solid #31566f;border-radius:6px;background:#102d45}.ref-development-icon{display:grid;place-items:center;color:#efc34f;line-height:1}.ref-development-icon .ref-icon-svg{width:31px;height:31px}.ref-development-card h3{margin:0 0 3px;font-size:.92rem;line-height:1.15}.ref-development-card p{margin:0;color:#c3d0d8;font-size:.73rem;line-height:1.35}
-.ref-callout{display:grid;grid-template-columns:36px 1.05fr 1px 1.5fr auto;align-items:center;gap:20px;margin-top:16px;padding:16px 18px;border:1px solid #31566f;border-radius:6px;background:#102d45}.ref-callout-icon{color:#efc34f}.ref-callout-icon .ref-icon-svg{width:27px;height:27px}.ref-callout h2{font-size:1.22rem}.ref-callout-divider{height:34px;background:#31566f}.ref-callout p{margin:0;color:#d3dce1;font-size:.76rem;line-height:1.4}.ref-callout .button{min-width:137px;justify-content:center}
-@media(max-width:720px){.ref-step:not(:last-child):after{display:none}.home-reference .ref-hero{min-height:520px}.home-reference .ref-hero:after{background:linear-gradient(0deg,rgba(5,24,39,.96),rgba(7,31,49,.80) 50%,rgba(7,31,49,.1))}.home-reference .ref-hero-copy{width:100%;padding:250px 24px 28px}.ref-values{right:24px;bottom:24px}.ref-content{padding:24px}.ref-step-grid,.ref-development-grid{grid-template-columns:1fr}.ref-callout{grid-template-columns:1fr}.ref-callout-icon{display:none}.ref-callout-divider{display:none}.ref-callout .button{justify-self:start}}
-</style>
-<div class="home-reference">
-<section class="ref-hero" aria-labelledby="home-title">
-  <img src="{% static 'images/bannerai.svg' %}" alt="" fetchpriority="high">
-  <div class="ref-hero-copy">
-    {% if site_language == 'en' %}
-      <p class="eyebrow">Football club · Varna</p><h1 id="hero-title">A place for hard work,<br><span>character and football.</span></h1><p class="lead">Group training for children aged 8 to 16, goalkeeper training and individual sessions.</p>
-      <div class="actions"><a class="button" href="{% url 'team:schedule' %}">View training <span aria-hidden="true">→</span></a><a class="text-link" href="{% url 'team:contact' %}">Ask a question <span aria-hidden="true">↗</span></a></div>
-      <div class="hero-notes"><span>8-16 years</span><span>Group and individual training</span><span>Varna</span></div>
-    {% else %}
-      <p class="eyebrow">Футболен клуб · Варна</p><h1 id="hero-title">Място за работа,<br><span>характер и футбол.</span></h1><p class="lead">Групови тренировки за деца от 8 до 16 години, вратарска подготовка и индивидуални занимания.</p>
-      <div class="actions"><a class="button" href="{% url 'team:schedule' %}">Вижте тренировките <span aria-hidden="true">→</span></a><a class="text-link" href="{% url 'team:contact' %}">Задайте въпрос <span aria-hidden="true">↗</span></a></div>
-      <div class="hero-notes"><span>8-16 години</span><span>Групови и индивидуални тренировки</span><span>Варна</span></div>
-    {% endif %}
-  </div>
-  <div class="ref-values">{% if site_language == 'en' %}<span>Discipline</span><span>Development</span><span>Friendship</span><span>Better people</span>{% else %}<span>Дисциплина</span><span>Развитие</span><span>Приятелство</span><span>По-добри хора</span>{% endif %}</div>
+<section class="hero-band" aria-labelledby="home-title">
+    <div class="wrap hero-grid">
+        <div class="hero-copy-block">
+            <p class="club-kicker">{% if site_language == 'en' %}Varna · Football Academy for Ages 8–16{% else %}Варна · Футболна школа за деца и юноши (8–16 г.){% endif %}</p>
+            <h1 id="home-title">
+                {% if site_language == 'en' %}Marev Stars <span>Football Club</span>{% else %}ФК Марев <span>Старс</span>{% endif %}
+            </h1>
+            <p class="hero-lead">
+                {% if site_language == 'en' %}
+                Structured football and goalkeeper training in Varna, led by former Cherno More players and Bulgaria futsal internationals. First session is free.
+                {% else %}
+                Целогодишни футболни тренировки и вратарска подготовка във Варна под ръководството на треньори с кариера в „Черно море“ и националния отбор по футзал.
+                {% endif %}
+            </p>
+            <div class="actions">
+                <a class="button" href="tel:+359899173417">
+                    {% if site_language == 'en' %}Call to join: 089 917 3417{% else %}Записване: 089 917 3417{% endif %}
+                </a>
+                <a class="button button-outline" href="{% url 'team:schedule' %}">
+                    {% if site_language == 'en' %}Training schedule{% else %}График и групи{% endif %} →
+                </a>
+            </div>
+        </div>
+        <div class="hero-crest-stage" aria-hidden="true">
+            <div class="crest-frame">
+                <img src="{% static 'images/logo.png' %}" alt="" width="220" height="275">
+            </div>
+        </div>
+    </div>
+    <div class="hero-strip">
+        <div class="wrap hero-strip-grid">
+            <div>
+                <span>{% if site_language == 'en' %}Age groups{% else %}Възрастови групи{% endif %}</span>
+                <strong>8–12 &amp; 13–16 {% if site_language == 'en' %}years{% else %}години{% endif %}</strong>
+            </div>
+            <div>
+                <span>{% if site_language == 'en' %}Main pitch{% else %}Основен терен{% endif %}</span>
+                <strong>{% if site_language == 'en' %}Studentska Sports Ground{% else %}СК „Студентска“ · „Ж. Карамфилова“{% endif %}</strong>
+            </div>
+            <div>
+                <span>{% if site_language == 'en' %}First session{% else %}Пробна тренировка{% endif %}</span>
+                <strong>{% if site_language == 'en' %}Free of charge{% else %}Безплатна{% endif %}</strong>
+            </div>
+            <div>
+                <span>{% if site_language == 'en' %}Monthly fee{% else %}Месечна такса{% endif %}</span>
+                <strong>65 € ({% if site_language == 'en' %}cash{% else %}в брой{% endif %})</strong>
+            </div>
+        </div>
+    </div>
 </section>
-<section class="first-training" aria-labelledby="first-training-title">
-  {% if site_language == 'en' %}
-    <div><p class="eyebrow">First training session</p><h2 id="first-training-title">Get started with confidence</h2></div>
-    <ol><li><strong>Choose a group</strong><span>Check the age range, days and times.</span><a class="text-link first-training-link" href="{% url 'team:schedule' %}">View schedule <span aria-hidden="true">→</span></a></li><li><strong>Contact us</strong><span>Write or call us with your questions.</span></li><li><strong>Arrange a suitable time</strong><span>We will guide you to the right session.</span></li></ol>
-  {% else %}
-    <div><p class="eyebrow">Първа тренировка</p><h2 id="first-training-title">Започнете спокойно</h2></div>
-    <ol><li><strong>Изберете група</strong><span>Вижте възрастта, дните и часовете.</span><a class="text-link first-training-link" href="{% url 'team:schedule' %}">Вижте графика <span aria-hidden="true">→</span></a></li><li><strong>Свържете се с нас</strong><span>Пишете или се обадете за въпросите си.</span></li><li><strong>Уточнете удобен час</strong><span>Ще ви насочим към подходящата тренировка.</span></li></ol>
-  {% endif %}
+
+<section class="band band-offer" aria-labelledby="offer-title">
+    <div class="wrap">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">{% if site_language == 'en' %}Academy programs{% else %}Програми на школата{% endif %}</p>
+                <h2 id="offer-title">{% if site_language == 'en' %}What we offer{% else %}Какво предлагаме{% endif %}</h2>
+            </div>
+            <a class="text-link" href="{% url 'team:schedule' %}">{% if site_language == 'en' %}Full weekly schedule{% else %}Виж пълния график{% endif %} →</a>
+        </div>
+
+        <div class="offer-grid">
+            <article class="offer-item">
+                <span class="offer-num">01</span>
+                <div class="offer-body">
+                    <div class="offer-meta">{% if site_language == 'en' %}Mon · Wed · Thu · 18:00–19:00{% else %}Пон · Сря · Четв · 18:00–19:00{% endif %}</div>
+                    <h3>{% if site_language == 'en' %}Children’s group (8–12 yrs){% else %}Детска група (8–12 години){% endif %}</h3>
+                    <p>{% if site_language == 'en' %}Ball mastery, first touch, passing, coordination and small-sided games in an organized team environment at Studentska pitch.{% else %}Работа с топка, координация, първо докосване, подаване и отборна игра на СК „Студентска“ — игрище „Жечка Карамфилова“.{% endif %}</p>
+                </div>
+            </article>
+
+            <article class="offer-item">
+                <span class="offer-num">02</span>
+                <div class="offer-body">
+                    <div class="offer-meta">{% if site_language == 'en' %}Mon · Wed · Fri · 20:00–21:00{% else %}Пон · Сря · Пет · 20:00–21:00{% endif %}</div>
+                    <h3>{% if site_language == 'en' %}Youth group (13–16 yrs){% else %}Юношеска група (13–16 години){% endif %}</h3>
+                    <p>{% if site_language == 'en' %}Higher-tempo tactical sessions, 1v1 duels, positioning, transition play and athletic conditioning.{% else %}По-интензивни тренировки за тактическа дисциплина, игра 1 на 1, позициониране и физическа подготовка.{% endif %}</p>
+                </div>
+            </article>
+
+            <article class="offer-item">
+                <span class="offer-num">03</span>
+                <div class="offer-body">
+                    <div class="offer-meta">{% if site_language == 'en' %}Included in both age groups{% else %}Включено в двете групи{% endif %}</div>
+                    <h3>{% if site_language == 'en' %}Goalkeeper training{% else %}Вратарска подготовка{% endif %}</h3>
+                    <p>{% if site_language == 'en' %}Handling, reflexes, shot-stopping, positioning and footwork built directly into the 8–12 and 13–16 group sessions.{% else %}Ловене, рефлекси, позициониране, игра с крака и увереност на вратата като част от заниманията на двете възрастови групи.{% endif %}</p>
+                </div>
+            </article>
+
+            <article class="offer-item">
+                <span class="offer-num">04</span>
+                <div class="offer-body">
+                    <div class="offer-meta">{% if site_language == 'en' %}By appointment · ul. Fernando Magellan{% else %}По уговорка · ул. „Фернандо Магелан“{% endif %}</div>
+                    <h3>{% if site_language == 'en' %}Individual 1-on-1 sessions{% else %}Индивидуални тренировки{% endif %}</h3>
+                    <p>{% if site_language == 'en' %}Focused personal sessions tailored to shooting, ball control, speed and position-specific habits.{% else %}Персонални занимания за техника, удар, бързина и детайли по поста на играча — в удобен ден и час.{% endif %}</p>
+                </div>
+            </article>
+        </div>
+    </div>
 </section>
-<section class="player-development" aria-labelledby="development-title">
-  {% if site_language == 'en' %}
-    <div class="section-heading"><div><p class="eyebrow">Development on the pitch</p><h2 id="development-title">Everything a young footballer needs</h2><p class="lead">Every session helps children build skills, confidence, discipline and a love for the game.</p></div></div>
-    <div class="development-grid"><article class="development-card"><span class="development-icon">⚽</span><h3>Group training</h3><p>Suitable sessions for children aged 8 to 16.</p></article><article class="development-card"><span class="development-icon">🧤</span><h3>Goalkeeper training</h3><p>Reactions, positioning, technique and confidence in goal.</p></article><article class="development-card"><span class="development-icon">◎</span><h3>Individual sessions</h3><p>Personal work based on each child’s level and goals.</p></article><article class="development-card"><span class="development-icon">◌</span><h3>Work with the ball</h3><p>Control, passing, dribbling and one-on-one situations.</p></article><article class="development-card"><span class="development-icon">◈</span><h3>Football awareness</h3><p>Positioning, decision-making and playing as a team.</p></article><article class="development-card"><span class="development-icon">★</span><h3>Supportive environment</h3><p>A calm, disciplined setting with clear guidance.</p></article></div>
-  {% else %}
-    <div class="section-heading"><div><p class="eyebrow">Развитие на терена</p><h2 id="development-title">Всичко необходимо за младия футболист</h2><p class="lead">Всяка тренировка развива уменията, увереността и дисциплината.</p></div></div>
-    <div class="development-grid"><article class="development-card"><span class="development-icon">⚽</span><h3>Групови тренировки</h3><p>Подходящи занимания за деца от 8 до 16 години.</p></article><article class="development-card"><span class="development-icon">🧤</span><h3>Вратарска подготовка</h3><p>Реакции, позициониране, техника и увереност на вратата.</p></article><article class="development-card"><span class="development-icon">◎</span><h3>Лични тренировки</h3><p>Персонална работа според нивото и целите на детето.</p></article><article class="development-card"><span class="development-icon">◌</span><h3>Работа с топка</h3><p>Контрол, подаване, водене и действия един срещу един.</p></article><article class="development-card"><span class="development-icon">◈</span><h3>Футболно мислене</h3><p>Позициониране, решения на терена и игра в отбор.</p></article><article class="development-card"><span class="development-icon">★</span><h3>Подкрепяща среда</h3><p>Спокойна, дисциплинирана среда и ясни насоки.</p></article></div>
-  {% endif %}
+
+<section class="band band-navy" aria-labelledby="pitches-title">
+    <div class="wrap pitch-showcase">
+        <figure class="pitch-photo">
+            <img src="{% static 'images/privateteren.png' %}" alt="{% if site_language == 'en' %}Marev Stars pitch on ul. Fernando Magellan in Varna{% else %}Игрището на ул. „Фернандо Магелан“ във Варна{% endif %}" loading="lazy">
+            <figcaption>{% if site_language == 'en' %}ul. “Fernando Magellan”, Varna — individual training pitch{% else %}ул. „Фернандо Магелан“, Варна — терен за индивидуални тренировки{% endif %}</figcaption>
+        </figure>
+        <div class="pitch-copy">
+            <p class="eyebrow">{% if site_language == 'en' %}Starting at the club{% else %}Първа тренировка и бази{% endif %}</p>
+            <h2 id="pitches-title">{% if site_language == 'en' %}How to join &amp; what to bring{% else %}Как да започнете с нас{% endif %}</h2>
+            <ul class="club-checklist">
+                <li>
+                    <strong>{% if site_language == 'en' %}Two Varna locations{% else %}Две бази във Варна{% endif %}</strong>
+                    <span>{% if site_language == 'en' %}Group training at Studentska Sports Ground (Zhechka Karamfilova Pitch); individual work on ul. Fernando Magellan.{% else %}Групови тренировки на СК „Студентска“ (игр. „Жечка Карамфилова“) и индивидуални занимания на ул. „Фернандо Магелан“.{% endif %}</span>
+                </li>
+                <li>
+                    <strong>{% if site_language == 'en' %}No prior experience needed{% else %}Без изискване за предишен опит{% endif %}</strong>
+                    <span>{% if site_language == 'en' %}Children can join mid-month or mid-season. There is currently no fixed cap on places.{% else %}Приемаме както начинаещи, така и деца с опит — включване е възможно и по средата на месеца.{% endif %}</span>
+                </li>
+                <li>
+                    <strong>{% if site_language == 'en' %}Gear for the first session{% else %}Какво да носите на терена{% endif %}</strong>
+                    <span>{% if site_language == 'en' %}Comfortable sportswear, football socks, water and goalkeeper gloves (for goalkeepers).{% else %}Спортно облекло, калци, вода и вратарски ръкавици (ако детето е вратар).{% endif %}</span>
+                </li>
+            </ul>
+            <div class="actions">
+                <a class="button" href="{% url 'team:schedule' %}">{% if site_language == 'en' %}Schedule &amp; FAQ{% else %}График и въпроси{% endif %} →</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="band band-slate" aria-labelledby="coaches-home-title">
+    <div class="wrap">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">{% if site_language == 'en' %}Coaching staff{% else %}Треньорски щаб{% endif %}</p>
+                <h2 id="coaches-home-title">{% if site_language == 'en' %}Club coaches{% else %}Треньорите на ФК Марев Старс{% endif %}</h2>
+            </div>
+            <a class="text-link" href="{% url 'team:coaches' %}">{% if site_language == 'en' %}Full biographies{% else %}Пълни биографии{% endif %} →</a>
+        </div>
+        <div class="coach-grid">
+            {% for coach in coaches %}
+            <article class="coach-card">
+                <img class="coach-image" src="{% static 'images/'|add:coach.image %}" alt="{% if site_language == 'en' %}{{ coach.name_en }}{% else %}{{ coach.name }}{% endif %}" loading="lazy">
+                <div class="coach-copy">
+                    <p class="eyebrow">{% if site_language == 'en' %}{{ coach.role_en }}{% else %}{{ coach.role }}{% endif %}</p>
+                    <h3>{% if site_language == 'en' %}{{ coach.name_en }}{% else %}{{ coach.name }}{% endif %}</h3>
+                    <p class="coach-highlight">{% if site_language == 'en' %}{{ coach.highlight_en }}{% else %}{{ coach.highlight }}{% endif %}</p>
+                    <p>{% if site_language == 'en' %}{{ coach.summary_en }}{% else %}{{ coach.summary }}{% endif %}</p>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="band band-cta" aria-label="{% if site_language == 'en' %}Join a session{% else %}Записване за тренировка{% endif %}">
+    <div class="wrap contact-banner-clean">
+        <div>
+            <p class="eyebrow">{% if site_language == 'en' %}Direct contact · Varna{% else %}Директна връзка · Варна{% endif %}</p>
+            <h2>{% if site_language == 'en' %}Book a free trial session{% else %}Уговорете безплатна първа тренировка{% endif %}</h2>
+            <p>{% if site_language == 'en' %}Call Head Coach Blagovest Marev directly to pick the right group and time.{% else %}Обадете се на главния треньор Благовест Марев, за да изберем подходящата група и ден.{% endif %}</p>
+        </div>
+        <a class="button" href="tel:+359899173417">089 917 3417 <span aria-hidden="true">↗</span></a>
+    </div>
 </section>
 {% endblock %}

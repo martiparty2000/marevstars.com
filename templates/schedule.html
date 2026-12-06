@@ -1,13 +1,142 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}{% if site_language == 'en' %}Training | Marev Stars FC{% else %}Тренировки | ФК Марев Старс{% endif %}{% endblock %}
 {% block content %}
-{% if site_language == 'en' %}
-<header class="page-heading"><p class="eyebrow">On the pitch every week</p><h1>Training</h1><p class="lead">Find the right group and call us to register.</p></header>
-<section class="schedule-grid"><article class="schedule-card"><p class="eyebrow">Children's group</p><h2>8-12 <span>years</span></h2><p class="schedule-time">18:00-19:00</p><p>Monday · Wednesday · Thursday</p><div class="schedule-location"><strong>Studentska Sports Ground</strong><p>Zhechka Karamfilova Football Pitch</p></div><p class="small">Goalkeeper training is also available.</p></article><article class="schedule-card"><p class="eyebrow">Youth group</p><h2>13-16 <span>years</span></h2><p class="schedule-time">20:00-21:00</p><p>Monday · Wednesday · Friday</p><div class="schedule-location"><strong>Studentska Sports Ground</strong><p>Zhechka Karamfilova Football Pitch</p></div><p class="small">Goalkeeper training is also available.</p></article></section>
-<section class="private-training"><img src="{% static 'images/privateteren.png' %}" alt="Pitch for individual training" loading="lazy"><div><p class="eyebrow">On your schedule</p><h2>Individual training</h2><p>Sessions take place on Fernando Magellan Street, with the day and time arranged individually.</p></div><a class="button" href="tel:+359899173417">Call us <span aria-hidden="true">↗</span></a></section>
-{% else %}
-<header class="page-heading"><p class="eyebrow">На терена всяка седмица</p><h1>Тренировки</h1><p class="lead">Намерете своята група и се обадете за записване.</p></header>
-<section class="schedule-grid"><article class="schedule-card"><p class="eyebrow">Детска група</p><h2>8-12 <span>години</span></h2><p class="schedule-time">18:00-19:00</p><p>Понеделник · Сряда · Четвъртък</p><div class="schedule-location"><strong>Спортна площадка „Студентска“</strong><p>Футболно игрище „Жечка Карамфилова“</p></div><p class="small">Предлагаме и вратарски тренировки.</p></article><article class="schedule-card"><p class="eyebrow">Юношеска група</p><h2>13-16 <span>години</span></h2><p class="schedule-time">20:00-21:00</p><p>Понеделник · Сряда · Петък</p><div class="schedule-location"><strong>Спортна площадка „Студентска“</strong><p>Футболно игрище „Жечка Карамфилова“</p></div><p class="small">Предлагаме и вратарски тренировки.</p></article></section>
-<section class="private-training"><img src="{% static 'images/privateteren.png' %}" alt="Игрище за индивидуални тренировки" loading="lazy"><div><p class="eyebrow">По вашия график</p><h2>Индивидуални тренировки</h2><p>Занимания на ул. „Фернандо Магелан“, с ден и час по договаряне.</p></div><a class="button" href="tel:+359899173417">Обадете се <span aria-hidden="true">↗</span></a></section>
-{% endif %}
+<header class="page-heading">
+    <p class="eyebrow">{% if site_language == 'en' %}Weekly schedule · Varna{% else %}Седмичен график · Варна{% endif %}</p>
+    <h1>{% if site_language == 'en' %}Training &amp; groups{% else %}Тренировки и групи{% endif %}</h1>
+    <p class="lead">
+        {% if site_language == 'en' %}
+        Structured group sessions for ages 8–12 and 13–16, goalkeeper preparation and individual 1-on-1 training.
+        {% else %}
+        Групови тренировки за възрастови групи 8–12 и 13–16 години, вратарска подготовка и индивидуални занимания.
+        {% endif %}
+    </p>
+</header>
+
+<section class="schedule-grid" aria-label="{% if site_language == 'en' %}Training groups{% else %}Тренировъчни групи{% endif %}">
+    <article class="schedule-club-card">
+        <div class="schedule-card-head">
+            <span class="club-tag">{% if site_language == 'en' %}CHILDREN’S GROUP{% else %}ДЕТСКА ГРУПА{% endif %}</span>
+            <span class="schedule-gk-tag">{% if site_language == 'en' %}Goalkeepers included{% else %}Вкл. вратари{% endif %}</span>
+        </div>
+        <h2>8–12 <span>{% if site_language == 'en' %}years{% else %}години{% endif %}</span></h2>
+        <p class="schedule-time">18:00 – 19:00</p>
+        <div class="day-pills">
+            <span>{% if site_language == 'en' %}Monday{% else %}Понеделник{% endif %}</span>
+            <span>{% if site_language == 'en' %}Wednesday{% else %}Сряда{% endif %}</span>
+            <span>{% if site_language == 'en' %}Thursday{% else %}Четвъртък{% endif %}</span>
+        </div>
+        <p class="schedule-desc">
+            {% if site_language == 'en' %}
+            Ball control, first touch, coordination, passing and small-sided games. Goalkeeper training is part of every session.
+            {% else %}
+            Работа с топка, първо докосване, координация, подаване и отборни игри. Вратарската работа е включена в заниманията.
+            {% endif %}
+        </p>
+        <div class="schedule-venue-row">
+            <div>
+                <strong>{% if site_language == 'en' %}Studentska Sports Ground{% else %}СК „Студентска“{% endif %}</strong>
+                <span>{% if site_language == 'en' %}Zhechka Karamfilova Football Pitch, Varna{% else %}Футболно игрище „Жечка Карамфилова“, Варна{% endif %}</span>
+            </div>
+            <a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=%D0%A1%D0%BF%D0%BE%D1%80%D1%82%D0%BD%D0%B0+%D0%BF%D0%BB%D0%BE%D1%89%D0%B0%D0%B4%D0%BA%D0%B0+%D0%A1%D1%82%D1%83%D0%B4%D0%B5%D0%BD%D1%82%D1%81%D0%BA%D0%B0+%D0%92%D0%B0%D1%80%D0%BD%D0%B0" target="_blank" rel="noopener noreferrer">{% if site_language == 'en' %}Map{% else %}Карта{% endif %} ↗</a>
+        </div>
+    </article>
+
+    <article class="schedule-club-card schedule-club-card-blue">
+        <div class="schedule-card-head">
+            <span class="club-tag">{% if site_language == 'en' %}YOUTH GROUP{% else %}ЮНОШЕСКА ГРУПА{% endif %}</span>
+            <span class="schedule-gk-tag">{% if site_language == 'en' %}Goalkeepers included{% else %}Вкл. вратари{% endif %}</span>
+        </div>
+        <h2>13–16 <span>{% if site_language == 'en' %}years{% else %}години{% endif %}</span></h2>
+        <p class="schedule-time">20:00 – 21:00</p>
+        <div class="day-pills">
+            <span>{% if site_language == 'en' %}Monday{% else %}Понеделник{% endif %}</span>
+            <span>{% if site_language == 'en' %}Wednesday{% else %}Сряда{% endif %}</span>
+            <span>{% if site_language == 'en' %}Friday{% else %}Петък{% endif %}</span>
+        </div>
+        <p class="schedule-desc">
+            {% if site_language == 'en' %}
+            Higher-tempo sessions focused on tactical discipline, 1v1 duels, positioning and match conditioning.
+            {% else %}
+            По-интензивни тренировки за тактическа дисциплина, игра 1 на 1, позициониране и игрова издръжливост.
+            {% endif %}
+        </p>
+        <div class="schedule-venue-row">
+            <div>
+                <strong>{% if site_language == 'en' %}Studentska Sports Ground{% else %}СК „Студентска“{% endif %}</strong>
+                <span>{% if site_language == 'en' %}Zhechka Karamfilova Football Pitch, Varna{% else %}Футболно игрище „Жечка Карамфилова“, Варна{% endif %}</span>
+            </div>
+            <a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=%D0%A1%D0%BF%D0%BE%D1%80%D1%82%D0%BD%D0%B0+%D0%BF%D0%BB%D0%BE%D1%89%D0%B0%D0%B4%D0%BA%D0%B0+%D0%A1%D1%82%D1%83%D0%B4%D0%B5%D0%BD%D1%82%D1%81%D0%BA%D0%B0+%D0%92%D0%B0%D1%80%D0%BD%D0%B0" target="_blank" rel="noopener noreferrer">{% if site_language == 'en' %}Map{% else %}Карта{% endif %} ↗</a>
+        </div>
+    </article>
+</section>
+
+<section class="private-panel" aria-label="{% if site_language == 'en' %}Individual training{% else %}Индивидуални тренировки{% endif %}">
+    <div class="private-panel-media">
+        <img src="{% static 'images/privateteren.png' %}" alt="{% if site_language == 'en' %}Pitch on Fernando Magellan Street for individual training{% else %}Игрище на ул. „Фернандо Магелан“ за индивидуални тренировки{% endif %}" loading="lazy">
+    </div>
+    <div class="private-panel-body">
+        <p class="eyebrow">{% if site_language == 'en' %}1-on-1 · By appointment{% else %}1 на 1 · По предварителна уговорка{% endif %}</p>
+        <h2>{% if site_language == 'en' %}Individual training{% else %}Индивидуални тренировки{% endif %}</h2>
+        <p>{% if site_language == 'en' %}Targeted technical and physical work on ul. “Fernando Magellan”, Varna. Day and time are arranged individually with the Head Coach.{% else %}Допълнителна техническа и физическа подготовка на ул. „Фернандо Магелан“, Варна. Денят и часът се уговарят индивидуално с главния треньор.{% endif %}</p>
+        <div class="private-panel-actions">
+            <a class="button" href="tel:+359899173417">089 917 3417 <span aria-hidden="true">↗</span></a>
+            <a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=%D1%83%D0%BB.+%D0%A4%D0%B5%D1%80%D0%BD%D0%B0%D0%BD%D0%B4%D0%BE+%D0%9C%D0%B0%D0%B3%D0%B5%D0%BB%D0%B0%D0%BD+%D0%92%D0%B0%D1%80%D0%BD%D0%B0" target="_blank" rel="noopener noreferrer">{% if site_language == 'en' %}Pitch map{% else %}Карта на терена{% endif %} ↗</a>
+        </div>
+    </div>
+</section>
+
+<section class="schedule-info-section" aria-labelledby="first-session-title">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">{% if site_language == 'en' %}Before you start{% else %}Преди първата тренировка{% endif %}</p>
+            <h2 id="first-session-title">{% if site_language == 'en' %}Practical information{% else %}Условия и екипировка{% endif %}</h2>
+        </div>
+    </div>
+    <div class="info-cards-grid">
+        <article class="info-card">
+            <span class="offer-num">01</span>
+            <h3>{% if site_language == 'en' %}First session is free{% else %}Безплатна първа тренировка{% endif %}</h3>
+            <p>{% if site_language == 'en' %}Come and meet the coaches and group before making any commitment.{% else %}Елате на пробна тренировка, за да се запознаете с треньорите и групата без ангажимент.{% endif %}</p>
+        </article>
+        <article class="info-card">
+            <span class="offer-num">02</span>
+            <h3>{% if site_language == 'en' %}65 € monthly fee (cash){% else %}Такса: 65 € месечно (в брой){% endif %}</h3>
+            <p>{% if site_language == 'en' %}Clear monthly fee paid in cash with no extra or hidden charges.{% else %}Ясна месечна такса, която се заплаща в брой, без скрити или допълнителни такси.{% endif %}</p>
+        </article>
+        <article class="info-card">
+            <span class="offer-num">03</span>
+            <h3>{% if site_language == 'en' %}What to bring{% else %}Екипировка и опит{% endif %}</h3>
+            <p>{% if site_language == 'en' %}Sportswear, football socks, water and goalkeeper gloves (if goalkeeper). No prior experience needed.{% else %}Носете спортно облекло, калци, вода и ръкавици за вратари. Не е нужен предишен опит.{% endif %}</p>
+        </article>
+    </div>
+</section>
+
+<section class="training-faq" aria-labelledby="faq-title">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">{% if site_language == 'en' %}Questions &amp; answers{% else %}Чести въпроси{% endif %}</p>
+            <h2 id="faq-title">{% if site_language == 'en' %}Frequently asked questions{% else %}Често задавани въпроси{% endif %}</h2>
+        </div>
+    </div>
+    <div class="faq-grid">
+        <details>
+            <summary>{% if site_language == 'en' %}Do you offer goalkeeper training?{% else %}Има ли вратарски тренировки?{% endif %}</summary>
+            <p>{% if site_language == 'en' %}Yes — goalkeeper work is included in both the 8–12 and 13–16 groups. We currently do not run separate 1-on-1 goalkeeper-only sessions.{% else %}Да — вратарската подготовка е част от заниманията и на двете групи (8–12 и 13–16 г.). Към момента не предлагаме отделни индивидуални тренировки само за вратари.{% endif %}</p>
+        </details>
+        <details>
+            <summary>{% if site_language == 'en' %}Can a child join mid-season or mid-month?{% else %}Може ли дете да се запише по средата на сезона?{% endif %}</summary>
+            <p>{% if site_language == 'en' %}Yes, children can join at any point during the month or season and there is no fixed limit on group places.{% else %}Да, детето може да се присъедини по всяко време на месеца или сезона. Към момента няма фиксиран лимит на местата в групите.{% endif %}</p>
+        </details>
+        <details>
+            <summary>{% if site_language == 'en' %}Is previous football experience required?{% else %}Нужен ли е предишен футболен опит?{% endif %}</summary>
+            <p>{% if site_language == 'en' %}No prior football experience is required — we welcome beginners as well as kids who have already trained.{% else %}Не е нужен предишен опит. Важно е детето да има желание да тренира и да се развива.{% endif %}</p>
+        </details>
+        <details>
+            <summary>{% if site_language == 'en' %}Do sessions change during school holidays?{% else %}Променя ли се графикът през ваканциите?{% endif %}</summary>
+            <p>{% if site_language == 'en' %}During school breaks and public holidays the schedule may change; parents are informed in advance.{% else %}През ваканциите и празниците графикът може да се променя, като родителите се информират предварително.{% endif %}</p>
+        </details>
+    </div>
+</section>
 {% endblock %}

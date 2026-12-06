@@ -1,14 +1,176 @@
+from decimal import Decimal
+
 from django.test import TestCase
 from django.urls import reverse
 
+from .models import EmailOTP, TrainingPayment, UserProfile
+from .sheets import build_sheet_rows
+
 
 class PublicAuthAndPaymentRemovalTests(TestCase):
-    def test_public_login_register_logout_and_payment_routes_are_removed(self):
-        for route_name in ['team:login', 'team:register', 'team:logout', 'team:payment']:
-            with self.assertRaisesMessage(Exception, 'Reverse for'):
-                reverse(route_name)
-
-        self.assertEqual(self.client.get('/login/').status_code, 404)
+    def test_public_register_route_remains_removed(self):
+        with self.assertRaisesMessage(Exception, 'Reverse for'):
+            reverse('team:register')
         self.assertEqual(self.client.get('/register/').status_code, 404)
-        self.assertEqual(self.client.get('/logout/').status_code, 404)
-        self.assertEqual(self.client.get('/payment/').status_code, 404)
+
+
+class PublicPagesTests(TestCase):
+    def test_all_public_pages_render_in_bg_and_en(self):
+        routes = [
+            'team:home',
+            'team:schedule',
+            'team:coaches',
+            'team:contact',
+            'team:terms',
+            'team:privacy',
+            'team:cookies',
+            'team:login',
+        ]
+        for lang in ('bg', 'en'):
+            for route in routes:
+                response = self.client.get(reverse(route), {'lang': lang})
+                self.assertEqual(response.status_code, 200, f'{route} ({lang}) failed')
+
+    def test_header_has_login_only_without_register(self):
+        response = self.client.get(reverse('team:home'), {'lang': 'bg'})
+        self.assertContains(response, reverse('team:login'))
+        self.assertNotContains(response, '/register/')
+
+
+class PortalAuthAdminAndCheckoutTests(TestCase):
+    def setUp(self):
+        self.owner = UserProfile.objects.create_superuser(
+            egn='OWNER00001',
+            full_name='Martin Dimitrov',
+            email='martin.dimitrov1020@gmail.com',
+            password='OwnerPassword123!',
+            email_2fa_enabled=True,
+        )
+
+    def test_always_on_2fa_login_email_password_and_google_sheet_rows(self):
+        # Owner login -> 2FA required
+        resp = self.client.post(reverse('team:login'), {
+            'email': 'martin.dimitrov1020@gmail.com',
+            'password': 'OwnerPassword123!',
+            'remember_me': 'on',
+        })
+        self.assertRedirects(resp, reverse('team:verify_2fa'))
+        otp = EmailOTP.objects.get(user=self.owner, purpose='login', is_used=False)
+        self.assertEqual(otp.target_email, 'martin.dimitrov1020@gmail.com')
+
+        ok = self.client.post(reverse('team:verify_2fa'), {'action': 'verify', 'code': otp.code})
+        self.assertRedirects(ok, reverse('team:staff_dashboard'))
+        self.assertGreater(self.client.session.get_expiry_age(), 60 * 60 * 24 * 20)
+
+        # Create parent account from Custom Admin Panel
+        create = self.client.post(reverse('team:staff_dashboard'), {
+            'action': 'create_account',
+            'email': 'old.parent@example.com',
+            'full_name': 'Иван Георгиев',
+            'child_full_name': 'Борис Георгиев',
+            'training_group': '8-12',
+            'role': 'player',
+            'password': 'TempParent123!',
+        })
+        self.assertRedirects(create, reverse('team:staff_dashboard'))
+        parent = UserProfile.objects.get(email='old.parent@example.com')
+        self.assertTrue(parent.email_2fa_enabled)
+
+        # Parent login ALWAYS triggers 2FA as well
+        self.client.logout()
+        p_login = self.client.post(reverse('team:login'), {
+            'email': 'old.parent@example.com',
+            'password': 'TempParent123!',
+            'remember_me': 'on',
+        })
+        self.assertRedirects(p_login, reverse('team:verify_2fa'))
+        p_otp = EmailOTP.objects.get(user=parent, purpose='login', is_used=False)
+        self.assertRedirects(
+            self.client.post(reverse('team:verify_2fa'), {'action': 'verify', 'code': p_otp.code}),
+            reverse('team:account'),
+        )
+
+        # No disable-2FA button on account page
+        acc_page = self.client.get(reverse('team:account'))
+        self.assertContains(acc_page, '2FA: Винаги активна')
+        self.assertNotContains(acc_page, 'toggle_2fa')
+
+        # Change Email -> requires 2FA sent specifically to the OLD email
+        email_req = self.client.post(reverse('team:account'), {
+            'action': 'update_email',
+            'email': 'new.parent@example.com',
+        })
+        self.assertRedirects(email_req, reverse('team:account_verify'))
+        email_otp = EmailOTP.objects.get(user=parent, purpose='change_email', is_used=False)
+        self.assertEqual(email_otp.target_email, 'old.parent@example.com')
+
+        # Before verifying OTP, email must NOT have changed
+        parent.refresh_from_db()
+        self.assertEqual(parent.email, 'old.parent@example.com')
+
+        # Verify OTP -> email updates
+        self.assertRedirects(
+            self.client.post(reverse('team:account_verify'), {'action': 'verify', 'code': email_otp.code}),
+            reverse('team:account'),
+        )
+        parent.refresh_from_db()
+        self.assertEqual(parent.email, 'new.parent@example.com')
+
+        # Change Password -> requires 2FA
+        pw_req = self.client.post(reverse('team:account'), {
+            'action': 'change_password',
+            'current_password': 'TempParent123!',
+            'new_password': 'NewParentPass456!',
+            'confirm_password': 'NewParentPass456!',
+        })
+        self.assertRedirects(pw_req, reverse('team:account_verify'))
+        pw_otp = EmailOTP.objects.get(user=parent, purpose='change_password', is_used=False)
+        self.assertEqual(pw_otp.target_email, 'new.parent@example.com')
+        parent.refresh_from_db()
+        self.assertTrue(parent.check_password('TempParent123!'))
+
+        self.assertRedirects(
+            self.client.post(reverse('team:account_verify'), {'action': 'verify', 'code': pw_otp.code}),
+            reverse('team:account'),
+        )
+        parent.refresh_from_db()
+        self.assertTrue(parent.check_password('NewParentPass456!'))
+
+        # Google Sheet row before paying shows 65.00 due & Неплатено
+        _, unpaid_rows = build_sheet_rows('2026-12')
+        self.assertEqual(unpaid_rows[0][0], 'Борис Георгиев')
+        self.assertEqual(unpaid_rows[0][1], 'Иван Георгиев')
+        self.assertEqual(unpaid_rows[0][4], '65.00')
+        self.assertEqual(unpaid_rows[0][5], 'Неплатено')
+
+        # Checkout -> Simulate payment -> Google Sheet row shows 0.00 due & Платено
+        self.client.post(reverse('team:checkout_start'), {'billing_month': '2026-12'})
+        payment = TrainingPayment.objects.get(user=parent, billing_month='2026-12')
+        self.assertEqual(payment.amount_eur, Decimal('65.00'))
+        self.client.post(reverse('team:checkout_order', args=[payment.order_id]), {'action': 'simulate_paid'})
+
+        _, paid_rows = build_sheet_rows('2026-12')
+        self.assertEqual(paid_rows[0][4], '0.00')
+        self.assertEqual(paid_rows[0][5], 'Платено')
+        self.assertEqual(paid_rows[0][8], payment.order_id)
+
+        # Admin panel sees updated email, can edit email & password without 2FA, and can delete parent
+        self.client.logout()
+        self.client.force_login(self.owner)
+        dash = self.client.get(reverse('team:staff_dashboard'))
+        self.assertContains(dash, 'new.parent@example.com')
+        self.assertContains(dash, payment.order_id)
+
+        edit_resp = self.client.post(reverse('team:staff_dashboard'), {
+            'action': 'edit_account',
+            'user_id': parent.pk,
+            'new_email': 'admin.edited@example.com',
+            'new_password': 'AdminResetPass789!',
+        })
+        self.assertRedirects(edit_resp, reverse('team:staff_dashboard'))
+        parent.refresh_from_db()
+        self.assertEqual(parent.email, 'admin.edited@example.com')
+        self.assertTrue(parent.check_password('AdminResetPass789!'))
+
+        self.client.post(reverse('team:staff_dashboard'), {'action': 'delete_account', 'user_id': parent.pk})
+        self.assertFalse(UserProfile.objects.filter(pk=parent.pk).exists())

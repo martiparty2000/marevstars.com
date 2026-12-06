@@ -1,0 +1,785 @@
+import base64
+import html
+import json
+import logging
+import secrets
+from datetime import timedelta
+from decimal import Decimal
+from urllib import error as urlerror, request as urlrequest
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import login, logout, update_session_auth_hash
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.hashers import make_password
+from django.core.exceptions import ValidationError
+from django.core.mail import send_mail
+from django.core.validators import validate_email
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
+
+from .models import ApprovalLog, EmailOTP, TrainingPayment, UserProfile
+from .sheets import google_sheets_configured, sync_members_to_sheet
+
+logger = logging.getLogger(__name__)
+
+REMEMBER_ME_SECONDS = 60 * 60 * 24 * 30  # 30 days
+
+
+def is_owner_admin(user):
+    return user.is_authenticated and (user.is_superuser or user.role == 'owner')
+
+
+def _is_local_host(request):
+    host = request.get_host().split(':')[0].lower()
+    return host in {'127.0.0.1', 'localhost'}
+
+
+def _mypos_configured():
+    return all((
+        settings.MYPOS_SID.strip(),
+        settings.MYPOS_WALLET_NUMBER.strip(),
+        settings.MYPOS_PRIVATE_KEY.strip(),
+    ))
+
+
+def _generate_unique_egn():
+    for _ in range(20):
+        candidate = 'MS' + secrets.token_hex(4).upper()
+        if not UserProfile.objects.filter(egn=candidate).exists() and not UserProfile.objects.filter(username=candidate).exists():
+            return candidate
+    raise RuntimeError('Could not allocate unique user code.')
+
+
+def _send_2fa_email(user, recipient_email, code, purpose='login'):
+    """Send 6-digit 2FA verification code via Brevo or Gmail SMTP to recipient_email."""
+    purpose_titles = {
+        'login': ('Код за вход — ФК Марев Старс', 'Вашият код за вход в сайта на ФК Марев Старс е:'),
+        'change_email': ('Код за смяна на имейл — ФК Марев Старс', 'Заявена е смяна на имейл адреса на профила ви. Кодът за потвърждение (изпратен на стария ви имейл) е:'),
+        'change_password': ('Код за смяна на парола — ФК Марев Старс', 'Заявена е смяна на паролата на профила ви. Кодът за потвърждение е:'),
+    }
+    subject, intro = purpose_titles.get(purpose, purpose_titles['login'])
+    display_name = user.full_name or recipient_email
+
+    text_body = (
+        f'Здравейте, {display_name},\n\n'
+        f'{intro}\n\n'
+        f'    {code}\n\n'
+        'Кодът е валиден 10 минути. Ако не сте направили тази заявка, незабавно се свържете с клуба.\n'
+    )
+    html_body = (
+        '<div style="font-family:Arial,sans-serif;color:#122434;line-height:1.6">'
+        f'<h2 style="margin:0 0 12px;color:#0b2033">{html.escape(subject)}</h2>'
+        f'<p>Здравейте, {html.escape(display_name)},</p>'
+        f'<p>{html.escape(intro)}</p>'
+        f'<div style="display:inline-block;margin:10px 0 16px;padding:12px 22px;background:#0b2033;color:#e7bd53;font-size:26px;font-weight:800;letter-spacing:6px;border-radius:6px">{code}</div>'
+        '<p style="color:#5c6b78;font-size:13px">Кодът е валиден 10 минути.</p>'
+        '</div>'
+    )
+
+    if settings.BREVO_API_KEY:
+        payload = json.dumps({
+            'sender': {'name': settings.BREVO_SENDER_NAME, 'email': settings.BREVO_SENDER_EMAIL},
+            'to': [{'email': recipient_email}],
+            'subject': f'[{subject}]',
+            'textContent': text_body,
+            'htmlContent': html_body,
+        }).encode('utf-8')
+        try:
+            req = urlrequest.Request(
+                'https://api.brevo.com/v3/smtp/email',
+                data=payload,
+                headers={
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    'api-key': settings.BREVO_API_KEY,
+                    'User-Agent': 'MarevStarsAuth/1.0',
+                },
+                method='POST',
+            )
+            with urlrequest.urlopen(req, timeout=10) as resp:
+                if 200 <= resp.status < 300:
+                    return {'sent': True, 'method': 'brevo'}
+        except (urlerror.HTTPError, Exception) as exc:
+            logger.exception('Brevo 2FA email failed for %s: %s', recipient_email, exc)
+
+    if settings.EMAIL_HOST_PASSWORD:
+        try:
+            send_mail(
+                subject,
+                text_body,
+                settings.DEFAULT_FROM_EMAIL,
+                [recipient_email],
+                html_message=html_body,
+                fail_silently=False,
+            )
+            return {'sent': True, 'method': 'smtp'}
+        except Exception as exc:
+            logger.exception('SMTP 2FA email failed for %s: %s', recipient_email, exc)
+
+    print(f'[2FA-DEV] ({purpose}) Verification code for {recipient_email}: {code}', flush=True)
+    return {'sent': False, 'method': 'console'}
+
+
+def _issue_otp(user, remember_me=True, purpose='login', target_email=''):
+    recipient = (target_email or user.email).strip()
+    EmailOTP.objects.filter(user=user, purpose=purpose, is_used=False).update(is_used=True)
+    code = f'{secrets.randbelow(1000000):06d}'
+    otp = EmailOTP.objects.create(
+        user=user,
+        purpose=purpose,
+        target_email=recipient,
+        code=code,
+        remember_me=remember_me,
+        expires_at=timezone.now() + timedelta(minutes=10),
+    )
+    delivery = _send_2fa_email(user, recipient, code, purpose=purpose)
+    return otp, delivery
+
+
+def _complete_login(request, user, remember_me):
+    login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+    request.session.set_expiry(REMEMBER_ME_SECONDS if remember_me else 0)
+    next_url = request.session.pop('post_login_next', '')
+    if next_url:
+        return redirect(next_url)
+    if is_owner_admin(user):
+        return redirect('team:staff_dashboard')
+    return redirect('team:account')
+
+
+def login_view(request):
+    if request.user.is_authenticated:
+        return redirect('team:staff_dashboard' if is_owner_admin(request.user) else 'team:account')
+
+    error = ''
+    identifier_value = ''
+    if request.method == 'POST':
+        identifier_value = request.POST.get('email', '').strip()
+        password = request.POST.get('password', '')
+        remember_me = request.POST.get('remember_me') == 'on'
+        next_url = request.POST.get('next', '').strip()
+        if next_url.startswith('/'):
+            request.session['post_login_next'] = next_url
+
+        user = None
+        candidates = []
+        if '@' in identifier_value:
+            candidates = list(UserProfile.objects.filter(email__iexact=identifier_value).order_by('-is_superuser', 'pk'))
+        elif identifier_value:
+            candidates = list(UserProfile.objects.filter(egn__iexact=identifier_value).order_by('-is_superuser', 'pk'))
+
+        for candidate in candidates:
+            if candidate.is_active and candidate.check_password(password):
+                user = candidate
+                break
+
+        if user:
+            if not user.email_2fa_enabled:
+                user.email_2fa_enabled = True
+                user.save(update_fields=['email_2fa_enabled'])
+
+            if user.email:
+                otp, delivery = _issue_otp(user, remember_me=remember_me, purpose='login', target_email=user.email)
+                request.session['pending_2fa_user_id'] = user.pk
+                request.session['pending_2fa_otp_id'] = otp.pk
+                if not delivery['sent'] and _is_local_host(request):
+                    request.session['pending_2fa_dev_code'] = otp.code
+                else:
+                    request.session.pop('pending_2fa_dev_code', None)
+                return redirect('team:verify_2fa')
+            return _complete_login(request, user, remember_me)
+
+        error = (
+            'Invalid email or password.'
+            if request.session.get('site_language') == 'en'
+            else 'Невалиден имейл или парола.'
+        )
+
+    return render(request, 'login.html', {
+        'error': error,
+        'email_value': identifier_value,
+        'next': request.GET.get('next', ''),
+    })
+
+
+def verify_2fa_view(request):
+    user_id = request.session.get('pending_2fa_user_id')
+    otp_id = request.session.get('pending_2fa_otp_id')
+    if not user_id or not otp_id:
+        return redirect('team:login')
+
+    user = get_object_or_404(UserProfile, pk=user_id)
+    otp = EmailOTP.objects.filter(pk=otp_id, user=user, purpose='login').first()
+    error = ''
+    en = request.session.get('site_language') == 'en'
+
+    if request.method == 'POST':
+        action = request.POST.get('action', 'verify')
+        if action == 'resend':
+            remember = otp.remember_me if otp else True
+            otp, delivery = _issue_otp(user, remember_me=remember, purpose='login', target_email=user.email)
+            request.session['pending_2fa_otp_id'] = otp.pk
+            if not delivery['sent'] and _is_local_host(request):
+                request.session['pending_2fa_dev_code'] = otp.code
+            else:
+                request.session.pop('pending_2fa_dev_code', None)
+            messages.success(request, 'A new verification code was sent.' if en else 'Изпратен е нов код за потвърждение.')
+            return redirect('team:verify_2fa')
+
+        entered = ''.join(request.POST.get('code', '').split())
+        if not otp or not otp.is_valid():
+            error = 'The code has expired. Request a new code.' if en else 'Кодът е изтекъл или невалиден. Заявете нов код.'
+        elif secrets.compare_digest(entered, otp.code):
+            otp.is_used = True
+            otp.save(update_fields=['is_used'])
+            remember_me = otp.remember_me
+            for key in ('pending_2fa_user_id', 'pending_2fa_otp_id', 'pending_2fa_dev_code'):
+                request.session.pop(key, None)
+            return _complete_login(request, user, remember_me)
+        else:
+            otp.attempts += 1
+            otp.save(update_fields=['attempts'])
+            error = 'Incorrect verification code.' if en else 'Грешен код за потвърждение.'
+
+    return render(request, 'login_verify.html', {
+        'pending_email': user.email,
+        'error': error,
+        'dev_code': request.session.get('pending_2fa_dev_code') if _is_local_host(request) else '',
+    })
+
+
+def logout_view(request):
+    logout(request)
+    return redirect('team:home')
+
+
+def _current_billing_month():
+    return timezone.localdate().strftime('%Y-%m')
+
+
+def _month_options():
+    today = timezone.localdate()
+    year, month = today.year, today.month
+    bg_months = [
+        '', 'Януари', 'Февруари', 'Март', 'Април', 'Май', 'Юни',
+        'Юли', 'Август', 'Септември', 'Октомври', 'Ноември', 'Декември',
+    ]
+    en_months = [
+        '', 'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December',
+    ]
+    options = []
+    for offset in range(0, 3):
+        m = month + offset
+        y = year + (m - 1) // 12
+        m = ((m - 1) % 12) + 1
+        code = f'{y:04d}-{m:02d}'
+        options.append({
+            'code': code,
+            'label_bg': f'{bg_months[m]} {y}',
+            'label_en': f'{en_months[m]} {y}',
+        })
+    return options
+
+
+@login_required
+def account_view(request):
+    en = request.session.get('site_language') == 'en'
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        if action == 'update_email':
+            new_email = request.POST.get('email', '').strip()
+            try:
+                validate_email(new_email)
+            except ValidationError:
+                messages.error(request, 'Enter a valid email address.' if en else 'Въведете валиден имейл адрес.')
+                return redirect('team:account')
+
+            old_email = (request.user.email or '').strip()
+            if old_email and new_email.lower() == old_email.lower():
+                messages.info(request, 'That is already your current email.' if en else 'Това вече е текущият ви имейл адрес.')
+                return redirect('team:account')
+
+            exists = UserProfile.objects.filter(email__iexact=new_email).exclude(pk=request.user.pk).exists()
+            if exists:
+                messages.error(request, 'This email is already used by another account.' if en else 'Този имейл вече се използва от друг профил.')
+                return redirect('team:account')
+
+            if not old_email:
+                request.user.email = new_email
+                request.user.save(update_fields=['email'])
+                sync_members_to_sheet()
+                messages.success(request, 'Email updated successfully.' if en else 'Имейлът е обновен успешно.')
+                return redirect('team:account')
+
+            otp, delivery = _issue_otp(
+                request.user,
+                remember_me=True,
+                purpose='change_email',
+                target_email=old_email,
+            )
+            request.session['pending_account_action'] = {
+                'type': 'change_email',
+                'new_email': new_email,
+                'old_email': old_email,
+            }
+            request.session['pending_account_otp_id'] = otp.pk
+            if not delivery['sent'] and _is_local_host(request):
+                request.session['pending_account_dev_code'] = otp.code
+            else:
+                request.session.pop('pending_account_dev_code', None)
+            return redirect('team:account_verify')
+
+        if action == 'change_password':
+            current_pw = request.POST.get('current_password', '')
+            new_pw = request.POST.get('new_password', '')
+            confirm_pw = request.POST.get('confirm_password', '')
+            if not request.user.check_password(current_pw):
+                messages.error(request, 'Current password is incorrect.' if en else 'Текущата парола е грешна.')
+                return redirect('team:account')
+            if len(new_pw) < 8:
+                messages.error(request, 'New password must be at least 8 characters.' if en else 'Новата парола трябва да е поне 8 символа.')
+                return redirect('team:account')
+            if new_pw != confirm_pw:
+                messages.error(request, 'New passwords do not match.' if en else 'Новите пароли не съвпадат.')
+                return redirect('team:account')
+
+            target_email = (request.user.email or '').strip()
+            if not target_email:
+                messages.error(request, 'Set an email address first to use 2-step verification.' if en else 'Първо добавете имейл адрес за двуфакторно потвърждение.')
+                return redirect('team:account')
+
+            otp, delivery = _issue_otp(
+                request.user,
+                remember_me=True,
+                purpose='change_password',
+                target_email=target_email,
+            )
+            request.session['pending_account_action'] = {
+                'type': 'change_password',
+                'password_hash': make_password(new_pw),
+            }
+            request.session['pending_account_otp_id'] = otp.pk
+            if not delivery['sent'] and _is_local_host(request):
+                request.session['pending_account_dev_code'] = otp.code
+            else:
+                request.session.pop('pending_account_dev_code', None)
+            return redirect('team:account_verify')
+
+    current_month = _current_billing_month()
+    payments = list(request.user.payments.all()[:12])
+    paid_months = {p.billing_month for p in payments if p.status == 'paid'}
+    month_options = _month_options()
+    for opt in month_options:
+        opt['is_paid'] = opt['code'] in paid_months
+
+    return render(request, 'account.html', {
+        'current_month': current_month,
+        'current_month_paid': current_month in paid_months,
+        'monthly_fee': settings.MONTHLY_FEE_EUR,
+        'month_options': month_options,
+        'payments': payments,
+        'mypos_ready': _mypos_configured(),
+    })
+
+
+@login_required
+def account_verify_view(request):
+    pending = request.session.get('pending_account_action')
+    otp_id = request.session.get('pending_account_otp_id')
+    if not pending or not otp_id:
+        return redirect('team:account')
+
+    purpose = pending.get('type')
+    otp = EmailOTP.objects.filter(pk=otp_id, user=request.user, purpose=purpose).first()
+    target_email = otp.target_email if otp else request.user.email
+    error = ''
+    en = request.session.get('site_language') == 'en'
+
+    if request.method == 'POST':
+        action = request.POST.get('action', 'verify')
+        if action == 'cancel':
+            for key in ('pending_account_action', 'pending_account_otp_id', 'pending_account_dev_code'):
+                request.session.pop(key, None)
+            messages.info(request, 'Verification cancelled.' if en else 'Промяната беше отменена.')
+            return redirect('team:account')
+
+        if action == 'resend':
+            otp, delivery = _issue_otp(
+                request.user,
+                remember_me=True,
+                purpose=purpose,
+                target_email=target_email,
+            )
+            request.session['pending_account_otp_id'] = otp.pk
+            if not delivery['sent'] and _is_local_host(request):
+                request.session['pending_account_dev_code'] = otp.code
+            else:
+                request.session.pop('pending_account_dev_code', None)
+            messages.success(request, 'A new verification code was sent.' if en else 'Изпратен е нов код за потвърждение.')
+            return redirect('team:account_verify')
+
+        entered = ''.join(request.POST.get('code', '').split())
+        if not otp or not otp.is_valid():
+            error = 'The code has expired. Request a new code.' if en else 'Кодът е изтекъл или невалиден. Заявете нов код.'
+        elif secrets.compare_digest(entered, otp.code):
+            otp.is_used = True
+            otp.save(update_fields=['is_used'])
+            if purpose == 'change_email':
+                new_email = pending['new_email']
+                if UserProfile.objects.filter(email__iexact=new_email).exclude(pk=request.user.pk).exists():
+                    messages.error(request, 'This email is already used by another account.' if en else 'Този имейл вече се използва от друг профил.')
+                else:
+                    request.user.email = new_email
+                    request.user.save(update_fields=['email'])
+                    sync_members_to_sheet()
+                    messages.success(request, 'Email updated successfully.' if en else 'Имейлът е сменен успешно и обновен в системата.')
+            elif purpose == 'change_password':
+                request.user.password = pending['password_hash']
+                request.user.save(update_fields=['password'])
+                update_session_auth_hash(request, request.user)
+                messages.success(request, 'Password updated successfully.' if en else 'Паролата е сменена успешно.')
+
+            for key in ('pending_account_action', 'pending_account_otp_id', 'pending_account_dev_code'):
+                request.session.pop(key, None)
+            return redirect('team:account')
+        else:
+            otp.attempts += 1
+            otp.save(update_fields=['attempts'])
+            error = 'Incorrect verification code.' if en else 'Грешен код за потвърждение.'
+
+    return render(request, 'account_verify.html', {
+        'purpose': purpose,
+        'target_email': target_email,
+        'pending': pending,
+        'error': error,
+        'dev_code': request.session.get('pending_account_dev_code') if _is_local_host(request) else '',
+    })
+
+
+@login_required
+@require_POST
+def checkout_start_view(request):
+    en = request.session.get('site_language') == 'en'
+    billing_month = request.POST.get('billing_month', _current_billing_month()).strip()
+    valid_codes = {m['code'] for m in _month_options()}
+    if billing_month not in valid_codes:
+        billing_month = _current_billing_month()
+
+    if TrainingPayment.objects.filter(user=request.user, billing_month=billing_month, status='paid').exists():
+        messages.info(request, 'This month is already marked as paid.' if en else 'Този месец вече е платен.')
+        return redirect('team:account')
+
+    order_id = f'MS-{billing_month.replace("-", "")}-{secrets.token_hex(3).upper()}'
+    payment = TrainingPayment.objects.create(
+        order_id=order_id,
+        user=request.user,
+        billing_month=billing_month,
+        amount_eur=Decimal(settings.MONTHLY_FEE_EUR),
+        status='pending',
+    )
+    return redirect('team:checkout_order', order_id=payment.order_id)
+
+
+def _sign_mypos_payload(fields_ordered):
+    """Sign myPOS IPC form fields (base64(concatenated values) -> RSA-SHA256)."""
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding
+
+    concat = '-'.join(str(val) for _, val in fields_ordered)
+    concated_b64 = base64.b64encode(concat.encode('utf-8'))
+    private_key = serialization.load_pem_private_key(
+        settings.MYPOS_PRIVATE_KEY.encode('utf-8'),
+        password=None,
+    )
+    signature = private_key.sign(concated_b64, padding.PKCS1v15(), hashes.SHA256())
+    return base64.b64encode(signature).decode('ascii')
+
+
+def _build_mypos_fields(request, payment):
+    lang = 'EN' if request.session.get('site_language') == 'en' else 'BG'
+    name_parts = (payment.user.full_name or 'Parent').split()
+    first_name = name_parts[0]
+    last_name = ' '.join(name_parts[1:]) or first_name
+    amount_str = f'{payment.amount_eur:.2f}'
+    fields = [
+        ('IPCmethod', 'IPCPurchase'),
+        ('IPCVersion', '1.4'),
+        ('IPCLanguage', lang),
+        ('SID', settings.MYPOS_SID),
+        ('WalletNumber', settings.MYPOS_WALLET_NUMBER),
+        ('KeyIndex', settings.MYPOS_KEY_INDEX),
+        ('Amount', amount_str),
+        ('Currency', 'EUR'),
+        ('OrderID', payment.order_id),
+        ('URL_OK', request.build_absolute_uri(reverse('team:checkout_success'))),
+        ('URL_Cancel', request.build_absolute_uri(reverse('team:checkout_cancel'))),
+        ('URL_Notify', request.build_absolute_uri(reverse('team:mypos_notify'))),
+        ('CardTokenRequest', '0'),
+        ('PaymentParametersRequired', '3'),
+        ('CustomerEmail', payment.user.email or ''),
+        ('CustomerFirstNames', first_name),
+        ('CustomerFamilyName', last_name),
+        ('Note', f'Marev Stars monthly fee {payment.billing_month}'),
+        ('CartItems', '1'),
+        ('Article_1', f'Monthly training {payment.billing_month}'),
+        ('Quantity_1', '1'),
+        ('Price_1', amount_str),
+        ('Amount_1', amount_str),
+        ('Currency_1', 'EUR'),
+    ]
+    signature = _sign_mypos_payload(fields)
+    fields.append(('Signature', signature))
+    return fields
+
+
+@login_required
+def checkout_order_view(request, order_id):
+    payment = get_object_or_404(TrainingPayment, order_id=order_id)
+    if payment.user_id != request.user.pk and not is_owner_admin(request.user):
+        return redirect('team:account')
+
+    en = request.session.get('site_language') == 'en'
+    mypos_ready = _mypos_configured()
+
+    if request.method == 'POST' and not mypos_ready:
+        action = request.POST.get('action')
+        if action == 'simulate_paid' and payment.status == 'pending':
+            payment.status = 'paid'
+            payment.provider_ref = 'TEST-PREVIEW'
+            payment.paid_at = timezone.now()
+            payment.save(update_fields=['status', 'provider_ref', 'paid_at'])
+            sync_members_to_sheet(payment.billing_month)
+            messages.success(request, 'Test payment recorded (myPOS preview mode).' if en else 'Тестовото плащане е отбелязано (режим преди настройка на myPOS).')
+            return redirect('team:account')
+        if action == 'cancel' and payment.status == 'pending':
+            payment.status = 'cancelled'
+            payment.save(update_fields=['status'])
+            return redirect('team:account')
+
+    mypos_fields = _build_mypos_fields(request, payment) if mypos_ready and payment.status == 'pending' else []
+    return render(request, 'checkout.html', {
+        'payment': payment,
+        'mypos_ready': mypos_ready,
+        'mypos_url': settings.MYPOS_CHECKOUT_URL,
+        'mypos_fields': mypos_fields,
+    })
+
+
+@login_required
+def checkout_success_view(request):
+    en = request.session.get('site_language') == 'en'
+    messages.success(
+        request,
+        'Payment completed! Your monthly status will update shortly.'
+        if en else
+        'Плащането беше прието! Статусът за месеца ще се обнови автоматично.',
+    )
+    return redirect('team:account')
+
+
+@login_required
+def checkout_cancel_view(request):
+    en = request.session.get('site_language') == 'en'
+    messages.info(request, 'Payment was cancelled.' if en else 'Плащането беше отказано.')
+    return redirect('team:account')
+
+
+@csrf_exempt
+@require_POST
+def mypos_notify_view(request):
+    """Receive myPOS IPN callback when real myPOS Checkout is configured."""
+    if not _mypos_configured() or not settings.MYPOS_PUBLIC_CERT.strip():
+        return HttpResponse('NOT_CONFIGURED', status=400)
+
+    order_id = request.POST.get('OrderID', '').strip()
+    ipc_method = request.POST.get('IPCmethod', '').strip()
+    signature_b64 = request.POST.get('Signature', '').strip()
+    if not order_id or not signature_b64:
+        return HttpResponse('INVALID', status=400)
+
+    try:
+        from cryptography import x509
+        from cryptography.hazmat.primitives import hashes
+        from cryptography.hazmat.primitives.asymmetric import padding
+
+        ordered = [(k, v) for k, v in request.POST.items() if k != 'Signature']
+        concat = '-'.join(str(v) for _, v in ordered)
+        concated_b64 = base64.b64encode(concat.encode('utf-8'))
+        cert = x509.load_pem_x509_certificate(settings.MYPOS_PUBLIC_CERT.encode('utf-8'))
+        cert.public_key().verify(
+            base64.b64decode(signature_b64),
+            concated_b64,
+            padding.PKCS1v15(),
+            hashes.SHA256(),
+        )
+    except Exception as exc:
+        logger.warning('Invalid myPOS signature for order %s: %s', order_id, exc)
+        return HttpResponse('BAD_SIGNATURE', status=400)
+
+    payment = TrainingPayment.objects.filter(order_id=order_id).first()
+    if payment and ipc_method == 'IPCPurchaseNotify':
+        payment.status = 'paid'
+        payment.provider_ref = request.POST.get('IPC_Trnref', '')[:120]
+        payment.paid_at = timezone.now()
+        payment.save(update_fields=['status', 'provider_ref', 'paid_at'])
+        sync_members_to_sheet(payment.billing_month)
+    return HttpResponse('OK')
+
+
+@user_passes_test(is_owner_admin, login_url='team:login')
+def admin_dashboard_view(request):
+    en = request.session.get('site_language') == 'en'
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        if action == 'create_account':
+            email = request.POST.get('email', '').strip()
+            full_name = request.POST.get('full_name', '').strip()
+            child_full_name = request.POST.get('child_full_name', '').strip()
+            training_group = request.POST.get('training_group', '').strip()
+            password = request.POST.get('password', '')
+            role = request.POST.get('role', 'player')
+
+            if role not in {'player', 'coach', 'head_coach'}:
+                role = 'player'
+
+            try:
+                validate_email(email)
+            except ValidationError:
+                messages.error(request, 'Please enter a valid email address.' if en else 'Въведете валиден имейл адрес.')
+                return redirect('team:staff_dashboard')
+
+            if not full_name or len(password) < 8:
+                messages.error(request, 'Full name and a password of at least 8 characters are required.' if en else 'Попълнете име и парола (поне 8 символа).')
+            elif UserProfile.objects.filter(email__iexact=email).exists():
+                messages.error(request, 'An account with this email already exists.' if en else 'Вече съществува профил с този имейл.')
+            else:
+                egn_code = _generate_unique_egn()
+                new_user = UserProfile.objects.create_user(
+                    egn=egn_code,
+                    full_name=full_name,
+                    email=email,
+                    password=password,
+                    role=role,
+                    is_approved=True,
+                    is_staff=(role in {'coach', 'head_coach'}),
+                    child_full_name=child_full_name,
+                    training_group=training_group,
+                    email_2fa_enabled=True,
+                )
+                ApprovalLog.objects.create(
+                    actor=request.user,
+                    target=new_user,
+                    action='approve',
+                    note=f'Created via Custom Admin Panel ({email})',
+                )
+                sync_members_to_sheet()
+                messages.success(request, f'Account created for {full_name} ({email}).' if en else f'Създаден е профил за {full_name} ({email}).')
+            return redirect('team:staff_dashboard')
+
+        if action == 'delete_account':
+            target = get_object_or_404(UserProfile, pk=request.POST.get('user_id'))
+            if target.pk == request.user.pk:
+                messages.error(request, 'You cannot delete your own active admin account.' if en else 'Не можете да изтриете собствения си админ профил.')
+            else:
+                label = target.email or target.full_name
+                target.delete()
+                sync_members_to_sheet()
+                messages.success(request, f'Deleted account {label}.' if en else f'Профилът {label} е изтрит.')
+            return redirect('team:staff_dashboard')
+
+        if action == 'edit_account':
+            target = get_object_or_404(UserProfile, pk=request.POST.get('user_id'))
+            new_email = request.POST.get('new_email', '').strip()
+            new_pw = request.POST.get('new_password', '')
+            changed = []
+
+            if new_email and new_email.lower() != (target.email or '').lower():
+                try:
+                    validate_email(new_email)
+                except ValidationError:
+                    messages.error(request, 'Please enter a valid email address.' if en else 'Въведете валиден имейл адрес.')
+                    return redirect('team:staff_dashboard')
+                if UserProfile.objects.filter(email__iexact=new_email).exclude(pk=target.pk).exists():
+                    messages.error(request, 'This email is already used by another account.' if en else 'Този имейл вече се използва от друг профил.')
+                    return redirect('team:staff_dashboard')
+                target.email = new_email
+                target.save(update_fields=['email'])
+                changed.append('email' if en else 'имейл')
+
+            if new_pw:
+                if len(new_pw) < 8:
+                    messages.error(request, 'Password must be at least 8 characters.' if en else 'Новата парола трябва да е поне 8 символа.')
+                    return redirect('team:staff_dashboard')
+                target.set_password(new_pw)
+                target.save(update_fields=['password'])
+                if target.pk == request.user.pk:
+                    update_session_auth_hash(request, target)
+                changed.append('password' if en else 'парола')
+
+            if changed:
+                sync_members_to_sheet()
+                summary = ' & '.join(changed)
+                messages.success(
+                    request,
+                    f'Updated {summary} for {target.full_name} without 2FA.'
+                    if en else
+                    f'Обновени ({summary}) за {target.full_name} без 2FA.',
+                )
+            else:
+                messages.info(request, 'No changes submitted.' if en else 'Няма въведени промени.')
+            return redirect('team:staff_dashboard')
+
+        if action == 'reset_password':
+            target = get_object_or_404(UserProfile, pk=request.POST.get('user_id'))
+            new_pw = request.POST.get('new_password', '')
+            if len(new_pw) < 8:
+                messages.error(request, 'Password must be at least 8 characters.' if en else 'Новата парола трябва да е поне 8 символа.')
+            else:
+                target.set_password(new_pw)
+                target.save(update_fields=['password'])
+                if target.pk == request.user.pk:
+                    update_session_auth_hash(request, target)
+                messages.success(request, f'Password updated for {target.email or target.full_name}.' if en else f'Паролата на {target.email or target.full_name} е сменена.')
+            return redirect('team:staff_dashboard')
+
+        if action == 'sync_sheet':
+            res = sync_members_to_sheet()
+            if res.get('synced'):
+                messages.success(request, f"Google Sheet updated ({res.get('rows', 0)} rows)." if en else f"Google Sheet е синхронизиран ({res.get('rows', 0)} реда).")
+            else:
+                messages.info(request, res.get('reason', 'Google Sheet sync skipped.'))
+            return redirect('team:staff_dashboard')
+
+    current_month = _current_billing_month()
+    paid_user_ids = set(
+        TrainingPayment.objects.filter(billing_month=current_month, status='paid')
+        .values_list('user_id', flat=True)
+    )
+    accounts = list(UserProfile.objects.order_by('-date_joined'))
+    for acc in accounts:
+        acc.paid_this_month = acc.pk in paid_user_ids
+
+    recent_payments = list(TrainingPayment.objects.select_related('user')[:15])
+    total_collected = sum(
+        (p.amount_eur for p in recent_payments if p.status == 'paid'),
+        Decimal('0.00'),
+    )
+
+    return render(request, 'dashboard.html', {
+        'accounts': accounts,
+        'account_count': len(accounts),
+        'paid_count': len(paid_user_ids),
+        'current_month': current_month,
+        'recent_payments': recent_payments,
+        'total_collected': total_collected,
+        'mypos_ready': _mypos_configured(),
+        'sheets_ready': google_sheets_configured(),
+        'google_sheet_url': f'https://docs.google.com/spreadsheets/d/{settings.GOOGLE_SHEET_ID}/edit',
+        'pending_count': UserProfile.objects.filter(is_approved=False).count(),
+    })

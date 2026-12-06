@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{% if site_language == 'en' %}Verify Change | Marev Stars FC{% else %}Потвърдете промяната | ФК Марев Старс{% endif %}{% endblock %}
+{% block content %}
+<section class="auth-shell">
+    <div class="auth-card">
+        <div class="auth-head">
+            <img src="{% static 'images/logo.png' %}" alt="" width="48" height="60">
+            <div>
+                <p class="eyebrow">{% if site_language == 'en' %}2-Step Verification{% else %}Двуфакторно потвърждение{% endif %}</p>
+                <h1>
+                    {% if purpose == 'change_email' %}
+                        {% if site_language == 'en' %}Confirm email change{% else %}Потвърдете смяната на имейл{% endif %}
+                    {% else %}
+                        {% if site_language == 'en' %}Confirm password change{% else %}Потвърдете смяната на парола{% endif %}
+                    {% endif %}
+                </h1>
+            </div>
+        </div>
+        <p class="auth-note">
+            {% if purpose == 'change_email' %}
+                {% if site_language == 'en' %}
+                To switch your email to <strong>{{ pending.new_email }}</strong>, enter the 6-digit code sent to your <strong>old email</strong> (<strong>{{ target_email }}</strong>).
+                {% else %}
+                За да смените имейла си на <strong>{{ pending.new_email }}</strong>, въведете 6-цифрения код, изпратен на <strong>стария ви имейл</strong> (<strong>{{ target_email }}</strong>).
+                {% endif %}
+            {% else %}
+                {% if site_language == 'en' %}
+                Enter the 6-digit code sent to <strong>{{ target_email }}</strong> to confirm your new password.
+                {% else %}
+                Въведете 6-цифрения код, изпратен на <strong>{{ target_email }}</strong>, за да потвърдите новата парола.
+                {% endif %}
+            {% endif %}
+        </p>
+
+        {% if dev_code %}
+        <div class="msg msg-info">
+            {% if site_language == 'en' %}
+            Local preview mode (no SMTP/Brevo password set): your 6-digit code is <strong>{{ dev_code }}</strong>.
+            {% else %}
+            Локален режим (няма зададена SMTP/Brevo парола): вашият 6-цифрен код е <strong>{{ dev_code }}</strong>.
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if error %}<div class="msg msg-error" role="alert">{{ error }}</div>{% endif %}
+
+        <form method="post" class="club-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="verify">
+            <div class="form-group">
+                <label for="id_code">{% if site_language == 'en' %}6-digit code{% else %}6-цифрен код{% endif %}</label>
+                <input id="id_code" name="code" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required autofocus autocomplete="one-time-code" class="otp-input" placeholder="000000">
+            </div>
+            <button class="button btn-full" type="submit">{% if site_language == 'en' %}Verify &amp; apply{% else %}Потвърди и запази{% endif %} →</button>
+        </form>
+
+        <div class="verify-secondary-actions">
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="resend">
+                <button type="submit" class="text-link resend-btn">{% if site_language == 'en' %}Resend code{% else %}Изпрати нов код{% endif %}</button>
+            </form>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="cancel">
+                <button type="submit" class="text-link resend-btn">{% if site_language == 'en' %}Cancel{% else %}Откажи{% endif %}</button>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

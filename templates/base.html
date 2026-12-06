@@ -4,9 +4,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="ФК Марев Старс — футболни тренировки за деца от 8 до 16 години във Варна. График, треньорски екип и контакти за записване.">
-    <meta name="theme-color" content="#0b2033">
-    <title>{% block title %}{% if site_language == 'en' %}Marev Stars FC | Football in Varna{% else %}ФК Марев Старс | Футбол във Варна{% endif %}{% endblock %}</title>
+    <meta name="description" content="{% if site_language == 'en' %}Marev Stars FC — youth football academy in Varna for ages 8 to 16. Group training, goalkeeper work, individual sessions and coaching staff.{% else %}ФК Марев Старс — футболна школа във Варна за деца и юноши от 8 до 16 години. Групови и индивидуални тренировки, вратарска подготовка и опитни треньори.{% endif %}">
+    <meta name="theme-color" content="#071726">
+    <title>{% block title %}{% if site_language == 'en' %}Marev Stars FC | Varna{% else %}ФК Марев Старс | Варна{% endif %}{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="icon" type="image/png" href="{% static 'images/favicon.ico.png' %}">
     <link rel="stylesheet" href="{% static 'css/club.css' %}">
     <script src="{% static 'js/club.js' %}" defer></script>
@@ -14,39 +17,79 @@
 <body>
 <a class="skip-link" href="#main">{% if site_language == 'en' %}Skip to content{% else %}Към съдържанието{% endif %}</a>
 <header class="site-header">
+    <div class="club-topbar">
+        <div class="club-topbar-inner">
+            <span>{% if site_language == 'en' %}Varna · Youth Football Academy (8–16 yrs){% else %}Варна · Детско-юношеска футболна школа (8–16 г.){% endif %}</span>
+            <a href="tel:+359899173417">089 917 3417</a>
+        </div>
+    </div>
     <nav class="site-nav" aria-label="{% if site_language == 'en' %}Main navigation{% else %}Основна навигация{% endif %}">
-        <a class="logo-wrap" href="{% url 'team:home' %}" aria-label="{% if site_language == 'en' %}Marev Stars — home{% else %}Марев Старс — начало{% endif %}">
-            <img src="{% static 'images/logo.png' %}" alt="" class="logo-img" width="48" height="60">
-            <span class="logo-text">MAREV STARS<small>{% if site_language == 'en' %}FOOTBALL CLUB · VARNA{% else %}ФУТБОЛЕН КЛУБ · ВАРНА{% endif %}</small></span>
+        <a class="logo-wrap" href="{% url 'team:home' %}" aria-label="{% if site_language == 'en' %}Marev Stars FC — home{% else %}ФК Марев Старс — начало{% endif %}">
+            <img src="{% static 'images/logo.png' %}" alt="{% if site_language == 'en' %}Marev Stars FC crest{% else %}Емблема на ФК Марев Старс{% endif %}" class="logo-img" width="48" height="60">
+            <span class="logo-text">{% if site_language == 'en' %}MAREV STARS FC<small>FOOTBALL ACADEMY · VARNA</small>{% else %}ФК МАРЕВ СТАРС<small>ФУТБОЛНА ШКОЛА · ВАРНА</small>{% endif %}</span>
         </a>
-        <div class="nav-links">
+        <div class="nav-controls">
+            {% if not user.is_authenticated %}
+                <a class="nav-login-btn" href="{% url 'team:login' %}">{% if site_language == 'en' %}Login{% else %}Вход{% endif %}</a>
+            {% endif %}
+            <div class="language-switcher" aria-label="{% if site_language == 'en' %}Choose language{% else %}Избор на език{% endif %}">
+                <a{% if site_language == 'bg' %} class="is-current"{% endif %} href="?lang=bg" hreflang="bg" lang="bg">BG</a>
+                <a{% if site_language == 'en' %} class="is-current"{% endif %} href="?lang=en" hreflang="en" lang="en">EN</a>
+            </div>
+            <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav-links" aria-label="{% if site_language == 'en' %}Toggle navigation{% else %}Отвори менюто{% endif %}">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+        <div class="nav-links" id="main-nav-links">
             {% with current=request.resolver_match.url_name %}
             <a href="{% url 'team:home' %}" {% if current == 'home' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Home{% else %}Начало{% endif %}</a>
             <a href="{% url 'team:schedule' %}" {% if current == 'schedule' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Training{% else %}Тренировки{% endif %}</a>
-            <a href="{% url 'team:fixtures' %}" {% if current == 'fixtures' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Championship{% else %}Първенство{% endif %}</a>
             <a href="{% url 'team:coaches' %}" {% if current == 'coaches' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Coaches{% else %}Треньори{% endif %}</a>
             <a href="{% url 'team:contact' %}" {% if current == 'contact' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Contact{% else %}Контакти{% endif %}</a>
-            {% endwith %}
-            {% if user.is_authenticated and user.is_staff or user.is_superuser %}
-            <a href="{% url 'team:support_dashboard' %}">Support</a>
+            {% if user.is_authenticated %}
+                <a href="{% url 'team:account' %}" {% if current == 'account' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Pay / Profile{% else %}Профил и такса{% endif %}</a>
+                {% if user.is_superuser or user.role == 'owner' %}
+                <a href="{% url 'team:staff_dashboard' %}" {% if current == 'staff_dashboard' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Admin Panel{% else %}Админ панел{% endif %}</a>
+                {% endif %}
+                <a href="{% url 'team:logout' %}">{% if site_language == 'en' %}Logout{% else %}Изход{% endif %}</a>
             {% endif %}
-        </div>
-        <div class="language-switcher" aria-label="{% if site_language == 'en' %}Choose language{% else %}Избор на език{% endif %}">
-            <a{% if site_language == 'bg' %} class="is-current"{% endif %} href="?lang=bg" hreflang="bg" lang="bg">BG</a>
-            <a{% if site_language == 'en' %} class="is-current"{% endif %} href="?lang=en" hreflang="en" lang="en">EN</a>
+            {% endwith %}
         </div>
     </nav>
 </header>
-<main id="main" class="site-main" tabindex="-1">
+<main id="main" class="site-main {% block main_class %}{% endblock %}" tabindex="-1">
     {% if messages %}
-        {% for message in messages %}<div class="msg" role="status">{{ message }}</div>{% endfor %}
+        <div class="wrap">{% for message in messages %}<div class="msg" role="status">{{ message }}</div>{% endfor %}</div>
     {% endif %}
     {% block content %}{% endblock %}
 </main>
 <footer class="site-footer">
     <div class="footer-inner">
-        <nav class="footer-legal" aria-label="{% if site_language == 'en' %}Legal information{% else %}Правна информация{% endif %}"><strong>{% if site_language == 'en' %}Information{% else %}Информация{% endif %}</strong><a href="{% url 'team:terms' %}">{% if site_language == 'en' %}Terms{% else %}Общи условия{% endif %}</a><a href="{% url 'team:privacy' %}">{% if site_language == 'en' %}Privacy{% else %}Поверителност{% endif %}</a><a href="{% url 'team:cookies' %}">{% if site_language == 'en' %}Cookies{% else %}Бисквитки{% endif %}</a></nav>
-        <div class="footer-contact"><strong>{% if site_language == 'en' %}Contact{% else %}Връзка{% endif %}</strong><a href="tel:+359899173417">089 917 3417</a><button class="footer-support support-open" type="button" hidden>Support</button><div class="social-links" aria-label="Социални мрежи"><a href="https://www.facebook.com/marevstars/?locale=bg_BG" target="_blank" rel="noopener noreferrer">Facebook ↗</a><a href="https://www.youtube.com/@marevstars" target="_blank" rel="noopener noreferrer">YouTube ↗</a></div></div>
+        <div class="footer-brand">
+            <a class="logo-wrap" href="{% url 'team:home' %}">
+                <img src="{% static 'images/logo.png' %}" alt="" class="logo-img" width="40" height="50">
+                <span class="logo-text">{% if site_language == 'en' %}MAREV STARS FC<small>VARNA · BULGARIA</small>{% else %}ФК МАРЕВ СТАРС<small>ВАРНА · БЪЛГАРИЯ</small>{% endif %}</span>
+            </a>
+            <p>{% if site_language == 'en' %}Studentska Sports Ground (Zhechka Karamfilova Pitch) &amp; ul. Fernando Magellan, Varna.{% else %}СК „Студентска“ (игрище „Жечка Карамфилова“) и ул. „Фернандо Магелан“, Варна.{% endif %}</p>
+        </div>
+        <nav class="footer-legal" aria-label="{% if site_language == 'en' %}Club &amp; legal links{% else %}Навигация и правна информация{% endif %}">
+            <strong>{% if site_language == 'en' %}Club{% else %}Клуб{% endif %}</strong>
+            <a href="{% url 'team:schedule' %}">{% if site_language == 'en' %}Training{% else %}Тренировки{% endif %}</a>
+            <a href="{% url 'team:coaches' %}">{% if site_language == 'en' %}Coaches{% else %}Треньори{% endif %}</a>
+            <a href="{% url 'team:contact' %}">{% if site_language == 'en' %}Contact{% else %}Контакти{% endif %}</a>
+            <a href="{% url 'team:terms' %}">{% if site_language == 'en' %}Terms{% else %}Общи условия{% endif %}</a>
+            <a href="{% url 'team:privacy' %}">{% if site_language == 'en' %}Privacy{% else %}Поверителност{% endif %}</a>
+            <a href="{% url 'team:cookies' %}">{% if site_language == 'en' %}Cookies{% else %}Бисквитки{% endif %}</a>
+        </nav>
+        <div class="footer-contact">
+            <strong>{% if site_language == 'en' %}Contact{% else %}Връзка{% endif %}</strong>
+            <a href="tel:+359899173417">089 917 3417</a>
+            <button class="footer-support support-open" type="button" hidden>Support</button>
+            <div class="social-links" aria-label="{% if site_language == 'en' %}Social links{% else %}Социални мрежи{% endif %}">
+                <a href="https://www.facebook.com/marevstars/?locale=bg_BG" target="_blank" rel="noopener noreferrer">Facebook ↗</a>
+                <a href="https://www.youtube.com/@marevstars" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
+            </div>
+        </div>
         <p class="copyright">© {% now 'Y' %} {% if site_language == 'en' %}Marev Stars FC · Varna{% else %}ФК Марев Старс · Варна{% endif %}</p>
     </div>
 </footer>
@@ -61,5 +104,18 @@
         <div class="support-ticket-meta" hidden></div><form class="support-form"><label class="sr-only" for="support-text">{% if site_language == 'en' %}Your message{% else %}Вашето съобщение{% endif %}</label><textarea id="support-text" maxlength="2000" required placeholder="{% if site_language == 'en' %}Write your question...{% else %}Напишете въпроса си...{% endif %}"></textarea><button type="submit" aria-label="{% if site_language == 'en' %}Send{% else %}Изпрати{% endif %}">➜</button></form>
     </section>
 </div>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const toggle = document.querySelector('.nav-toggle');
+    const nav = document.getElementById('main-nav-links');
+    if (toggle && nav) {
+        toggle.addEventListener('click', () => {
+            const expanded = toggle.getAttribute('aria-expanded') === 'true';
+            toggle.setAttribute('aria-expanded', String(!expanded));
+            nav.classList.toggle('is-open', !expanded);
+        });
+    }
+});
+</script>
 </body>
 </html>

@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}myPOS Checkout | ФК Марев Старс{% endblock %}
+{% block content %}
+<section class="auth-shell">
+    <div class="auth-card checkout-card">
+        <div class="auth-head">
+            <img src="{% static 'images/logo.png' %}" alt="" width="44" height="55">
+            <div>
+                <h1>{% if mypos_ready %}myPOS Checkout{% else %}{% if site_language == 'en' %}Monthly Fee Checkout{% else %}Плащане на месечна такса{% endif %}{% endif %}</h1>
+                <span class="small">myPOS · ФК Марев Старс</span>
+            </div>
+        </div>
+
+        {% if mypos_ready and payment.status == 'pending' %}
+            <p class="auth-note">{% if site_language == 'en' %}Redirecting to secure myPOS payment page for {{ payment.amount_eur }} €…{% else %}Пренасочване към защитената страница на myPOS за {{ payment.amount_eur }} €…{% endif %}</p>
+            <form id="mypos-redirect-form" method="post" action="{{ mypos_url }}">
+                {% for key, val in mypos_fields %}
+                <input type="hidden" name="{{ key }}" value="{{ val }}">
+                {% endfor %}
+                <button class="button btn-full" type="submit">{% if site_language == 'en' %}Continue to myPOS{% else %}Продължи към myPOS{% endif %} →</button>
+            </form>
+            <script>document.getElementById('mypos-redirect-form').submit();</script>
+        {% else %}
+            <dl class="checkout-summary-dl">
+                <div><dt>{% if site_language == 'en' %}Order{% else %}Поръчка{% endif %}</dt><dd><code>{{ payment.order_id }}</code></dd></div>
+                <div><dt>{% if site_language == 'en' %}Member{% else %}Потребител{% endif %}</dt><dd>{{ payment.user.full_name }}</dd></div>
+                <div><dt>{% if site_language == 'en' %}Month{% else %}Месец{% endif %}</dt><dd>{{ payment.billing_month }}</dd></div>
+                <div><dt>{% if site_language == 'en' %}Amount{% else %}Сума{% endif %}</dt><dd><strong class="fee-highlight">{{ payment.amount_eur }} €</strong></dd></div>
+                <div><dt>{% if site_language == 'en' %}Status{% else %}Статус{% endif %}</dt><dd><span class="status-badge status-{{ payment.status }}">{{ payment.get_status_display }}</span></dd></div>
+            </dl>
+            <p class="auth-note">
+                {% if site_language == 'en' %}
+                myPOS merchant keys (<code>MYPOS_SID</code>, <code>MYPOS_WALLET_NUMBER</code>, <code>MYPOS_PRIVATE_KEY</code>, <code>MYPOS_PUBLIC_CERT</code>) are not configured yet. Once added, this button opens live myPOS card checkout.
+                {% else %}
+                Търговските ключове за myPOS още не са добавени. След въвеждането им, оттук ще се отваря директно плащането с карта в myPOS.
+                {% endif %}
+            </p>
+
+            {% if payment.status == 'pending' %}
+            <form method="post" class="checkout-preview-actions">
+                {% csrf_token %}
+                <button class="button btn-full" type="submit" name="action" value="simulate_paid">
+                    {% if site_language == 'en' %}Simulate test payment{% else %}Тест: отбележи като платено{% endif %}
+                </button>
+                <button class="button button-outline btn-full" type="submit" name="action" value="cancel">
+                    {% if site_language == 'en' %}Cancel{% else %}Откажи поръчката{% endif %}
+                </button>
+            </form>
+            {% else %}
+            <a class="button btn-full" href="{% url 'team:account' %}">{% if site_language == 'en' %}Back to profile{% else %}Обратно към профила{% endif %}</a>
+            {% endif %}
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

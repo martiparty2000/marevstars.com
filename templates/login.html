@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{% if site_language == 'en' %}Login | Marev Stars FC{% else %}Вход | ФК Марев Старс{% endif %}{% endblock %}
+{% block content %}
+<section class="auth-shell">
+    <div class="auth-card">
+        <div class="auth-head">
+            <img src="{% static 'images/logo.png' %}" alt="" width="48" height="60">
+            <div>
+                <p class="eyebrow">{% if site_language == 'en' %}Club portal{% else %}Клубен портал{% endif %}</p>
+                <h1>{% if site_language == 'en' %}Member login{% else %}Вход в профила{% endif %}</h1>
+            </div>
+        </div>
+        <p class="auth-note">
+            {% if site_language == 'en' %}
+            Log in with the email and password provided by the club administrator to manage your account and pay the monthly training fee.
+            {% else %}
+            Влезте с имейла и паролата, предоставени от клуба, за да управлявате профила си и да платите месечната такса.
+            {% endif %}
+        </p>
+
+        {% if error %}<div class="msg msg-error" role="alert">{{ error }}</div>{% endif %}
+
+        <form method="post" class="club-form">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+            <div class="form-group">
+                <label for="id_email">{% if site_language == 'en' %}Email{% else %}Имейл адрес{% endif %}</label>
+                <input id="id_email" name="email" type="text" value="{{ email_value }}" required autofocus autocomplete="email" placeholder="name@example.com">
+            </div>
+            <div class="form-group">
+                <label for="id_password">{% if site_language == 'en' %}Password{% else %}Парола{% endif %}</label>
+                <input id="id_password" name="password" type="password" required autocomplete="current-password">
+            </div>
+            <label class="remember-row">
+                <input type="checkbox" name="remember_me" checked>
+                <span>{% if site_language == 'en' %}Remember me on this device (30 days){% else %}Запомни ме на това устройство (30 дни){% endif %}</span>
+            </label>
+            <button class="button btn-full" type="submit">{% if site_language == 'en' %}Continue{% else %}Продължи{% endif %} →</button>
+        </form>
+    </div>
+</section>
+{% endblock %}

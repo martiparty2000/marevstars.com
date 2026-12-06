@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 
 from django.conf import settings
 from django.db import models
@@ -55,6 +56,9 @@ class UserProfile(AbstractUser):
     # Parent linking fields
     child_egn = models.CharField(max_length=10, blank=True, null=True)
     child_full_name = models.CharField(max_length=255, blank=True, null=True)
+    phone = models.CharField(max_length=30, blank=True)
+    training_group = models.CharField(max_length=20, blank=True)
+    email_2fa_enabled = models.BooleanField(default=True)
 
     # Link the custom manager cleanly
     objects: ClassVar[UserProfileManager] = UserProfileManager() # type: ignore
@@ -160,3 +164,52 @@ class Fixture(models.Model):
 
     def __str__(self):
         return f'Кръг {self.round_number}: {self.home_team} – {self.away_team}'
+
+
+class EmailOTP(models.Model):
+    PURPOSE_CHOICES = (
+        ('login', 'Вход'),
+        ('change_email', 'Смяна на имейл'),
+        ('change_password', 'Смяна на парола'),
+    )
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='email_otps', on_delete=models.CASCADE)
+    purpose = models.CharField(max_length=20, choices=PURPOSE_CHOICES, default='login')
+    target_email = models.EmailField(blank=True)
+    code = models.CharField(max_length=6)
+    remember_me = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    is_used = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def is_valid(self):
+        return not self.is_used and self.attempts < 5 and timezone.now() <= self.expires_at
+
+
+class TrainingPayment(models.Model):
+    STATUS_CHOICES = (
+        ('pending', 'Очаква плащане'),
+        ('paid', 'Платено'),
+        ('cancelled', 'Отказано'),
+        ('failed', 'Неуспешно'),
+    )
+
+    order_id = models.CharField(max_length=40, unique=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='payments', on_delete=models.CASCADE)
+    billing_month = models.CharField(max_length=7)
+    amount_eur = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal('65.00'))
+    provider = models.CharField(max_length=20, default='mypos')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    provider_ref = models.CharField(max_length=120, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.order_id} ({self.user.email or self.user.egn} · {self.billing_month} · {self.status})'
