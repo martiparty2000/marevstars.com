@@ -58,6 +58,11 @@ function doPost(e) {
     .setFontWeight('normal')
     .setBorder(false, false, false, false, false, false);
 
+  // Set Plain Text '@' format BEFORE setValues so phones ("088...") & age groups ("8-12") never turn into dates
+  sheet.getRange(1, 1, allRows.length, totalCols).setNumberFormat('@');
+  if (rows.length > 0) {
+    sheet.getRange(2, 6, rows.length, 1).setNumberFormat('0.00" €"');
+  }
   sheet.getRange(1, 1, allRows.length, totalCols).setValues(allRows);
 
   // Balanced column widths & row heights
@@ -178,12 +183,31 @@ function doPost(e) {
   }
 
   if (summary.length > 0) {
+    // Normalize numeric currency values in summary so Bulgarian locale sheets don't store "0.00" as text
+    const formattedSummary = summary.map(function (row, idx) {
+      const copy = row.slice();
+      if (idx >= 4 && copy.length > 1 && copy[1] !== '' && copy[1] !== null) {
+        const parsed = parseFloat(String(copy[1]).replace(',', '.'));
+        if (!isNaN(parsed)) {
+          copy[1] = parsed;
+        }
+      }
+      return copy;
+    });
+
     sheet.setColumnWidth(12, 36);
     sheet.setColumnWidth(13, 225);
     sheet.setColumnWidth(14, 150);
-    const sumRange = sheet.getRange(1, 13, summary.length, 2);
+    const sumRange = sheet.getRange(1, 13, formattedSummary.length, 2);
+    sheet.getRange(1, 13, 1, 2).setNumberFormat('@');
+    if (formattedSummary.length > 1) {
+      sheet.getRange(2, 14, Math.min(3, formattedSummary.length - 1), 1).setNumberFormat('0');
+    }
+    if (formattedSummary.length > 4) {
+      sheet.getRange(5, 14, formattedSummary.length - 4, 1).setNumberFormat('0.00" €"');
+    }
     sumRange
-      .setValues(summary)
+      .setValues(formattedSummary)
       .setFontFamily('Roboto')
       .setFontSize(10)
       .setVerticalAlignment('middle')
