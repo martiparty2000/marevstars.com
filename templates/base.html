@@ -29,7 +29,7 @@
     </div>
     <nav class="site-nav" aria-label="{% if site_language == 'en' %}Main navigation{% else %}Основна навигация{% endif %}">
         <a class="logo-wrap" href="{% url 'team:home' %}" aria-label="{% if site_language == 'en' %}Marev Stars FC — home{% else %}ФК Марев Старс — начало{% endif %}">
-            <img src="{% static 'images/logo.png' %}" alt="{% if site_language == 'en' %}Marev Stars FC crest{% else %}Емблема на ФК Марев Старс{% endif %}" class="logo-img" width="48" height="48">
+            <img src="{% static 'images/logo.png' %}" alt="{% if site_language == 'en' %}Marev Stars FC crest{% else %}Емблема на ФК Марев Старс{% endif %}" class="logo-img" width="48" height="48" decoding="async">
             <span class="logo-text">{% if site_language == 'en' %}MAREV STARS FC<small>FOOTBALL ACADEMY · VARNA</small>{% else %}ФК МАРЕВ СТАРС<small>ФУТБОЛНА ШКОЛА · ВАРНА</small>{% endif %}</span>
         </a>
         <div class="nav-controls">

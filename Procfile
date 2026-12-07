@@ -1,1 +1,1 @@
-web: python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn marev_stars_site.wsgi
+web: python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn marev_stars_site.wsgi --workers ${WEB_CONCURRENCY:-2} --threads 4 --timeout 60

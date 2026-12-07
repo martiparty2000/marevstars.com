@@ -5,8 +5,9 @@ import re
 from django.conf import settings
 from urllib import request as urlrequest, error as urlerror
 
+from django.db.models import BooleanField, Case, Value, When
 from django.db.utils import OperationalError
-from django.http import Http404, HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, HttpResponseNotModified, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
@@ -122,12 +123,22 @@ COACHES = [
 ]
 
 
+def _news_summary_queryset():
+    return NewsPost.objects.defer('image_bytes').annotate(
+        has_uploaded_image=Case(
+            When(image_bytes__isnull=False, then=Value(True)),
+            default=Value(False),
+            output_field=BooleanField(),
+        )
+    )
+
+
 # --- Public Views ---
 def home_view(request):
     fixtures_data = get_fixtures_data()
     home_matches = fixtures_data['upcoming_matches'][:4] or fixtures_data['past_matches'][:4]
     try:
-        home_news = list(NewsPost.objects.filter(is_published=True)[:3])
+        home_news = list(_news_summary_queryset().filter(is_published=True)[:3])
     except OperationalError:
         home_news = []
     return render(request, 'home.html', {
@@ -140,7 +151,7 @@ def home_view(request):
 def news_list_view(request):
     selected_cat = (request.GET.get('category') or '').strip()
     valid_cats = [c[0] for c in NewsPost.CATEGORY_CHOICES]
-    qs = NewsPost.objects.filter(is_published=True)
+    qs = _news_summary_queryset().filter(is_published=True)
     if selected_cat in valid_cats:
         qs = qs.filter(category=selected_cat)
     else:
@@ -156,13 +167,13 @@ def news_list_view(request):
     })
 
 def news_detail_view(request, pk):
-    post = get_object_or_404(NewsPost, pk=pk)
+    post = get_object_or_404(_news_summary_queryset().select_related('author'), pk=pk)
     can_preview = request.user.is_authenticated and (
         request.user.is_superuser or getattr(request.user, 'role', '') in {'owner', 'head_coach', 'coach'}
     )
     if not post.is_published and not can_preview:
         raise Http404
-    related_posts = list(NewsPost.objects.filter(is_published=True).exclude(pk=post.pk)[:3])
+    related_posts = list(_news_summary_queryset().filter(is_published=True).exclude(pk=post.pk)[:3])
     return render(request, 'news_detail.html', {
         'post': post,
         'related_posts': related_posts,
@@ -175,8 +186,16 @@ def news_image_view(request, pk):
     )
     if not post.image_bytes or (not post.is_published and not can_preview):
         raise Http404
+    ts = int(post.updated_at.timestamp()) if post.updated_at else 0
+    etag = f'"news-img-{post.pk}-{ts}-{len(post.image_bytes)}"'
+    if request.META.get('HTTP_IF_NONE_MATCH') == etag:
+        resp = HttpResponseNotModified()
+        resp['ETag'] = etag
+        resp['Cache-Control'] = 'public, max-age=86400, stale-while-revalidate=604800'
+        return resp
     resp = HttpResponse(bytes(post.image_bytes), content_type=post.image_mime or 'image/jpeg')
-    resp['Cache-Control'] = 'public, max-age=86400'
+    resp['ETag'] = etag
+    resp['Cache-Control'] = 'public, max-age=86400, stale-while-revalidate=604800'
     return resp
 
 def schedule_view(request):

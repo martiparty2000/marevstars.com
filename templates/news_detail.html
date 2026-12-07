@@ -24,7 +24,7 @@
 
         {% if post.has_image %}
         <figure class="news-article-cover">
-            {% if post.image_bytes %}
+            {% if post.has_uploaded_photo %}
                 <img src="{% url 'team:news_image' post.pk %}" alt="{{ post.title }}">
             {% else %}
                 <img src="{{ post.external_image_url }}" alt="{{ post.title }}">
@@ -55,7 +55,7 @@
         {% for item in related_posts %}
         <article class="news-card">
             <a class="news-card-media" href="{% url 'team:news_detail' item.pk %}">
-                {% if item.image_bytes %}
+                {% if item.has_uploaded_photo %}
                     <img src="{% url 'team:news_image' item.pk %}" alt="{{ item.title }}" loading="lazy">
                 {% elif item.external_image_url %}
                     <img src="{{ item.external_image_url }}" alt="{{ item.title }}" loading="lazy">

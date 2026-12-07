@@ -28,7 +28,7 @@
         </div>
         <div class="hero-crest-stage" aria-hidden="true">
             <div class="crest-frame">
-                <img src="{% static 'images/logo.png' %}" alt="" width="210" height="210">
+                <img src="{% static 'images/logo.png' %}" alt="" width="210" height="210" fetchpriority="high" decoding="async">
             </div>
         </div>
     </div>
@@ -224,7 +224,7 @@
             {% for item in home_news %}
             <article class="news-card">
                 <a class="news-card-media" href="{% url 'team:news_detail' item.pk %}">
-                    {% if item.image_bytes %}
+                    {% if item.has_uploaded_photo %}
                         <img src="{% url 'team:news_image' item.pk %}" alt="{{ item.title }}" loading="lazy">
                     {% elif item.external_image_url %}
                         <img src="{{ item.external_image_url }}" alt="{{ item.title }}" loading="lazy">

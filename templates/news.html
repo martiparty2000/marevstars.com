@@ -23,7 +23,7 @@
 {% if featured_post %}
 <article class="news-featured-card">
     <a class="news-featured-media" href="{% url 'team:news_detail' featured_post.pk %}">
-        {% if featured_post.image_bytes %}
+        {% if featured_post.has_uploaded_photo %}
             <img src="{% url 'team:news_image' featured_post.pk %}" alt="{{ featured_post.title }}">
         {% elif featured_post.external_image_url %}
             <img src="{{ featured_post.external_image_url }}" alt="{{ featured_post.title }}">
@@ -47,7 +47,7 @@
     {% for post in news_posts %}
     <article class="news-card">
         <a class="news-card-media" href="{% url 'team:news_detail' post.pk %}">
-            {% if post.image_bytes %}
+            {% if post.has_uploaded_photo %}
                 <img src="{% url 'team:news_image' post.pk %}" alt="{{ post.title }}" loading="lazy">
             {% elif post.external_image_url %}
                 <img src="{{ post.external_image_url }}" alt="{{ post.title }}" loading="lazy">
@@ -70,7 +70,7 @@
 {% endif %}
 {% else %}
 <section class="portal-box portal-box-luxe empty-state-box">
-    <p>{% if site_language == 'en' %}No news articles have been published yet — coaches can add stories and photos anytime from the Admin Panel.{% else %}Все още няма публикувани новини — треньорите могат да качват статии и снимки директно от Админ панела.{% endif %}</p>
+    <p>{% if site_language == 'en' %}No club news published yet. Check back soon for match photos and updates from the academy.{% else %}Все още няма публикувани новини. Скоро тук ще споделяме снимки и акценти от мачовете и школата.{% endif %}</p>
     <div style="margin-top:14px;">
         <a class="button button-outline" href="{% url 'team:fixtures' %}">{% if site_language == 'en' %}See U15 match results{% else %}Виж резултатите на U15{% endif %} →</a>
     </div>

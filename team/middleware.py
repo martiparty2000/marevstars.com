@@ -16,6 +16,7 @@ class EnsureDatabaseReadyMiddleware:
     _migrate_lock = Lock()
     _admin_lock = Lock()
     _reminder_lock = Lock()
+    _verified_dbs = set()
     _admin_bootstrapped = False
     _last_reminder_check_ts = 0.0
 
@@ -29,6 +30,9 @@ class EnsureDatabaseReadyMiddleware:
         return self.get_response(request)
 
     def ensure_database(self):
+        db_key = (connection.alias, str(connection.settings_dict.get('NAME') or ''))
+        if db_key in self._verified_dbs:
+            return
         required = {
             'team_userprofile',
             'team_supportticket',
@@ -37,21 +41,27 @@ class EnsureDatabaseReadyMiddleware:
             'team_trainingpayment',
             'team_monthlyreminderlog',
             'team_promocode',
+            'team_newspost',
         }
         try:
             tables = set(connection.introspection.table_names())
             if required <= tables:
+                self._verified_dbs.add(db_key)
                 return
         except (OperationalError, Exception):
             pass
         with self._migrate_lock:
+            if db_key in self._verified_dbs:
+                return
             try:
                 tables = set(connection.introspection.table_names())
                 if required <= tables:
+                    self._verified_dbs.add(db_key)
                     return
             except (OperationalError, Exception):
                 pass
             call_command('migrate', verbosity=0, interactive=False, run_syncdb=True, no_input=True)
+            self._verified_dbs.add(db_key)
 
     def ensure_initial_support_admin(self):
         if EnsureDatabaseReadyMiddleware._admin_bootstrapped:

@@ -377,8 +377,14 @@ class NewsPost(models.Model):
         ordering = ['-created_at']
 
     @property
+    def has_uploaded_photo(self):
+        if 'has_uploaded_image' in self.__dict__:
+            return bool(self.has_uploaded_image)
+        return bool(self.image_bytes)
+
+    @property
     def has_image(self):
-        return bool(self.image_bytes or self.external_image_url)
+        return bool(self.has_uploaded_photo or self.external_image_url)
 
     @property
     def display_excerpt(self):

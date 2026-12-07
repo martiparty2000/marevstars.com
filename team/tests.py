@@ -667,12 +667,14 @@ class NewsTabAndClubNewsTests(TestCase):
         self.assertEqual(post.image_mime, 'image/png')
         self.assertTrue(post.has_image)
 
-        # Tabbed dashboard renders all 4 tabs cleanly
+        # Tabbed dashboard renders all 4 tabs and live preview panel cleanly
         dash = self.client.get(reverse('team:staff_dashboard'), {'tab': 'news'})
         self.assertContains(dash, 'data-admin-tab="profiles"')
         self.assertContains(dash, 'data-admin-tab="payments"')
         self.assertContains(dash, 'data-admin-tab="news"')
         self.assertContains(dash, 'data-admin-tab="promos"')
+        self.assertContains(dash, 'id="news-preview-headline"')
+        self.assertContains(dash, 'id="n_pub"')
 
         # Public visitor sees news on /, /news/, /news/<id>/, and image endpoint
         self.client.logout()
@@ -690,6 +692,12 @@ class NewsTabAndClubNewsTests(TestCase):
         img_resp = self.client.get(reverse('team:news_image', args=[post.pk]))
         self.assertEqual(img_resp.status_code, 200)
         self.assertEqual(img_resp['Content-Type'], 'image/png')
+        self.assertTrue(img_resp.get('ETag'))
+        cached_resp = self.client.get(
+            reverse('team:news_image', args=[post.pk]),
+            HTTP_IF_NONE_MATCH=img_resp['ETag'],
+        )
+        self.assertEqual(cached_resp.status_code, 304)
 
         # Hiding/draft hides article and image from public visitors
         self.client.force_login(coach)
@@ -702,7 +710,7 @@ class NewsTabAndClubNewsTests(TestCase):
         self.assertEqual(self.client.get(reverse('team:news_detail', args=[post.pk])).status_code, 404)
         self.assertEqual(self.client.get(reverse('team:news_image', args=[post.pk])).status_code, 404)
 
-        # Delete works
+        # Delete works and public empty-state omits internal admin instructions
         self.client.force_login(coach)
         self.client.post(reverse('team:staff_dashboard'), {
             'action': 'delete_news',
@@ -710,3 +718,7 @@ class NewsTabAndClubNewsTests(TestCase):
             'news_id': post.pk,
         })
         self.assertEqual(NewsPost.objects.count(), 0)
+        self.client.logout()
+        empty_news = self.client.get(reverse('team:news'))
+        self.assertEqual(empty_news.status_code, 200)
+        self.assertNotContains(empty_news, 'треньорите могат да качват')

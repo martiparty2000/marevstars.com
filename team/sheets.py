@@ -177,3 +177,21 @@ def sync_members_to_sheet(billing_month=None):
         'synced': False,
         'reason': 'Не е настроен достъп до Google Sheet (GOOGLE_SERVICE_ACCOUNT_JSON или GOOGLE_SHEETS_WEBHOOK_URL).',
     }
+
+
+def sync_members_to_sheet_async(billing_month=None):
+    """Fire-and-forget Google Sheet sync so user requests return immediately without waiting on Apps Script."""
+    if not google_sheets_configured():
+        return
+    import threading
+    from django.db import connections
+
+    def _runner():
+        try:
+            sync_members_to_sheet(billing_month=billing_month)
+        except Exception as exc:
+            logger.exception('Background Google Sheets sync failed: %s', exc)
+        finally:
+            connections.close_all()
+
+    threading.Thread(target=_runner, daemon=True).start()

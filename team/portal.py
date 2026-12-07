@@ -11,7 +11,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.hashers import make_password
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.db.models import F
+from django.db.models import BooleanField, Case, F, Value, When
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -28,7 +28,7 @@ from .emails import (
 )
 from .models import ApprovalLog, EmailOTP, MonthlyReminderLog, NewsPost, PromoCode, TrainingPayment, UserProfile
 from .reminders import dispatch_monthly_payment_reminders
-from .sheets import google_sheets_configured, sync_members_to_sheet
+from .sheets import google_sheets_configured, sync_members_to_sheet, sync_members_to_sheet_async
 
 logger = logging.getLogger(__name__)
 
@@ -479,7 +479,7 @@ def account_view(request):
             if not old_email:
                 request.user.email = new_email
                 request.user.save(update_fields=['email'])
-                sync_members_to_sheet()
+                sync_members_to_sheet_async()
                 messages.success(request, 'Email updated successfully.' if en else 'Имейлът е обновен успешно.')
                 return redirect('team:account')
 
@@ -607,7 +607,7 @@ def account_verify_view(request):
                 else:
                     request.user.email = new_email
                     request.user.save(update_fields=['email'])
-                    sync_members_to_sheet()
+                    sync_members_to_sheet_async()
                     messages.success(request, 'Email updated successfully.' if en else 'Имейлът е сменен успешно и обновен в системата.')
             elif purpose == 'change_password':
                 request.user.password = pending['password_hash']
@@ -829,7 +829,7 @@ def checkout_order_view(request, order_id):
                 payment.save(update_fields=['status', 'provider_ref', 'paid_at'])
                 if payment.promo_code:
                     PromoCode.objects.filter(code=payment.promo_code).update(used_count=F('used_count') + 1)
-                sync_members_to_sheet(payment.billing_month)
+                sync_members_to_sheet_async(payment.billing_month)
                 receipt = send_payment_receipt_email(
                     payment,
                     base_url=resolve_base_url(request),
@@ -953,7 +953,7 @@ def mypos_notify_view(request):
         payment.save(update_fields=['status', 'provider_ref', 'paid_at'])
         if not was_paid and payment.promo_code:
             PromoCode.objects.filter(code=payment.promo_code).update(used_count=F('used_count') + 1)
-        sync_members_to_sheet(payment.billing_month)
+        sync_members_to_sheet_async(payment.billing_month)
         if not was_paid:
             send_payment_receipt_email(payment, base_url=resolve_base_url(request), is_test=False)
     return HttpResponse('OK')
@@ -1007,7 +1007,7 @@ def admin_dashboard_view(request):
                     action='approve',
                     note=f'Created via Custom Admin Panel ({email})',
                 )
-                sync_members_to_sheet()
+                sync_members_to_sheet_async()
                 messages.success(request, f'Account created for {full_name} ({email}).' if en else f'Създаден е профил за {full_name} ({email}).')
             return redirect('team:staff_dashboard')
 
@@ -1023,7 +1023,7 @@ def admin_dashboard_view(request):
                     p.save(update_fields=['payer_name', 'payer_email', 'child_name', 'training_group'])
                 label = target.email or target.full_name
                 target.delete()
-                sync_members_to_sheet()
+                sync_members_to_sheet_async()
                 messages.success(request, f'Deleted account {label}. Payment history is preserved.' if en else f'Профилът {label} е изтрит. Историята на плащанията е запазена.')
             return redirect('team:staff_dashboard')
 
@@ -1066,7 +1066,7 @@ def admin_dashboard_view(request):
                 changed.append('password' if en else 'парола')
 
             if changed:
-                sync_members_to_sheet()
+                sync_members_to_sheet_async()
                 summary = ' & '.join(changed)
                 messages.success(
                     request,
@@ -1275,7 +1275,17 @@ def admin_dashboard_view(request):
     )
     reminded_count = MonthlyReminderLog.objects.filter(billing_month=current_month).count()
     promo_codes = list(PromoCode.objects.all()[:25])
-    news_posts = list(NewsPost.objects.select_related('author')[:40])
+    news_posts = list(
+        NewsPost.objects.select_related('author')
+        .defer('image_bytes')
+        .annotate(
+            has_uploaded_image=Case(
+                When(image_bytes__isnull=False, then=Value(True)),
+                default=Value(False),
+                output_field=BooleanField(),
+            )
+        )[:40]
+    )
     active_tab = (request.GET.get('tab') or 'profiles').strip()
     if active_tab not in {'profiles', 'payments', 'news', 'promos'}:
         active_tab = 'profiles'

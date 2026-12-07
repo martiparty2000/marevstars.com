@@ -265,6 +265,7 @@
                 </table>
             </div>
         </section>
+        </div>
     </div>
 </section>
 
@@ -371,13 +372,45 @@
                     <label for="n_body">{% if site_language == 'en' %}Article text *{% else %}Текст на новината *{% endif %}</label>
                     <textarea id="n_body" name="body" rows="5" required placeholder="{% if site_language == 'en' %}Write what happened on the pitch...{% else %}Напишете подробности за мача, турнира или школата...{% endif %}"></textarea>
                 </div>
-                <label class="remember-row">
-                    <input type="checkbox" name="is_published" checked>
+                <label class="news-publish-toggle" for="n_pub">
+                    <input id="n_pub" type="checkbox" name="is_published" checked>
                     <span>{% if site_language == 'en' %}Publish immediately{% else %}Публикувай веднага{% endif %}</span>
                 </label>
                 <button class="button btn-full" type="submit">{% if site_language == 'en' %}Publish story →{% else %}Запази публикацията →{% endif %}</button>
             </form>
         </aside>
+
+        <div class="news-right-stack">
+        <section class="portal-box portal-box-luxe news-preview-box" aria-labelledby="news-preview-title">
+            <div class="portal-card-head">
+                <div class="portal-icon-box" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </div>
+                <div class="portal-card-head-text">
+                    <div class="box-title-row">
+                        <h2 id="news-preview-title">{% if site_language == 'en' %}Live preview before posting{% else %}Преглед преди публикуване{% endif %}</h2>
+                        <span id="news-preview-status" class="status-badge status-paid">{% if site_language == 'en' %}Will publish live{% else %}Ще се публикува веднага{% endif %}</span>
+                    </div>
+                </div>
+            </div>
+            <p class="small news-preview-hint">{% if site_language == 'en' %}Preview updates live as you write or pick a photo so you can check how it looks in Club News.{% else %}Прегледът се обновява на живо докато пишете или избирате снимка — така ще видите как ще изглежда картата в „Новини“.{% endif %}</p>
+            <div class="news-preview-card-wrap">
+                <article class="news-card" aria-live="polite">
+                    <div class="news-card-media">
+                        <img id="news-preview-img" src="{% static 'images/privateteren.png' %}" data-fallback="{% static 'images/privateteren.png' %}" alt="Преглед на снимка">
+                    </div>
+                    <div class="news-card-body">
+                        <div class="news-meta-row">
+                            <span id="news-preview-cat" class="club-tag">Мач</span>
+                            <time id="news-preview-date"></time>
+                        </div>
+                        <h3 id="news-preview-headline">{% if site_language == 'en' %}Victory in Varna Cup!{% else %}Силен турнир за ФК Марев Старс!{% endif %}</h3>
+                        <p id="news-preview-excerpt">{% if site_language == 'en' %}Start typing a headline, summary, or story text on the left to preview the card...{% else %}Въведете заглавие, резюме или текст вляво, за да видите как ще изглежда публикацията...{% endif %}</p>
+                        <span class="text-link news-read-link">{% if site_language == 'en' %}Read more{% else %}Прочети{% endif %} →</span>
+                    </div>
+                </article>
+            </div>
+        </section>
 
         <section class="portal-box portal-box-luxe" aria-labelledby="news-manage-title">
             <div class="portal-card-head">
@@ -397,7 +430,7 @@
                 {% for np in news_posts %}
                 <article class="admin-news-item">
                     <div class="admin-news-thumb">
-                        {% if np.image_bytes %}
+                        {% if np.has_uploaded_photo %}
                             <img src="{% url 'team:news_image' np.pk %}" alt="{{ np.title }}">
                         {% elif np.external_image_url %}
                             <img src="{{ np.external_image_url }}" alt="{{ np.title }}">
@@ -442,7 +475,7 @@
                                     <textarea name="body" rows="4" required>{{ np.body }}</textarea>
                                     <input type="file" name="image_file" accept="image/png,image/jpeg,image/webp,image/gif">
                                     <input type="url" name="external_image_url" value="{{ np.external_image_url }}" placeholder="{% if site_language == 'en' %}External image URL (optional){% else %}Линк към снимка (по избор){% endif %}">
-                                    {% if np.image_bytes %}
+                                    {% if np.has_uploaded_photo %}
                                     <label class="small"><input type="checkbox" name="clear_image"> {% if site_language == 'en' %}Remove uploaded photo{% else %}Премахни качената снимка{% endif %}</label>
                                     {% endif %}
                                     <button type="submit" class="mini-btn mini-btn-save">{% if site_language == 'en' %}Save changes{% else %}Запази{% endif %}</button>
@@ -466,6 +499,7 @@
             </div>
             {% endif %}
         </section>
+        </div>
     </div>
 </section>
 
@@ -585,6 +619,83 @@ document.addEventListener('DOMContentLoaded', () => {
     buttons.forEach((btn) => {
         btn.addEventListener('click', () => switchTab(btn.getAttribute('data-admin-tab')));
     });
+
+    // Live News Card Preview before posting
+    const titleInput = document.getElementById('n_title');
+    const catSelect = document.getElementById('n_cat');
+    const fileInput = document.getElementById('n_image');
+    const urlInput = document.getElementById('n_ext_img');
+    const summaryInput = document.getElementById('n_summary');
+    const bodyInput = document.getElementById('n_body');
+    const pubCheck = document.getElementById('n_pub');
+
+    const prevImg = document.getElementById('news-preview-img');
+    const prevCat = document.getElementById('news-preview-cat');
+    const prevDate = document.getElementById('news-preview-date');
+    const prevHeadline = document.getElementById('news-preview-headline');
+    const prevExcerpt = document.getElementById('news-preview-excerpt');
+    const prevStatus = document.getElementById('news-preview-status');
+
+    if (titleInput && prevHeadline && prevImg) {
+        const isEn = document.documentElement.lang === 'en';
+        const fallbackTitle = isEn ? 'Victory in Varna Cup!' : 'Силен турнир за ФК Марев Старс!';
+        const fallbackExcerpt = isEn
+            ? 'Start typing a headline, summary, or story text on the left to preview the card...'
+            : 'Въведете заглавие, резюме или текст вляво, за да видите как ще изглежда публикацията...';
+        const fallbackSrc = prevImg.getAttribute('data-fallback');
+        let objectUrl = null;
+
+        if (prevDate) {
+            const now = new Date();
+            const dd = String(now.getDate()).padStart(2, '0');
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            prevDate.textContent = `${dd}.${mm}.${now.getFullYear()}`;
+        }
+
+        const updatePreview = () => {
+            const t = (titleInput.value || '').trim();
+            prevHeadline.textContent = t || fallbackTitle;
+            if (catSelect && prevCat) prevCat.textContent = catSelect.value || 'Мач';
+
+            const sum = (summaryInput ? summaryInput.value : '').trim();
+            const rawBody = (bodyInput ? bodyInput.value : '').replace(/\s+/g, ' ').trim();
+            let ex = sum || rawBody || fallbackExcerpt;
+            if (!sum && rawBody.length > 180) {
+                ex = rawBody.slice(0, 180) + '…';
+            }
+            if (prevExcerpt) prevExcerpt.textContent = ex;
+
+            if (pubCheck && prevStatus) {
+                const pub = pubCheck.checked;
+                prevStatus.className = pub ? 'status-badge status-paid' : 'status-badge status-pending';
+                prevStatus.textContent = pub
+                    ? (isEn ? 'Will publish live' : 'Ще се публикува веднага')
+                    : (isEn ? 'Saved as draft' : 'Ще се запази като чернова');
+            }
+
+            if (fileInput && fileInput.files && fileInput.files[0]) {
+                if (objectUrl) URL.revokeObjectURL(objectUrl);
+                objectUrl = URL.createObjectURL(fileInput.files[0]);
+                prevImg.src = objectUrl;
+            } else if (urlInput && urlInput.value.trim()) {
+                prevImg.src = urlInput.value.trim();
+            } else {
+                prevImg.src = fallbackSrc;
+            }
+        };
+
+        [titleInput, catSelect, urlInput, summaryInput, bodyInput, pubCheck].forEach((el) => {
+            if (el) {
+                el.addEventListener('input', updatePreview);
+                el.addEventListener('change', updatePreview);
+            }
+        });
+        if (fileInput) fileInput.addEventListener('change', updatePreview);
+        prevImg.addEventListener('error', () => {
+            if (prevImg.src !== fallbackSrc) prevImg.src = fallbackSrc;
+        });
+        updatePreview();
+    }
 });
 </script>
 {% endblock %}
