@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ post.title }} | {% if site_language == 'en' %}Marev Stars FC{% else %}ФК Марев Старс{% endif %}{% endblock %}
+{% block content %}
+<article class="news-article-wrap">
+    <div class="news-back-row">
+        <a class="text-link" href="{% url 'team:news' %}">← {% if site_language == 'en' %}All club news{% else %}Всички новини{% endif %}</a>
+    </div>
+
+    <div class="news-article-card">
+        <header class="news-article-head">
+            <div class="news-meta-row">
+                <span class="club-tag">{{ post.category }}</span>
+                <time datetime="{{ post.created_at|date:'Y-m-d' }}">{{ post.created_at|date:'d.m.Y · H:i' }}</time>
+                {% if not post.is_published %}
+                <span class="status-badge status-pending">{% if site_language == 'en' %}Draft{% else %}Чернова{% endif %}</span>
+                {% endif %}
+            </div>
+            <h1>{{ post.title }}</h1>
+            {% if post.summary %}
+            <p class="news-article-lead">{{ post.summary }}</p>
+            {% endif %}
+        </header>
+
+        {% if post.has_image %}
+        <figure class="news-article-cover">
+            {% if post.image_bytes %}
+                <img src="{% url 'team:news_image' post.pk %}" alt="{{ post.title }}">
+            {% else %}
+                <img src="{{ post.external_image_url }}" alt="{{ post.title }}">
+            {% endif %}
+        </figure>
+        {% endif %}
+
+        <div class="news-article-body">
+            {{ post.body|linebreaks }}
+        </div>
+
+        <footer class="news-article-foot">
+            <span>ФК Марев Старс · Варна{% if post.author %} · {{ post.author.full_name }}{% endif %}</span>
+            <a class="text-link" href="{% url 'team:news' %}">{% if site_language == 'en' %}Back to news{% else %}Към всички новини{% endif %} →</a>
+        </footer>
+    </div>
+</article>
+
+{% if related_posts %}
+<section class="news-related-section" aria-labelledby="related-news-title">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">{% if site_language == 'en' %}More from the academy{% else %}Още от школата{% endif %}</p>
+            <h2 id="related-news-title">{% if site_language == 'en' %}Other club news{% else %}Други новини{% endif %}</h2>
+        </div>
+    </div>
+    <div class="news-grid">
+        {% for item in related_posts %}
+        <article class="news-card">
+            <a class="news-card-media" href="{% url 'team:news_detail' item.pk %}">
+                {% if item.image_bytes %}
+                    <img src="{% url 'team:news_image' item.pk %}" alt="{{ item.title }}" loading="lazy">
+                {% elif item.external_image_url %}
+                    <img src="{{ item.external_image_url }}" alt="{{ item.title }}" loading="lazy">
+                {% else %}
+                    <img src="{% static 'images/privateteren.png' %}" alt="{{ item.title }}" loading="lazy">
+                {% endif %}
+            </a>
+            <div class="news-card-body">
+                <div class="news-meta-row">
+                    <span class="club-tag">{{ item.category }}</span>
+                    <time datetime="{{ item.created_at|date:'Y-m-d' }}">{{ item.created_at|date:'d.m.Y' }}</time>
+                </div>
+                <h3><a href="{% url 'team:news_detail' item.pk %}">{{ item.title }}</a></h3>
+                <a class="text-link news-read-link" href="{% url 'team:news_detail' item.pk %}">{% if site_language == 'en' %}Read more{% else %}Прочети{% endif %} →</a>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -49,6 +49,7 @@
             <a href="{% url 'team:home' %}" {% if current == 'home' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Home{% else %}Начало{% endif %}</a>
             <a href="{% url 'team:schedule' %}" {% if current == 'schedule' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Training{% else %}Тренировки{% endif %}</a>
             <a href="{% url 'team:coaches' %}" {% if current == 'coaches' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Coaches{% else %}Треньори{% endif %}</a>
+            <a href="{% url 'team:news' %}" {% if current == 'news' or current == 'news_detail' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}News{% else %}Новини{% endif %}</a>
             <a href="{% url 'team:contact' %}" {% if current == 'contact' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Contact{% else %}Контакти{% endif %}</a>
             {% if user.is_authenticated %}
                 <a href="{% url 'team:account' %}" {% if current == 'account' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Pay / Profile{% else %}Профил и такса{% endif %}</a>
@@ -89,6 +90,7 @@
             <strong>{% if site_language == 'en' %}Club{% else %}Клуб{% endif %}</strong>
             <a href="{% url 'team:schedule' %}">{% if site_language == 'en' %}Training{% else %}Тренировки{% endif %}</a>
             <a href="{% url 'team:coaches' %}">{% if site_language == 'en' %}Coaches{% else %}Треньори{% endif %}</a>
+            <a href="{% url 'team:news' %}">{% if site_language == 'en' %}News{% else %}Новини{% endif %}</a>
             <a href="{% url 'team:contact' %}">{% if site_language == 'en' %}Contact{% else %}Контакти{% endif %}</a>
             <a href="{% url 'team:terms' %}">{% if site_language == 'en' %}Terms{% else %}Общи условия{% endif %}</a>
             <a href="{% url 'team:privacy' %}">{% if site_language == 'en' %}Privacy{% else %}Поверителност{% endif %}</a>

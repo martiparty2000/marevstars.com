@@ -26,13 +26,54 @@ from .emails import (
     send_monthly_reminder_email,
     send_payment_receipt_email,
 )
-from .models import ApprovalLog, EmailOTP, MonthlyReminderLog, PromoCode, TrainingPayment, UserProfile
+from .models import ApprovalLog, EmailOTP, MonthlyReminderLog, NewsPost, PromoCode, TrainingPayment, UserProfile
 from .reminders import dispatch_monthly_payment_reminders
 from .sheets import google_sheets_configured, sync_members_to_sheet
 
 logger = logging.getLogger(__name__)
 
 REMEMBER_ME_SECONDS = 60 * 60 * 24 * 30  # 30 days
+
+
+MAX_NEWS_IMAGE_BYTES = 3 * 1024 * 1024  # 3 MB
+
+
+def _extract_uploaded_image(uploaded_file, en=False):
+    """Validate uploaded club news photo by magic bytes without requiring Pillow."""
+    if not uploaded_file:
+        return None, '', ''
+    if getattr(uploaded_file, 'size', 0) > MAX_NEWS_IMAGE_BYTES:
+        return None, '', (
+            'Image file must be under 3 MB.' if en else 'Снимката трябва да е до 3 MB.'
+        )
+    raw = uploaded_file.read(MAX_NEWS_IMAGE_BYTES + 1)
+    if len(raw) > MAX_NEWS_IMAGE_BYTES:
+        return None, '', (
+            'Image file must be under 3 MB.' if en else 'Снимката трябва да е до 3 MB.'
+        )
+    if raw.startswith(b'\x89PNG\r\n\x1a\n'):
+        mime = 'image/png'
+    elif raw.startswith(b'\xff\xd8\xff'):
+        mime = 'image/jpeg'
+    elif raw.startswith((b'GIF87a', b'GIF89a')):
+        mime = 'image/gif'
+    elif len(raw) >= 12 and raw[:4] == b'RIFF' and raw[8:12] == b'WEBP':
+        mime = 'image/webp'
+    else:
+        return None, '', (
+            'Upload a valid JPG, PNG, WebP, or GIF image.'
+            if en else
+            'Качете валидна снимка (JPG, PNG, WebP или GIF).'
+        )
+    return raw, mime, ''
+
+
+def _dashboard_redirect(request):
+    base = reverse('team:staff_dashboard')
+    tab = (request.POST.get('active_tab') or '').strip()
+    if tab in {'payments', 'news', 'promos'}:
+        return redirect(f'{base}?tab={tab}')
+    return redirect(base)
 
 
 def is_owner_admin(user):
@@ -1127,20 +1168,94 @@ def admin_dashboard_view(request):
                     valid_until=valid_until,
                 )
                 messages.success(request, f'Promo code {code} created.' if en else f'Промо кодът {code} е създаден.')
-            return redirect('team:staff_dashboard')
+            return _dashboard_redirect(request)
 
         if action == 'toggle_promo':
             promo = get_object_or_404(PromoCode, pk=request.POST.get('promo_id'))
             promo.is_active = not promo.is_active
             promo.save(update_fields=['is_active'])
-            return redirect('team:staff_dashboard')
+            return _dashboard_redirect(request)
 
         if action == 'delete_promo':
             promo = get_object_or_404(PromoCode, pk=request.POST.get('promo_id'))
             code = promo.code
             promo.delete()
             messages.success(request, f'Promo code {code} deleted.' if en else f'Промо кодът {code} е изтрит.')
-            return redirect('team:staff_dashboard')
+            return _dashboard_redirect(request)
+
+        if action == 'create_news':
+            title = (request.POST.get('title') or '').strip()[:180]
+            category = (request.POST.get('category') or 'Школа').strip()
+            valid_cats = {c[0] for c in NewsPost.CATEGORY_CHOICES}
+            if category not in valid_cats:
+                category = 'Школа'
+            summary = (request.POST.get('summary') or '').strip()[:320]
+            body = (request.POST.get('body') or '').strip()
+            ext_url = (request.POST.get('external_image_url') or '').strip()
+            is_published = request.POST.get('is_published') == 'on'
+            img_bytes, img_mime, img_err = _extract_uploaded_image(request.FILES.get('image_file'), en=en)
+            if not title or not body:
+                messages.error(request, 'Enter a headline and article text.' if en else 'Въведете заглавие и текст на новината.')
+            elif img_err:
+                messages.error(request, img_err)
+            else:
+                NewsPost.objects.create(
+                    title=title,
+                    category=category,
+                    summary=summary,
+                    body=body,
+                    image_bytes=img_bytes,
+                    image_mime=img_mime,
+                    external_image_url=ext_url,
+                    is_published=is_published,
+                    author=request.user,
+                )
+                messages.success(request, f'News "{title}" saved.' if en else f'Новината „{title}“ е запазена.')
+            return _dashboard_redirect(request)
+
+        if action == 'edit_news':
+            post = get_object_or_404(NewsPost, pk=request.POST.get('news_id'))
+            title = (request.POST.get('title') or '').strip()[:180]
+            category = (request.POST.get('category') or post.category).strip()
+            valid_cats = {c[0] for c in NewsPost.CATEGORY_CHOICES}
+            if category not in valid_cats:
+                category = post.category
+            summary = (request.POST.get('summary') or '').strip()[:320]
+            body = (request.POST.get('body') or '').strip()
+            ext_url = (request.POST.get('external_image_url') or '').strip()
+            img_bytes, img_mime, img_err = _extract_uploaded_image(request.FILES.get('image_file'), en=en)
+            if not title or not body:
+                messages.error(request, 'Enter a headline and article text.' if en else 'Заглавието и текстът са задължителни.')
+            elif img_err:
+                messages.error(request, img_err)
+            else:
+                post.title = title
+                post.category = category
+                post.summary = summary
+                post.body = body
+                post.external_image_url = ext_url
+                if img_bytes is not None:
+                    post.image_bytes = img_bytes
+                    post.image_mime = img_mime
+                elif request.POST.get('clear_image') == 'on':
+                    post.image_bytes = None
+                    post.image_mime = ''
+                post.save()
+                messages.success(request, 'News article updated.' if en else 'Новината е обновена.')
+            return _dashboard_redirect(request)
+
+        if action == 'toggle_news':
+            post = get_object_or_404(NewsPost, pk=request.POST.get('news_id'))
+            post.is_published = not post.is_published
+            post.save(update_fields=['is_published'])
+            return _dashboard_redirect(request)
+
+        if action == 'delete_news':
+            post = get_object_or_404(NewsPost, pk=request.POST.get('news_id'))
+            title = post.title
+            post.delete()
+            messages.success(request, f'News "{title}" deleted.' if en else f'Новината „{title}“ е изтрита.')
+            return _dashboard_redirect(request)
 
     current_month = _current_billing_month()
     paid_user_ids = set(
@@ -1160,6 +1275,10 @@ def admin_dashboard_view(request):
     )
     reminded_count = MonthlyReminderLog.objects.filter(billing_month=current_month).count()
     promo_codes = list(PromoCode.objects.all()[:25])
+    news_posts = list(NewsPost.objects.select_related('author')[:40])
+    active_tab = (request.GET.get('tab') or 'profiles').strip()
+    if active_tab not in {'profiles', 'payments', 'news', 'promos'}:
+        active_tab = 'profiles'
 
     return render(request, 'dashboard.html', {
         'accounts': accounts,
@@ -1170,6 +1289,9 @@ def admin_dashboard_view(request):
         'current_month_label': format_month_bg(current_month),
         'recent_payments': recent_payments,
         'promo_codes': promo_codes,
+        'news_posts': news_posts,
+        'news_categories': [c[0] for c in NewsPost.CATEGORY_CHOICES],
+        'active_tab': active_tab,
         'total_collected': total_collected,
         'is_top_owner': is_top_owner(request.user),
         'mypos_ready': _mypos_configured(),

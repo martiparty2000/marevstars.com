@@ -88,68 +88,88 @@
     </article>
 </section>
 
-<section class="admin-workspace">
-    <aside class="portal-box portal-box-luxe portal-box-gold admin-sticky-side" aria-labelledby="create-account-title">
-        <div class="portal-card-head">
-            <div class="portal-icon-box" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
-            </div>
-            <div class="portal-card-head-text">
-                <h2 id="create-account-title">{% if site_language == 'en' %}+ Create profile{% else %}+ Нов профил{% endif %}</h2>
-            </div>
-        </div>
-        <form method="post" class="club-form compact-form" autocomplete="off">
-            {% csrf_token %}
-            <input type="hidden" name="action" value="create_account">
-            <div class="form-group">
-                <label for="c_child">{% if site_language == 'en' %}Child name{% else %}Име на детето{% endif %}</label>
-                <input id="c_child" name="child_full_name" type="text" autocomplete="off" placeholder="Георги Петров">
-            </div>
-            <div class="form-group">
-                <label for="c_name">{% if site_language == 'en' %}Parent / Member name *{% else %}Име на родител / член *{% endif %}</label>
-                <input id="c_name" name="full_name" type="text" required autocomplete="off" placeholder="Иван Петров">
-            </div>
-            <div class="form-group">
-                <label for="c_phone">{% if site_language == 'en' %}Parent phone{% else %}Телефон на родител{% endif %}</label>
-                <input id="c_phone" name="phone" type="tel" autocomplete="off" placeholder="088 123 4567">
-            </div>
-            <div class="form-group">
-                <label for="c_email">{% if site_language == 'en' %}Email *{% else %}Имейл *{% endif %}</label>
-                <input id="c_email" name="email" type="email" required autocomplete="off" placeholder="parent@example.com">
-            </div>
-            <div class="form-two-col">
-                <div class="form-group">
-                    <label for="c_group">{% if site_language == 'en' %}Group{% else %}Група{% endif %}</label>
-                    <select id="c_group" name="training_group">
-                        <option value="8-12">8–12 {% if site_language == 'en' %}yrs{% else %}г.{% endif %}</option>
-                        <option value="13-16">13–16 {% if site_language == 'en' %}yrs{% else %}г.{% endif %}</option>
-                        <option value="">{% if site_language == 'en' %}Staff / None{% else %}Треньор / Без{% endif %}</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label for="c_role">{% if site_language == 'en' %}Role{% else %}Роля{% endif %}</label>
-                    <select id="c_role" name="role">
-                        <option value="player">{% if site_language == 'en' %}Parent{% else %}Родител{% endif %}</option>
-                        <option value="coach">{% if site_language == 'en' %}Coach{% else %}Треньор{% endif %}</option>
-                        <option value="head_coach">{% if site_language == 'en' %}Head Coach{% else %}Гл. треньор{% endif %}</option>
-                    </select>
-                </div>
-            </div>
-            <div class="form-group">
-                <label for="c_pw">{% if site_language == 'en' %}Password (min 8 chars) *{% else %}Парола (мин. 8 символа) *{% endif %}</label>
-                <div class="password-field">
-                    <input id="c_pw" name="password" type="password" minlength="8" required autocomplete="new-password">
-                    <button type="button" class="password-toggle" data-toggle-password="c_pw" aria-pressed="false" aria-label="{% if site_language == 'en' %}Show or hide password{% else %}Покажи или скрий паролата{% endif %}">
-                        <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
-                        <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.8 21.8 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-                    </button>
-                </div>
-            </div>
-            <button class="button btn-full" type="submit">{% if site_language == 'en' %}+ Create profile{% else %}+ Създай профил{% endif %}</button>
-        </form>
-    </aside>
+<nav class="admin-tabs-bar" role="tablist" aria-label="{% if site_language == 'en' %}Admin sections{% else %}Секции в админ панела{% endif %}">
+    <button type="button" role="tab" class="admin-tab-btn {% if active_tab == 'profiles' %}is-active{% endif %}" id="tab-btn-profiles" data-admin-tab="profiles" aria-controls="tab-panel-profiles" aria-selected="{% if active_tab == 'profiles' %}true{% else %}false{% endif %}">
+        <span>{% if site_language == 'en' %}Profiles &amp; Add{% else %}Профили{% endif %}</span>
+        <span class="tab-count">{{ account_count }}</span>
+    </button>
+    <button type="button" role="tab" class="admin-tab-btn {% if active_tab == 'payments' %}is-active{% endif %}" id="tab-btn-payments" data-admin-tab="payments" aria-controls="tab-panel-payments" aria-selected="{% if active_tab == 'payments' %}true{% else %}false{% endif %}">
+        <span>{% if site_language == 'en' %}Payments{% else %}Плащания{% endif %}</span>
+        <span class="tab-count">{{ recent_payments|length }}</span>
+    </button>
+    <button type="button" role="tab" class="admin-tab-btn {% if active_tab == 'news' %}is-active{% endif %}" id="tab-btn-news" data-admin-tab="news" aria-controls="tab-panel-news" aria-selected="{% if active_tab == 'news' %}true{% else %}false{% endif %}">
+        <span>{% if site_language == 'en' %}Club News{% else %}Новини{% endif %}</span>
+        <span class="tab-count">{{ news_posts|length }}</span>
+    </button>
+    <button type="button" role="tab" class="admin-tab-btn {% if active_tab == 'promos' %}is-active{% endif %}" id="tab-btn-promos" data-admin-tab="promos" aria-controls="tab-panel-promos" aria-selected="{% if active_tab == 'promos' %}true{% else %}false{% endif %}">
+        <span>{% if site_language == 'en' %}Promo Codes{% else %}Промо кодове{% endif %}</span>
+        <span class="tab-count">{{ promo_codes|length }}</span>
+    </button>
+</nav>
 
-    <div class="admin-main-col">
+<section id="tab-panel-profiles" role="tabpanel" aria-labelledby="tab-btn-profiles" class="admin-tab-panel" {% if active_tab != 'profiles' %}hidden{% endif %}>
+    <div class="admin-workspace">
+        <aside class="portal-box portal-box-luxe portal-box-gold admin-sticky-side" aria-labelledby="create-account-title">
+            <div class="portal-card-head">
+                <div class="portal-icon-box" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                </div>
+                <div class="portal-card-head-text">
+                    <h2 id="create-account-title">{% if site_language == 'en' %}+ Create profile{% else %}+ Нов профил{% endif %}</h2>
+                </div>
+            </div>
+            <form method="post" class="club-form compact-form" autocomplete="off">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_account">
+                <input type="hidden" name="active_tab" value="profiles">
+                <div class="form-group">
+                    <label for="c_child">{% if site_language == 'en' %}Child name{% else %}Име на детето{% endif %}</label>
+                    <input id="c_child" name="child_full_name" type="text" autocomplete="off" placeholder="Георги Петров">
+                </div>
+                <div class="form-group">
+                    <label for="c_name">{% if site_language == 'en' %}Parent / Member name *{% else %}Име на родител / член *{% endif %}</label>
+                    <input id="c_name" name="full_name" type="text" required autocomplete="off" placeholder="Иван Петров">
+                </div>
+                <div class="form-group">
+                    <label for="c_phone">{% if site_language == 'en' %}Parent phone{% else %}Телефон на родител{% endif %}</label>
+                    <input id="c_phone" name="phone" type="tel" autocomplete="off" placeholder="088 123 4567">
+                </div>
+                <div class="form-group">
+                    <label for="c_email">{% if site_language == 'en' %}Email *{% else %}Имейл *{% endif %}</label>
+                    <input id="c_email" name="email" type="email" required autocomplete="off" placeholder="parent@example.com">
+                </div>
+                <div class="form-two-col">
+                    <div class="form-group">
+                        <label for="c_group">{% if site_language == 'en' %}Group{% else %}Група{% endif %}</label>
+                        <select id="c_group" name="training_group">
+                            <option value="8-12">8–12 {% if site_language == 'en' %}yrs{% else %}г.{% endif %}</option>
+                            <option value="13-16">13–16 {% if site_language == 'en' %}yrs{% else %}г.{% endif %}</option>
+                            <option value="">{% if site_language == 'en' %}Staff / None{% else %}Треньор / Без{% endif %}</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="c_role">{% if site_language == 'en' %}Role{% else %}Роля{% endif %}</label>
+                        <select id="c_role" name="role">
+                            <option value="player">{% if site_language == 'en' %}Parent{% else %}Родител{% endif %}</option>
+                            <option value="coach">{% if site_language == 'en' %}Coach{% else %}Треньор{% endif %}</option>
+                            <option value="head_coach">{% if site_language == 'en' %}Head Coach{% else %}Гл. треньор{% endif %}</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="c_pw">{% if site_language == 'en' %}Password (min 8 chars) *{% else %}Парола (мин. 8 символа) *{% endif %}</label>
+                    <div class="password-field">
+                        <input id="c_pw" name="password" type="password" minlength="8" required autocomplete="new-password">
+                        <button type="button" class="password-toggle" data-toggle-password="c_pw" aria-pressed="false" aria-label="{% if site_language == 'en' %}Show or hide password{% else %}Покажи или скрий паролата{% endif %}">
+                            <svg class="eye-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <svg class="eye-closed" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.8 21.8 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a21.8 21.8 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <button class="button btn-full" type="submit">{% if site_language == 'en' %}+ Create profile{% else %}+ Създай профил{% endif %}</button>
+            </form>
+        </aside>
+
         <section class="portal-box portal-box-luxe" aria-labelledby="accounts-list-title">
             <div class="portal-card-head">
                 <div class="portal-icon-box" aria-hidden="true">
@@ -207,6 +227,7 @@
                                         <form method="post" class="inline-edit-form" autocomplete="off">
                                             {% csrf_token %}
                                             <input type="hidden" name="action" value="edit_account">
+                                            <input type="hidden" name="active_tab" value="profiles">
                                             <input type="hidden" name="user_id" value="{{ acc.pk }}">
                                             <input type="email" name="new_email" value="{{ acc.email }}" autocomplete="off" placeholder="{% if site_language == 'en' %}Email{% else %}Имейл{% endif %}">
                                             <input type="tel" name="new_phone" value="{{ acc.phone }}" autocomplete="off" placeholder="{% if site_language == 'en' %}Phone{% else %}Телефон{% endif %}">
@@ -226,6 +247,7 @@
                                         <form method="post" class="inline-form" onsubmit="return confirm('{% if site_language == 'en' %}Delete account{% else %}Изтриване на профил{% endif %} {{ acc.email|default:acc.full_name|escapejs }}?');">
                                             {% csrf_token %}
                                             <input type="hidden" name="action" value="delete_account">
+                                            <input type="hidden" name="active_tab" value="profiles">
                                             <input type="hidden" name="user_id" value="{{ acc.pk }}">
                                             <button type="submit" class="mini-btn mini-btn-danger">{% if site_language == 'en' %}Delete{% else %}Изтрий{% endif %}</button>
                                         </form>
@@ -243,148 +265,326 @@
                 </table>
             </div>
         </section>
+    </div>
+</section>
 
-        <section class="portal-box portal-box-luxe" aria-labelledby="admin-payments-title">
+<section id="tab-panel-payments" role="tabpanel" aria-labelledby="tab-btn-payments" class="admin-tab-panel" {% if active_tab != 'payments' %}hidden{% endif %}>
+    <section class="portal-box portal-box-luxe" aria-labelledby="admin-payments-title">
+        <div class="portal-card-head">
+            <div class="portal-icon-box" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
+            </div>
+            <div class="portal-card-head-text">
+                <div class="box-title-row">
+                    <h2 id="admin-payments-title">{% if site_language == 'en' %}Recent payments{% else %}Последни плащания{% endif %}</h2>
+                    <span class="sheet-pill">{{ recent_payments|length }} {% if site_language == 'en' %}orders{% else %}записа{% endif %}</span>
+                </div>
+            </div>
+        </div>
+        {% if recent_payments %}
+        <div class="table-scroll">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>{% if site_language == 'en' %}Order{% else %}Поръчка{% endif %}</th>
+                        <th>{% if site_language == 'en' %}Recipient / Player{% else %}Получател / Дете{% endif %}</th>
+                        <th>{% if site_language == 'en' %}Month{% else %}Месец{% endif %}</th>
+                        <th>{% if site_language == 'en' %}Date &amp; time{% else %}Дата и час{% endif %}</th>
+                        <th>{% if site_language == 'en' %}Amount{% else %}Сума{% endif %}</th>
+                        <th>{% if site_language == 'en' %}Status{% else %}Статус{% endif %}</th>
+                        <th>{% if site_language == 'en' %}Receipt{% else %}Разписка{% endif %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in recent_payments %}
+                    <tr>
+                        <td><code class="order-chip">{{ p.order_id }}</code></td>
+                        <td>
+                            <strong>{{ p.display_payer_name }}</strong>
+                            {% if p.is_account_deleted %}<span class="deleted-pill">{% if site_language == 'en' %}Deleted{% else %}Изтрит{% endif %}</span>{% endif %}
+                            <div class="small">
+                                {% if p.display_child_name %}{{ p.display_child_name }}{% endif %}
+                                {% if p.display_payer_email %}{% if p.display_child_name %} · {% endif %}{{ p.display_payer_email }}{% endif %}
+                            </div>
+                        </td>
+                        <td class="cell-nowrap">{{ p.billing_month }}</td>
+                        <td class="small">{{ p.display_time|date:"d.m.Y · H:i" }}</td>
+                        <td>
+                            <strong>{{ p.amount_eur }} €</strong>
+                            {% if p.promo_code %}<div class="small"><span class="promo-mini-tag">{{ p.promo_code }} (-{{ p.discount_eur }} €)</span></div>{% endif %}
+                        </td>
+                        <td><span class="status-badge status-{{ p.status }}">{{ p.get_status_display }}</span></td>
+                        <td><a class="receipt-link receipt-link-pill" href="{% url 'team:checkout_receipt' p.order_id %}" target="_blank" rel="noopener noreferrer">{% if site_language == 'en' %}Receipt ↗{% else %}Разписка ↗{% endif %}</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state-box">
+            <p class="small">{% if site_language == 'en' %}No checkout orders yet.{% else %}Все още няма направени плащания.{% endif %}</p>
+        </div>
+        {% endif %}
+    </section>
+</section>
+
+<section id="tab-panel-news" role="tabpanel" aria-labelledby="tab-btn-news" class="admin-tab-panel" {% if active_tab != 'news' %}hidden{% endif %}>
+    <div class="admin-workspace">
+        <aside class="portal-box portal-box-luxe portal-box-gold admin-sticky-side" aria-labelledby="create-news-title">
             <div class="portal-card-head">
                 <div class="portal-icon-box" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
+                    <svg viewBox="0 0 24 24"><path d="M19 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h10l6 6v8a2 2 0 0 1-2 2z"/><polyline points="15 4 15 10 21 10"/><line x1="7" y1="13" x2="15" y2="13"/><line x1="7" y1="17" x2="13" y2="17"/></svg>
                 </div>
                 <div class="portal-card-head-text">
-                    <div class="box-title-row">
-                        <h2 id="admin-payments-title">{% if site_language == 'en' %}Recent payments{% else %}Последни плащания{% endif %}</h2>
-                        <span class="sheet-pill">{{ recent_payments|length }} {% if site_language == 'en' %}orders{% else %}записа{% endif %}</span>
-                    </div>
+                    <h2 id="create-news-title">{% if site_language == 'en' %}+ Publish news{% else %}+ Нова публикация{% endif %}</h2>
                 </div>
             </div>
-            {% if recent_payments %}
-            <div class="table-scroll">
-                <table class="admin-table">
-                    <thead>
-                        <tr>
-                            <th>{% if site_language == 'en' %}Order{% else %}Поръчка{% endif %}</th>
-                            <th>{% if site_language == 'en' %}Recipient / Player{% else %}Получател / Дете{% endif %}</th>
-                            <th>{% if site_language == 'en' %}Month{% else %}Месец{% endif %}</th>
-                            <th>{% if site_language == 'en' %}Date &amp; time{% else %}Дата и час{% endif %}</th>
-                            <th>{% if site_language == 'en' %}Amount{% else %}Сума{% endif %}</th>
-                            <th>{% if site_language == 'en' %}Status{% else %}Статус{% endif %}</th>
-                            <th>{% if site_language == 'en' %}Receipt{% else %}Разписка{% endif %}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for p in recent_payments %}
-                        <tr>
-                            <td><code class="order-chip">{{ p.order_id }}</code></td>
-                            <td>
-                                <strong>{{ p.display_payer_name }}</strong>
-                                {% if p.is_account_deleted %}<span class="deleted-pill">{% if site_language == 'en' %}Deleted{% else %}Изтрит{% endif %}</span>{% endif %}
-                                <div class="small">
-                                    {% if p.display_child_name %}{{ p.display_child_name }}{% endif %}
-                                    {% if p.display_payer_email %}{% if p.display_child_name %} · {% endif %}{{ p.display_payer_email }}{% endif %}
-                                </div>
-                            </td>
-                            <td class="cell-nowrap">{{ p.billing_month }}</td>
-                            <td class="small">{{ p.display_time|date:"d.m.Y · H:i" }}</td>
-                            <td>
-                                <strong>{{ p.amount_eur }} €</strong>
-                                {% if p.promo_code %}<div class="small"><span class="promo-mini-tag">{{ p.promo_code }} (-{{ p.discount_eur }} €)</span></div>{% endif %}
-                            </td>
-                            <td><span class="status-badge status-{{ p.status }}">{{ p.get_status_display }}</span></td>
-                            <td><a class="receipt-link receipt-link-pill" href="{% url 'team:checkout_receipt' p.order_id %}" target="_blank" rel="noopener noreferrer">{% if site_language == 'en' %}Receipt ↗{% else %}Разписка ↗{% endif %}</a></td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-            {% else %}
-            <div class="empty-state-box">
-                <p class="small">{% if site_language == 'en' %}No checkout orders yet.{% else %}Все още няма направени плащания.{% endif %}</p>
-            </div>
-            {% endif %}
-        </section>
-
-        <section class="portal-box portal-box-luxe portal-box-blue" aria-labelledby="promo-codes-title">
-            <div class="portal-card-head">
-                <div class="portal-icon-box" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-                </div>
-                <div class="portal-card-head-text">
-                    <div class="box-title-row">
-                        <h2 id="promo-codes-title">{% if site_language == 'en' %}Promo codes{% else %}Промо кодове за отстъпка{% endif %}</h2>
-                        <span class="sheet-pill">{{ promo_codes|length }} {% if site_language == 'en' %}codes{% else %}кода{% endif %}</span>
-                    </div>
-                </div>
-            </div>
-            <form method="post" class="promo-create-grid club-form compact-form" autocomplete="off">
+            <form method="post" enctype="multipart/form-data" class="club-form compact-form" autocomplete="off">
                 {% csrf_token %}
-                <input type="hidden" name="action" value="create_promo">
+                <input type="hidden" name="action" value="create_news">
+                <input type="hidden" name="active_tab" value="news">
                 <div class="form-group">
-                    <label for="promo_code_new">{% if site_language == 'en' %}Code{% else %}Код{% endif %}</label>
-                    <input id="promo_code_new" name="code" type="text" maxlength="32" required class="promo-input-upper" placeholder="STARS10">
+                    <label for="n_title">{% if site_language == 'en' %}Headline *{% else %}Заглавие *{% endif %}</label>
+                    <input id="n_title" name="title" type="text" maxlength="180" required placeholder="{% if site_language == 'en' %}Victory in Varna Cup!{% else %}Силен турнир за ФК Марев Старс!{% endif %}">
                 </div>
                 <div class="form-group">
-                    <label for="promo_type_new">{% if site_language == 'en' %}Type{% else %}Вид{% endif %}</label>
-                    <select id="promo_type_new" name="discount_type">
-                        <option value="percent">{% if site_language == 'en' %}% Percent{% else %}% Процент{% endif %}</option>
-                        <option value="fixed">{% if site_language == 'en' %}€ Fixed{% else %}€ Фиксирана{% endif %}</option>
+                    <label for="n_cat">{% if site_language == 'en' %}Category{% else %}Категория{% endif %}</label>
+                    <select id="n_cat" name="category">
+                        {% for cat in news_categories %}
+                        <option value="{{ cat }}">{{ cat }}</option>
+                        {% endfor %}
                     </select>
                 </div>
                 <div class="form-group">
-                    <label for="promo_val_new">{% if site_language == 'en' %}Value{% else %}Стойност{% endif %}</label>
-                    <input id="promo_val_new" name="discount_value" type="number" step="0.01" min="1" required placeholder="10">
+                    <label for="n_image">{% if site_language == 'en' %}Upload photo (JPG, PNG, WebP){% else %}Качи снимка (JPG, PNG, WebP){% endif %}</label>
+                    <input id="n_image" name="image_file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="file-upload-field">
                 </div>
-                <div class="form-group promo-create-submit">
-                    <button class="button" type="submit">{% if site_language == 'en' %}+ Add code{% else %}+ Добави код{% endif %}</button>
+                <div class="form-group">
+                    <label for="n_ext_img">{% if site_language == 'en' %}Or image link (optional){% else %}Или линк към снимка (по избор){% endif %}</label>
+                    <input id="n_ext_img" name="external_image_url" type="url" placeholder="https://...">
                 </div>
+                <div class="form-group">
+                    <label for="n_summary">{% if site_language == 'en' %}Short summary (optional){% else %}Кратко резюме (по избор){% endif %}</label>
+                    <input id="n_summary" name="summary" type="text" maxlength="320" placeholder="{% if site_language == 'en' %}1-sentence teaser for the card{% else %}Кратко изречение за картата в новини{% endif %}">
+                </div>
+                <div class="form-group">
+                    <label for="n_body">{% if site_language == 'en' %}Article text *{% else %}Текст на новината *{% endif %}</label>
+                    <textarea id="n_body" name="body" rows="5" required placeholder="{% if site_language == 'en' %}Write what happened on the pitch...{% else %}Напишете подробности за мача, турнира или школата...{% endif %}"></textarea>
+                </div>
+                <label class="remember-row">
+                    <input type="checkbox" name="is_published" checked>
+                    <span>{% if site_language == 'en' %}Publish immediately{% else %}Публикувай веднага{% endif %}</span>
+                </label>
+                <button class="button btn-full" type="submit">{% if site_language == 'en' %}Publish story →{% else %}Запази публикацията →{% endif %}</button>
             </form>
+        </aside>
 
-            {% if promo_codes %}
-            <div class="table-scroll">
-                <table class="admin-table">
-                    <thead>
-                        <tr>
-                            <th>{% if site_language == 'en' %}Code{% else %}Код{% endif %}</th>
-                            <th>{% if site_language == 'en' %}Discount{% else %}Отстъпка{% endif %}</th>
-                            <th>{% if site_language == 'en' %}Used{% else %}Използван{% endif %}</th>
-                            <th>{% if site_language == 'en' %}Status{% else %}Статус{% endif %}</th>
-                            <th>{% if site_language == 'en' %}Actions{% else %}Действия{% endif %}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for pc in promo_codes %}
-                        <tr>
-                            <td><code class="order-chip">{{ pc.code }}</code></td>
-                            <td><strong>-{{ pc.discount_value }}{% if pc.discount_type == 'percent' %}%{% else %} €{% endif %}</strong></td>
-                            <td>{{ pc.used_count }} <span class="small">({% if site_language == 'en' %}1× / profile{% else %}1× / профил{% endif %})</span></td>
-                            <td>
-                                {% if pc.is_valid_today %}
-                                    <span class="status-badge status-paid">{% if site_language == 'en' %}Active{% else %}Активен{% endif %}</span>
-                                {% else %}
-                                    <span class="status-badge status-unpaid">{% if site_language == 'en' %}Paused{% else %}Спрян{% endif %}</span>
-                                {% endif %}
-                            </td>
-                            <td>
-                                <div class="admin-actions-row">
-                                    <form method="post" class="inline-form">
-                                        {% csrf_token %}
-                                        <input type="hidden" name="action" value="toggle_promo">
-                                        <input type="hidden" name="promo_id" value="{{ pc.pk }}">
-                                        <button type="submit" class="mini-btn">{% if pc.is_active %}{% if site_language == 'en' %}Pause{% else %}Спри{% endif %}{% else %}{% if site_language == 'en' %}Activate{% else %}Активирай{% endif %}{% endif %}</button>
-                                    </form>
-                                    <form method="post" class="inline-form">
-                                        {% csrf_token %}
-                                        <input type="hidden" name="action" value="delete_promo">
-                                        <input type="hidden" name="promo_id" value="{{ pc.pk }}">
-                                        <button type="submit" class="mini-btn mini-btn-danger">{% if site_language == 'en' %}Delete{% else %}Изтрий{% endif %}</button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+        <section class="portal-box portal-box-luxe" aria-labelledby="news-manage-title">
+            <div class="portal-card-head">
+                <div class="portal-icon-box" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                </div>
+                <div class="portal-card-head-text">
+                    <div class="box-title-row">
+                        <h2 id="news-manage-title">{% if site_language == 'en' %}Club news &amp; stories{% else %}Публикации в сайта{% endif %}</h2>
+                        <a class="receipt-link-pill" href="{% url 'team:news' %}" target="_blank" rel="noopener noreferrer">{% if site_language == 'en' %}Open News page ↗{% else %}Отвори Новини ↗{% endif %}</a>
+                    </div>
+                </div>
+            </div>
+
+            {% if news_posts %}
+            <div class="admin-news-list">
+                {% for np in news_posts %}
+                <article class="admin-news-item">
+                    <div class="admin-news-thumb">
+                        {% if np.image_bytes %}
+                            <img src="{% url 'team:news_image' np.pk %}" alt="{{ np.title }}">
+                        {% elif np.external_image_url %}
+                            <img src="{{ np.external_image_url }}" alt="{{ np.title }}">
+                        {% else %}
+                            <img src="{% static 'images/logo.png' %}" alt="{{ np.title }}" class="is-fallback-crest">
+                        {% endif %}
+                    </div>
+                    <div class="admin-news-info">
+                        <div class="admin-news-top">
+                            <span class="club-tag">{{ np.category }}</span>
+                            {% if np.is_published %}
+                                <span class="status-badge status-paid">{% if site_language == 'en' %}Published{% else %}Публикувана{% endif %}</span>
+                            {% else %}
+                                <span class="status-badge status-pending">{% if site_language == 'en' %}Draft{% else %}Чернова{% endif %}</span>
+                            {% endif %}
+                            <span class="small">{{ np.created_at|date:"d.m.Y · H:i" }}</span>
+                        </div>
+                        <h3><a href="{% url 'team:news_detail' np.pk %}" target="_blank" rel="noopener noreferrer">{{ np.title }}</a></h3>
+                        <p class="small">{{ np.display_excerpt }}</p>
+                        <div class="admin-actions-row">
+                            <form method="post" class="inline-form">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="toggle_news">
+                                <input type="hidden" name="active_tab" value="news">
+                                <input type="hidden" name="news_id" value="{{ np.pk }}">
+                                <button type="submit" class="mini-btn">{% if np.is_published %}{% if site_language == 'en' %}Hide{% else %}Скрий{% endif %}{% else %}{% if site_language == 'en' %}Publish{% else %}Публикувай{% endif %}{% endif %}</button>
+                            </form>
+                            <details class="inline-reset">
+                                <summary>{% if site_language == 'en' %}Edit{% else %}Редактирай{% endif %}</summary>
+                                <form method="post" enctype="multipart/form-data" class="inline-edit-form inline-edit-news" autocomplete="off">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="edit_news">
+                                    <input type="hidden" name="active_tab" value="news">
+                                    <input type="hidden" name="news_id" value="{{ np.pk }}">
+                                    <input type="text" name="title" value="{{ np.title }}" maxlength="180" required placeholder="{% if site_language == 'en' %}Headline{% else %}Заглавие{% endif %}">
+                                    <select name="category">
+                                        {% for cat in news_categories %}
+                                        <option value="{{ cat }}" {% if np.category == cat %}selected{% endif %}>{{ cat }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <input type="text" name="summary" value="{{ np.summary }}" maxlength="320" placeholder="{% if site_language == 'en' %}Short summary{% else %}Кратко резюме{% endif %}">
+                                    <textarea name="body" rows="4" required>{{ np.body }}</textarea>
+                                    <input type="file" name="image_file" accept="image/png,image/jpeg,image/webp,image/gif">
+                                    <input type="url" name="external_image_url" value="{{ np.external_image_url }}" placeholder="{% if site_language == 'en' %}External image URL (optional){% else %}Линк към снимка (по избор){% endif %}">
+                                    {% if np.image_bytes %}
+                                    <label class="small"><input type="checkbox" name="clear_image"> {% if site_language == 'en' %}Remove uploaded photo{% else %}Премахни качената снимка{% endif %}</label>
+                                    {% endif %}
+                                    <button type="submit" class="mini-btn mini-btn-save">{% if site_language == 'en' %}Save changes{% else %}Запази{% endif %}</button>
+                                </form>
+                            </details>
+                            <form method="post" class="inline-form" onsubmit="return confirm('{% if site_language == 'en' %}Delete news{% else %}Изтриване на новина{% endif %} {{ np.title|escapejs }}?');">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete_news">
+                                <input type="hidden" name="active_tab" value="news">
+                                <input type="hidden" name="news_id" value="{{ np.pk }}">
+                                <button type="submit" class="mini-btn mini-btn-danger">{% if site_language == 'en' %}Delete{% else %}Изтрий{% endif %}</button>
+                            </form>
+                        </div>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state-box">
+                <p class="small">{% if site_language == 'en' %}No news stories added yet. Use the form on the left to post your first photo and article.{% else %}Все още няма добавени новини. Ползвайте формата вляво, за да качите първата статия и снимка.{% endif %}</p>
             </div>
             {% endif %}
         </section>
     </div>
 </section>
+
+<section id="tab-panel-promos" role="tabpanel" aria-labelledby="tab-btn-promos" class="admin-tab-panel" {% if active_tab != 'promos' %}hidden{% endif %}>
+    <section class="portal-box portal-box-luxe portal-box-blue" aria-labelledby="promo-codes-title">
+        <div class="portal-card-head">
+            <div class="portal-icon-box" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+            </div>
+            <div class="portal-card-head-text">
+                <div class="box-title-row">
+                    <h2 id="promo-codes-title">{% if site_language == 'en' %}Promo codes{% else %}Промо кодове за отстъпка{% endif %}</h2>
+                    <span class="sheet-pill">{{ promo_codes|length }} {% if site_language == 'en' %}codes{% else %}кода{% endif %}</span>
+                </div>
+            </div>
+        </div>
+        <form method="post" class="promo-create-grid club-form compact-form" autocomplete="off">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_promo">
+            <input type="hidden" name="active_tab" value="promos">
+            <div class="form-group">
+                <label for="promo_code_new">{% if site_language == 'en' %}Code{% else %}Код{% endif %}</label>
+                <input id="promo_code_new" name="code" type="text" maxlength="32" required class="promo-input-upper" placeholder="STARS10">
+            </div>
+            <div class="form-group">
+                <label for="promo_type_new">{% if site_language == 'en' %}Type{% else %}Вид{% endif %}</label>
+                <select id="promo_type_new" name="discount_type">
+                    <option value="percent">{% if site_language == 'en' %}% Percent{% else %}% Процент{% endif %}</option>
+                    <option value="fixed">{% if site_language == 'en' %}€ Fixed{% else %}€ Фиксирана{% endif %}</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="promo_val_new">{% if site_language == 'en' %}Value{% else %}Стойност{% endif %}</label>
+                <input id="promo_val_new" name="discount_value" type="number" step="0.01" min="1" required placeholder="10">
+            </div>
+            <div class="form-group promo-create-submit">
+                <button class="button" type="submit">{% if site_language == 'en' %}+ Add code{% else %}+ Добави код{% endif %}</button>
+            </div>
+        </form>
+
+        {% if promo_codes %}
+        <div class="table-scroll">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>{% if site_language == 'en' %}Code{% else %}Код{% endif %}</th>
+                        <th>{% if site_language == 'en' %}Discount{% else %}Отстъпка{% endif %}</th>
+                        <th>{% if site_language == 'en' %}Used{% else %}Използван{% endif %}</th>
+                        <th>{% if site_language == 'en' %}Status{% else %}Статус{% endif %}</th>
+                        <th>{% if site_language == 'en' %}Actions{% else %}Действия{% endif %}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pc in promo_codes %}
+                    <tr>
+                        <td><code class="order-chip">{{ pc.code }}</code></td>
+                        <td><strong>-{{ pc.discount_value }}{% if pc.discount_type == 'percent' %}%{% else %} €{% endif %}</strong></td>
+                        <td>{{ pc.used_count }} <span class="small">({% if site_language == 'en' %}1× / profile{% else %}1× / профил{% endif %})</span></td>
+                        <td>
+                            {% if pc.is_valid_today %}
+                                <span class="status-badge status-paid">{% if site_language == 'en' %}Active{% else %}Активен{% endif %}</span>
+                            {% else %}
+                                <span class="status-badge status-unpaid">{% if site_language == 'en' %}Paused{% else %}Спрян{% endif %}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="admin-actions-row">
+                                <form method="post" class="inline-form">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="toggle_promo">
+                                    <input type="hidden" name="active_tab" value="promos">
+                                    <input type="hidden" name="promo_id" value="{{ pc.pk }}">
+                                    <button type="submit" class="mini-btn">{% if pc.is_active %}{% if site_language == 'en' %}Pause{% else %}Спри{% endif %}{% else %}{% if site_language == 'en' %}Activate{% else %}Активирай{% endif %}{% endif %}</button>
+                                </form>
+                                <form method="post" class="inline-form">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_promo">
+                                    <input type="hidden" name="active_tab" value="promos">
+                                    <input type="hidden" name="promo_id" value="{{ pc.pk }}">
+                                    <button type="submit" class="mini-btn mini-btn-danger">{% if site_language == 'en' %}Delete{% else %}Изтрий{% endif %}</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state-box">
+            <p class="small">{% if site_language == 'en' %}No promo codes created yet.{% else %}Все още няма създадени промо кодове.{% endif %}</p>
+        </div>
+        {% endif %}
+    </section>
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const buttons = document.querySelectorAll('[data-admin-tab]');
+    const panels = document.querySelectorAll('.admin-tab-panel');
+    if (!buttons.length || !panels.length) return;
+
+    const switchTab = (name) => {
+        buttons.forEach((btn) => {
+            const active = btn.getAttribute('data-admin-tab') === name;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-selected', String(active));
+        });
+        panels.forEach((panel) => {
+            panel.hidden = panel.id !== `tab-panel-${name}`;
+        });
+        const url = new URL(window.location.href);
+        url.searchParams.set('tab', name);
+        window.history.replaceState({}, '', url);
+    };
+
+    buttons.forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-admin-tab')));
+    });
+});
+</script>
 {% endblock %}

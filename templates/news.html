@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{% if site_language == 'en' %}Club News | Marev Stars FC{% else %}Новини | ФК Марев Старс{% endif %}{% endblock %}
+{% block content %}
+<header class="page-heading news-heading">
+    <p class="eyebrow eyebrow-pitch">{% if site_language == 'en' %}From the pitch &amp; tournaments{% else %}От терена и турнирите{% endif %}</p>
+    <h1>{% if site_language == 'en' %}Club news &amp; updates{% else %}Новини от ФК Марев Старс{% endif %}</h1>
+    <p class="lead">
+        {% if site_language == 'en' %}
+        Match stories, tournament photos, and real updates from the academy in Varna.
+        {% else %}
+        Снимки от мачове, участия в турнири и важни новини от школата ни във Варна.
+        {% endif %}
+    </p>
+    <div class="news-filter-pills" role="navigation" aria-label="{% if site_language == 'en' %}News categories{% else %}Категории новини{% endif %}">
+        <a class="news-cat-pill {% if not selected_cat %}is-active{% endif %}" href="{% url 'team:news' %}">{% if site_language == 'en' %}All{% else %}Всички{% endif %}</a>
+        {% for cat in categories %}
+        <a class="news-cat-pill {% if selected_cat == cat %}is-active{% endif %}" href="{% url 'team:news' %}?category={{ cat|urlencode }}">{{ cat }}</a>
+        {% endfor %}
+    </div>
+</header>
+
+{% if featured_post %}
+<article class="news-featured-card">
+    <a class="news-featured-media" href="{% url 'team:news_detail' featured_post.pk %}">
+        {% if featured_post.image_bytes %}
+            <img src="{% url 'team:news_image' featured_post.pk %}" alt="{{ featured_post.title }}">
+        {% elif featured_post.external_image_url %}
+            <img src="{{ featured_post.external_image_url }}" alt="{{ featured_post.title }}">
+        {% else %}
+            <img src="{% static 'images/privateteren.png' %}" alt="{{ featured_post.title }}">
+        {% endif %}
+    </a>
+    <div class="news-featured-body">
+        <div class="news-meta-row">
+            <span class="club-tag">{{ featured_post.category }}</span>
+            <time datetime="{{ featured_post.created_at|date:'Y-m-d' }}">{{ featured_post.created_at|date:'d.m.Y' }}</time>
+        </div>
+        <h2><a href="{% url 'team:news_detail' featured_post.pk %}">{{ featured_post.title }}</a></h2>
+        <p>{{ featured_post.display_excerpt }}</p>
+        <a class="button" href="{% url 'team:news_detail' featured_post.pk %}">{% if site_language == 'en' %}Read article{% else %}Прочети новината{% endif %} →</a>
+    </div>
+</article>
+
+{% if news_posts %}
+<section class="news-grid" aria-label="{% if site_language == 'en' %}More club news{% else %}Още новини{% endif %}">
+    {% for post in news_posts %}
+    <article class="news-card">
+        <a class="news-card-media" href="{% url 'team:news_detail' post.pk %}">
+            {% if post.image_bytes %}
+                <img src="{% url 'team:news_image' post.pk %}" alt="{{ post.title }}" loading="lazy">
+            {% elif post.external_image_url %}
+                <img src="{{ post.external_image_url }}" alt="{{ post.title }}" loading="lazy">
+            {% else %}
+                <img src="{% static 'images/privateteren.png' %}" alt="{{ post.title }}" loading="lazy">
+            {% endif %}
+        </a>
+        <div class="news-card-body">
+            <div class="news-meta-row">
+                <span class="club-tag">{{ post.category }}</span>
+                <time datetime="{{ post.created_at|date:'Y-m-d' }}">{{ post.created_at|date:'d.m.Y' }}</time>
+            </div>
+            <h3><a href="{% url 'team:news_detail' post.pk %}">{{ post.title }}</a></h3>
+            <p>{{ post.display_excerpt }}</p>
+            <a class="text-link news-read-link" href="{% url 'team:news_detail' post.pk %}">{% if site_language == 'en' %}Read more{% else %}Прочети{% endif %} →</a>
+        </div>
+    </article>
+    {% endfor %}
+</section>
+{% endif %}
+{% else %}
+<section class="portal-box portal-box-luxe empty-state-box">
+    <p>{% if site_language == 'en' %}No news articles have been published yet — coaches can add stories and photos anytime from the Admin Panel.{% else %}Все още няма публикувани новини — треньорите могат да качват статии и снимки директно от Админ панела.{% endif %}</p>
+    <div style="margin-top:14px;">
+        <a class="button button-outline" href="{% url 'team:fixtures' %}">{% if site_language == 'en' %}See U15 match results{% else %}Виж резултатите на U15{% endif %} →</a>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

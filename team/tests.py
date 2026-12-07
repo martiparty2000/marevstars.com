@@ -5,10 +5,11 @@ from unittest.mock import patch
 from urllib import error as urlerror
 
 from django.core import mail
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .models import EmailOTP, MonthlyReminderLog, PromoCode, TrainingPayment, UserProfile
+from .models import EmailOTP, MonthlyReminderLog, NewsPost, PromoCode, TrainingPayment, UserProfile
 from .reminders import dispatch_monthly_payment_reminders
 from .sheets import build_sheet_rows, sync_members_to_sheet
 
@@ -26,6 +27,7 @@ class PublicPagesTests(TestCase):
             'team:home',
             'team:schedule',
             'team:coaches',
+            'team:news',
             'team:contact',
             'team:terms',
             'team:privacy',
@@ -617,3 +619,94 @@ class PaymentRetentionCoachesAndReceiptTests(TestCase):
             self.assertRedirects(verify_resp, reverse('team:login'))
             parent.refresh_from_db()
             self.assertTrue(parent.check_password('ForgotResetPass789!'))
+
+
+class NewsTabAndClubNewsTests(TestCase):
+    VALID_PNG = (
+        b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01'
+        b'\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc`\x00\x00\x00'
+        b'\x02\x00\x01H\xaf\xa4q\x00\x00\x00\x00IEND\xaeB`\x82'
+    )
+
+    def test_admin_news_tab_upload_image_and_public_news_pages(self):
+        coach = UserProfile.objects.create_user(
+            egn='COACHNEWS1',
+            full_name='Треньор Новини',
+            email='news.coach@example.com',
+            password='CoachPassword123!',
+            role='coach',
+        )
+        self.client.force_login(coach)
+
+        # Bad upload rejected safely
+        bad = self.client.post(reverse('team:staff_dashboard'), {
+            'action': 'create_news',
+            'active_tab': 'news',
+            'title': 'Лош файл',
+            'category': 'Турнир',
+            'body': 'Текст',
+            'image_file': SimpleUploadedFile('bad.txt', b'not-an-image', content_type='text/plain'),
+            'is_published': 'on',
+        })
+        self.assertRedirects(bad, reverse('team:staff_dashboard') + '?tab=news')
+        self.assertEqual(NewsPost.objects.count(), 0)
+
+        # Valid PNG upload works and persists in DB
+        ok = self.client.post(reverse('team:staff_dashboard'), {
+            'action': 'create_news',
+            'active_tab': 'news',
+            'title': 'Победа на турнира във Варна',
+            'category': 'Турнир',
+            'summary': 'Силно представяне на школата.',
+            'body': 'Момчетата играха страхотно през целия уикенд.',
+            'image_file': SimpleUploadedFile('cup.png', self.VALID_PNG, content_type='image/png'),
+            'is_published': 'on',
+        })
+        self.assertRedirects(ok, reverse('team:staff_dashboard') + '?tab=news')
+        post = NewsPost.objects.get(title='Победа на турнира във Варна')
+        self.assertEqual(post.image_mime, 'image/png')
+        self.assertTrue(post.has_image)
+
+        # Tabbed dashboard renders all 4 tabs cleanly
+        dash = self.client.get(reverse('team:staff_dashboard'), {'tab': 'news'})
+        self.assertContains(dash, 'data-admin-tab="profiles"')
+        self.assertContains(dash, 'data-admin-tab="payments"')
+        self.assertContains(dash, 'data-admin-tab="news"')
+        self.assertContains(dash, 'data-admin-tab="promos"')
+
+        # Public visitor sees news on /, /news/, /news/<id>/, and image endpoint
+        self.client.logout()
+        home = self.client.get(reverse('team:home'))
+        self.assertContains(home, 'Победа на турнира във Варна')
+
+        news_page = self.client.get(reverse('team:news'))
+        self.assertContains(news_page, 'Победа на турнира във Варна')
+        self.assertContains(news_page, reverse('team:news_image', args=[post.pk]))
+
+        detail = self.client.get(reverse('team:news_detail', args=[post.pk]))
+        self.assertEqual(detail.status_code, 200)
+        self.assertContains(detail, 'Момчетата играха страхотно през целия уикенд.')
+
+        img_resp = self.client.get(reverse('team:news_image', args=[post.pk]))
+        self.assertEqual(img_resp.status_code, 200)
+        self.assertEqual(img_resp['Content-Type'], 'image/png')
+
+        # Hiding/draft hides article and image from public visitors
+        self.client.force_login(coach)
+        self.client.post(reverse('team:staff_dashboard'), {
+            'action': 'toggle_news',
+            'active_tab': 'news',
+            'news_id': post.pk,
+        })
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse('team:news_detail', args=[post.pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse('team:news_image', args=[post.pk])).status_code, 404)
+
+        # Delete works
+        self.client.force_login(coach)
+        self.client.post(reverse('team:staff_dashboard'), {
+            'action': 'delete_news',
+            'active_tab': 'news',
+            'news_id': post.pk,
+        })
+        self.assertEqual(NewsPost.objects.count(), 0)

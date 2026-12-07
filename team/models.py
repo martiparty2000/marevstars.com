@@ -345,3 +345,47 @@ class PromoCode(models.Model):
     def __str__(self):
         suffix = '%' if self.discount_type == 'percent' else ' €'
         return f'{self.code} (-{self.discount_value}{suffix})'
+
+
+class NewsPost(models.Model):
+    CATEGORY_CHOICES = (
+        ('Мач', 'Мач'),
+        ('Турнир', 'Турнир'),
+        ('Школа', 'Школа'),
+        ('Съобщение', 'Съобщение'),
+    )
+
+    title = models.CharField(max_length=180)
+    category = models.CharField(max_length=40, choices=CATEGORY_CHOICES, default='Новина')
+    summary = models.CharField(max_length=320, blank=True)
+    body = models.TextField()
+    image_bytes = models.BinaryField(null=True, blank=True)
+    image_mime = models.CharField(max_length=40, blank=True)
+    external_image_url = models.URLField(blank=True)
+    is_published = models.BooleanField(default=True)
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='news_posts',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    @property
+    def has_image(self):
+        return bool(self.image_bytes or self.external_image_url)
+
+    @property
+    def display_excerpt(self):
+        if self.summary:
+            return self.summary
+        text = ' '.join((self.body or '').split())
+        return (text[:180] + '…') if len(text) > 180 else text
+
+    def __str__(self):
+        return self.title

@@ -5,7 +5,8 @@ import re
 from django.conf import settings
 from urllib import request as urlrequest, error as urlerror
 
-from django.http import JsonResponse
+from django.db.utils import OperationalError
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
@@ -15,7 +16,7 @@ from django.core.management import call_command
 from django.views.decorators.http import require_GET, require_POST
 
 from .fixtures import get_fixtures_data
-from .models import SupportMessage, SupportTicket, UserProfile
+from .models import NewsPost, SupportMessage, SupportTicket, UserProfile
 
 logger = logging.getLogger(__name__)
 
@@ -125,11 +126,58 @@ COACHES = [
 def home_view(request):
     fixtures_data = get_fixtures_data()
     home_matches = fixtures_data['upcoming_matches'][:4] or fixtures_data['past_matches'][:4]
+    try:
+        home_news = list(NewsPost.objects.filter(is_published=True)[:3])
+    except OperationalError:
+        home_news = []
     return render(request, 'home.html', {
         'coaches': COACHES,
         'home_matches': home_matches,
         'has_upcoming_matches': bool(fixtures_data['upcoming_matches']),
+        'home_news': home_news,
     })
+
+def news_list_view(request):
+    selected_cat = (request.GET.get('category') or '').strip()
+    valid_cats = [c[0] for c in NewsPost.CATEGORY_CHOICES]
+    qs = NewsPost.objects.filter(is_published=True)
+    if selected_cat in valid_cats:
+        qs = qs.filter(category=selected_cat)
+    else:
+        selected_cat = ''
+    posts = list(qs)
+    featured = posts[0] if posts else None
+    rest_posts = posts[1:] if len(posts) > 1 else []
+    return render(request, 'news.html', {
+        'featured_post': featured,
+        'news_posts': rest_posts,
+        'categories': valid_cats,
+        'selected_cat': selected_cat,
+    })
+
+def news_detail_view(request, pk):
+    post = get_object_or_404(NewsPost, pk=pk)
+    can_preview = request.user.is_authenticated and (
+        request.user.is_superuser or getattr(request.user, 'role', '') in {'owner', 'head_coach', 'coach'}
+    )
+    if not post.is_published and not can_preview:
+        raise Http404
+    related_posts = list(NewsPost.objects.filter(is_published=True).exclude(pk=post.pk)[:3])
+    return render(request, 'news_detail.html', {
+        'post': post,
+        'related_posts': related_posts,
+    })
+
+def news_image_view(request, pk):
+    post = get_object_or_404(NewsPost, pk=pk)
+    can_preview = request.user.is_authenticated and (
+        request.user.is_superuser or getattr(request.user, 'role', '') in {'owner', 'head_coach', 'coach'}
+    )
+    if not post.image_bytes or (not post.is_published and not can_preview):
+        raise Http404
+    resp = HttpResponse(bytes(post.image_bytes), content_type=post.image_mime or 'image/jpeg')
+    resp['Cache-Control'] = 'public, max-age=86400'
+    return resp
 
 def schedule_view(request):
     return render(request, 'schedule.html')
