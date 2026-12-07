@@ -12,9 +12,9 @@
             </h1>
             <p class="hero-lead">
                 {% if site_language == 'en' %}
-                Structured football and goalkeeper training in Varna, led by former Cherno More players and Bulgaria futsal internationals. First session is free.
+                Real football and goalkeeper training in Varna with coaches who have played in Cherno More and Bulgaria’s national futsal team. The first session is free — our only promise is your kids will actually sleep at bedtime.
                 {% else %}
-                Целогодишни футболни тренировки и вратарска подготовка във Варна под ръководството на треньори с кариера в „Черно море“ и националния отбор по футзал.
+                Истински футболни и вратарски тренировки във Варна с треньори, минали през „Черно море“ и националния отбор по футзал. Първата тренировка е безплатна — обещаваме единствено, че вечер ще заспят по-рано.
                 {% endif %}
             </p>
             <div class="actions">
@@ -101,8 +101,8 @@
     <div class="wrap">
         <div class="section-heading">
             <div>
-                <p class="eyebrow">{% if site_language == 'en' %}Academy programs{% else %}Програми на школата{% endif %}</p>
-                <h2 id="offer-title">{% if site_language == 'en' %}What we offer{% else %}Какво предлагаме{% endif %}</h2>
+                <p class="eyebrow">{% if site_language == 'en' %}On the pitch{% else %}На терена{% endif %}</p>
+                <h2 id="offer-title">{% if site_language == 'en' %}How we train{% else %}Как тренираме при нас{% endif %}</h2>
             </div>
             <a class="text-link" href="{% url 'team:schedule' %}">{% if site_language == 'en' %}Full weekly schedule{% else %}Виж пълния график{% endif %} →</a>
         </div>
@@ -115,7 +115,7 @@
                 <div class="offer-body">
                     <div class="offer-meta">{% if site_language == 'en' %}Mon · Wed · Thu · 18:00–19:00{% else %}Пон · Сря · Четв · 18:00–19:00{% endif %}</div>
                     <h3>{% if site_language == 'en' %}Children’s group (8–12 yrs){% else %}Детска група (8–12 години){% endif %}</h3>
-                    <p>{% if site_language == 'en' %}Ball mastery, first touch, passing, coordination and small-sided games in an organized team environment at Studentska pitch.{% else %}Работа с топка, координация, първо докосване, подаване и отборна игра на СК „Студентска“ — игрище „Жечка Карамфилова“.{% endif %}</p>
+                    <p>{% if site_language == 'en' %}Loads of touches on the ball, passing, coordination, and real matches on Zhechka Karamfilova Pitch. Fewer screens, more muddy football socks.{% else %}Много работа с топка, подаване, координация и истински мачове на игрище „Жечка Карамфилова“. По-малко телефон вкъщи, повече усмивки и калци на терена.{% endif %}</p>
                 </div>
             </article>
 
@@ -126,7 +126,7 @@
                 <div class="offer-body">
                     <div class="offer-meta">{% if site_language == 'en' %}Mon · Wed · Fri · 20:00–21:00{% else %}Пон · Сря · Пет · 20:00–21:00{% endif %}</div>
                     <h3>{% if site_language == 'en' %}Youth group (13–16 yrs){% else %}Юношеска група (13–16 години){% endif %}</h3>
-                    <p>{% if site_language == 'en' %}Higher-tempo tactical sessions, 1v1 duels, positioning, transition play and athletic conditioning.{% else %}По-интензивни тренировки за тактическа дисциплина, игра 1 на 1, позициониране и физическа подготовка.{% endif %}</p>
+                    <p>{% if site_language == 'en' %}Higher tempo, proper 1v1 duels, smart positioning, and real match discipline — built for teenagers who actually want to compete.{% else %}Тук темпото се вдига: здрави единоборства 1 на 1, тактическа дисциплина, позициониране и характер за момчета, които искат истински футбол.{% endif %}</p>
                 </div>
             </article>
 
@@ -137,7 +137,7 @@
                 <div class="offer-body">
                     <div class="offer-meta">{% if site_language == 'en' %}Included in both age groups{% else %}Включено в двете групи{% endif %}</div>
                     <h3>{% if site_language == 'en' %}Goalkeeper training{% else %}Вратарска подготовка{% endif %}</h3>
-                    <p>{% if site_language == 'en' %}Handling, reflexes, shot-stopping, positioning and footwork built directly into the 8–12 and 13–16 group sessions.{% else %}Ловене, рефлекси, позициониране, игра с крака и увереност на вратата като част от заниманията на двете възрастови групи.{% endif %}</p>
+                    <p>{% if site_language == 'en' %}For the brave ones who don’t mind diving for the ball — reflexes, handling, positioning, and distribution built right into group sessions.{% else %}За смелите, които не се притесняват да се хвърлят за топката — рефлекси, позициониране и игра с крака директно по време на груповите занимания.{% endif %}</p>
                 </div>
             </article>
 
@@ -148,7 +148,7 @@
                 <div class="offer-body">
                     <div class="offer-meta">{% if site_language == 'en' %}By appointment · ul. Fernando Magellan{% else %}По уговорка · ул. „Фернандо Магелан“{% endif %}</div>
                     <h3>{% if site_language == 'en' %}Individual 1-on-1 sessions{% else %}Индивидуални тренировки{% endif %}</h3>
-                    <p>{% if site_language == 'en' %}Focused personal sessions tailored to shooting, ball control, speed and position-specific habits.{% else %}Персонални занимания за техника, удар, бързина и детайли по поста на играча — в удобен ден и час.{% endif %}</p>
+                    <p>{% if site_language == 'en' %}Just the player, the ball, and the coach on ul. Fernando Magellan — sharpening first touch, finishing, and weak-foot confidence.{% else %}Когато искате да изчистим точно удара, спирането или слабия крак — само играчът, топката и треньорът на ул. „Фернандо Магелан“.{% endif %}</p>
                 </div>
             </article>
         </div>
@@ -167,15 +167,15 @@
             <ul class="club-checklist">
                 <li>
                     <strong>{% if site_language == 'en' %}Two Varna locations{% else %}Две бази във Варна{% endif %}</strong>
-                    <span>{% if site_language == 'en' %}Group training at Studentska Sports Ground (Zhechka Karamfilova Pitch); individual work on ul. Fernando Magellan.{% else %}Групови тренировки на СК „Студентска“ (игр. „Жечка Карамфилова“) и индивидуални занимания на ул. „Фернандо Магелан“.{% endif %}</span>
+                    <span>{% if site_language == 'en' %}Group sessions are at Studentska Sports Ground (Zhechka Karamfilova Pitch); 1-on-1 training on ul. Fernando Magellan.{% else %}Груповите тренировки са на СК „Студентска“ (игр. „Жечка Карамфилова“), а индивидуалните — на ул. „Фернандо Магелан“. Без излишно обикаляне из града.{% endif %}</span>
                 </li>
                 <li>
                     <strong>{% if site_language == 'en' %}No prior experience needed{% else %}Без изискване за предишен опит{% endif %}</strong>
-                    <span>{% if site_language == 'en' %}Children can join mid-month or mid-season. There is currently no fixed cap on places.{% else %}Приемаме както начинаещи, така и деца с опит — включване е възможно и по средата на месеца.{% endif %}</span>
+                    <span>{% if site_language == 'en' %}Never kicked a ball before? Even better — fewer bad habits to fix. Kids can join mid-month anytime.{% else %}Детето не е тренирало досега? Още по-добре — няма да му оправяме стари навици. Приемаме и по средата на месеца.{% endif %}</span>
                 </li>
                 <li>
                     <strong>{% if site_language == 'en' %}Gear for the first session{% else %}Какво да носите на терена{% endif %}</strong>
-                    <span>{% if site_language == 'en' %}Comfortable sportswear, football socks, water and goalkeeper gloves (for goalkeepers).{% else %}Спортно облекло, калци, вода и вратарски ръкавици (ако детето е вратар).{% endif %}</span>
+                    <span>{% if site_language == 'en' %}Normal sportswear, football socks, water bottle, and goalkeeper gloves if playing in goal. Gold-plated boots not required.{% else %}Обикновени спортни дрехи, калци, вода и вратарски ръкавици (ако ще пази на вратата). Златните бутонки не са задължителни.{% endif %}</span>
                 </li>
             </ul>
             <div class="actions">
@@ -214,8 +214,8 @@
     <div class="wrap contact-banner-clean">
         <div>
             <p class="eyebrow eyebrow-pitch">{% if site_language == 'en' %}Direct contact · Varna{% else %}Директна връзка · Варна{% endif %}</p>
-            <h2>{% if site_language == 'en' %}Book a free trial session{% else %}Уговорете безплатна първа тренировка{% endif %}</h2>
-            <p>{% if site_language == 'en' %}Call Head Coach Blagovest Marev directly to pick the right group and time.{% else %}Обадете се на главния треньор Благовест Марев, за да изберем подходящата група и ден.{% endif %}</p>
+            <h2>{% if site_language == 'en' %}Ready to hit the pitch? Book a free trial{% else %}Готови ли сте да излезем на терена?{% endif %}</h2>
+            <p>{% if site_language == 'en' %}Call Head Coach Blagovest Marev directly — no forms, no call centers, we pick the right group in two minutes.{% else %}Звъннете директно на главния треньор Благовест Марев — без дълги форми и кол центрове, за 2 минути избираме подходящата група.{% endif %}</p>
         </div>
         <a class="button" href="tel:+359899173417">089 917 3417 <span aria-hidden="true">↗</span></a>
     </div>

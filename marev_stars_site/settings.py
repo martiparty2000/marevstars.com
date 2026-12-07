@@ -10,8 +10,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'development-only-change-me')
 DEBUG = os.environ.get('DEBUG', 'False').lower() == 'true'
-ALLOWED_HOSTS = ['.onrender.com', 'localhost', '127.0.0.1']
-CSRF_TRUSTED_ORIGINS = ['https://*.onrender.com']
+extra_hosts = [h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',') if h.strip()]
+ALLOWED_HOSTS = ['.onrender.com', 'localhost', '127.0.0.1', *extra_hosts]
+extra_csrf = [o.strip() for o in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
+CSRF_TRUSTED_ORIGINS = ['https://*.onrender.com', *extra_csrf]
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
@@ -104,11 +106,13 @@ BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '')
 BREVO_SENDER_EMAIL = os.environ.get('BREVO_SENDER_EMAIL', 'marevstars.support@gmail.com')
 BREVO_SENDER_NAME = os.environ.get('BREVO_SENDER_NAME', 'Marev Stars')
 
-# Auth & "Remember me" session duration (30 days)
+# Auth & persistent session duration (stay signed in across browser restarts for 30 days)
 LOGIN_URL = 'team:login'
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 30
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 SESSION_SAVE_EVERY_REQUEST = True
 SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
 if not DEBUG and (os.environ.get('RENDER') or os.environ.get('RENDER_EXTERNAL_HOSTNAME') or database_url):
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True

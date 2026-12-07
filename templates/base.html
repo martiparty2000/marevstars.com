@@ -4,7 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="{% if site_language == 'en' %}Marev Stars FC — youth football academy in Varna for ages 8 to 16. Group training, goalkeeper work, individual sessions and coaching staff.{% else %}ФК Марев Старс — футболна школа във Варна за деца и юноши от 8 до 16 години. Групови и индивидуални тренировки, вратарска подготовка и опитни треньори.{% endif %}">
+    <meta name="description" content="{% if site_language == 'en' %}Marev Stars FC — youth football academy in Varna for ages 8 to 16. Group training, goalkeeper work, individual sessions and real former pro coaches.{% else %}ФК Марев Старс — футболна школа във Варна за деца и юноши от 8 до 16 години. Тренировки с истински футболни треньори, вратарска подготовка и безплатна пробна тренировка.{% endif %}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{% if site_language == 'en' %}Marev Stars FC{% else %}ФК Марев Старс{% endif %}">
+    <meta property="og:title" content="{% if site_language == 'en' %}Marev Stars FC | Youth Football Academy Varna{% else %}ФК Марев Старс | Футболна школа Варна{% endif %}">
+    <meta property="og:description" content="{% if site_language == 'en' %}Youth football and goalkeeper training in Varna for ages 8–16. First session is free.{% else %}Футболни и вратарски тренировки във Варна за деца 8–16 г. Първата тренировка е безплатна.{% endif %}">
     <meta name="theme-color" content="#071726">
     <title>{% block title %}{% if site_language == 'en' %}Marev Stars FC | Varna{% else %}ФК Марев Старс | Варна{% endif %}{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">

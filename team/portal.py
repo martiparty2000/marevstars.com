@@ -103,9 +103,9 @@ def _issue_otp(user, remember_me=True, purpose='login', target_email='', base_ur
     return otp, delivery
 
 
-def _complete_login(request, user, remember_me):
+def _complete_login(request, user, remember_me=True):
     login(request, user, backend='django.contrib.auth.backends.ModelBackend')
-    request.session.set_expiry(REMEMBER_ME_SECONDS if remember_me else 0)
+    request.session.set_expiry(REMEMBER_ME_SECONDS)
     next_url = request.session.pop('post_login_next', '')
     if next_url:
         return redirect(next_url)
@@ -123,7 +123,7 @@ def login_view(request):
     if request.method == 'POST':
         identifier_value = request.POST.get('email', '').strip()
         password = request.POST.get('password', '')
-        remember_me = request.POST.get('remember_me') == 'on'
+        remember_me = request.POST.get('remember_me', 'on') == 'on'
         next_url = request.POST.get('next', '').strip()
         if next_url.startswith('/'):
             request.session['post_login_next'] = next_url

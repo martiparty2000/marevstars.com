@@ -61,11 +61,10 @@ class PortalAuthAdminAndCheckoutTests(TestCase):
         )
 
     def test_always_on_2fa_login_email_password_and_google_sheet_rows(self):
-        # Owner login -> 2FA required
+        # Owner login -> 2FA required (always stays signed in 30 days even if checkbox omitted)
         resp = self.client.post(reverse('team:login'), {
             'email': 'martin.dimitrov1020@gmail.com',
             'password': 'OwnerPassword123!',
-            'remember_me': 'on',
         })
         self.assertRedirects(resp, reverse('team:verify_2fa'))
         otp = EmailOTP.objects.get(user=self.owner, purpose='login', is_used=False)
@@ -74,6 +73,7 @@ class PortalAuthAdminAndCheckoutTests(TestCase):
         ok = self.client.post(reverse('team:verify_2fa'), {'action': 'verify', 'code': otp.code})
         self.assertRedirects(ok, reverse('team:staff_dashboard'))
         self.assertGreater(self.client.session.get_expiry_age(), 60 * 60 * 24 * 20)
+        self.assertFalse(self.client.session.get_expire_at_browser_close())
 
         # Create parent account from Custom Admin Panel (with phone)
         create = self.client.post(reverse('team:staff_dashboard'), {

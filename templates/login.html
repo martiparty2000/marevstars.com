@@ -13,9 +13,9 @@
         </div>
         <p class="auth-note">
             {% if site_language == 'en' %}
-            Log in with the email and password provided by the club administrator to manage your account and pay the monthly training fee.
+            Sign in with your club email and password. Once inside, your browser stays signed in for 30 days — no need to re-login every time you close the tab.
             {% else %}
-            Влезте с имейла и паролата, предоставени от клуба, за да управлявате профила си и да платите месечната такса.
+            Влезте с имейла и паролата си от клуба. Оставате в профила си за 30 дни — без да се логвате наново при всяко затваряне на сайта.
             {% endif %}
         </p>
 
@@ -41,7 +41,7 @@
             <div class="login-links-row">
                 <label class="remember-row">
                     <input type="checkbox" name="remember_me" checked>
-                    <span>{% if site_language == 'en' %}Remember me (30 days){% else %}Запомни ме (30 дни){% endif %}</span>
+                    <span>{% if site_language == 'en' %}Stay signed in (30 days){% else %}Остани в профила (30 дни){% endif %}</span>
                 </label>
                 <a class="text-link forgot-link" href="{% url 'team:forgot_password' %}">{% if site_language == 'en' %}Forgot password?{% else %}Забравена парола?{% endif %}</a>
             </div>
