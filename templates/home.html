@@ -78,8 +78,10 @@
                     <div class="match-score-pill">
                         {% if m.has_result %}
                             {{ m.home_score }} : {{ m.away_score }}
-                        {% else %}
+                        {% elif has_upcoming_matches %}
                             VS
+                        {% else %}
+                            {% if site_language == 'en' %}Postponed{% else %}Отложен{% endif %}
                         {% endif %}
                     </div>
                     <div class="match-team {% if 'Марев' in m.away_team %}is-club{% endif %}">{{ m.away_team }}</div>

@@ -44,6 +44,10 @@ class PublicPagesTests(TestCase):
         self.assertContains(response, 'band-matches')
         self.assertContains(response, 'band-cta-pitch')
         self.assertContains(response, reverse('team:fixtures'))
+        self.assertContains(response, '0 : 2')
+        fixtures_page = self.client.get(reverse('team:fixtures'), {'lang': 'bg'})
+        self.assertContains(fixtures_page, '1 : 0')
+        self.assertContains(fixtures_page, 'Отложен')
 
 
 class PortalAuthAdminAndCheckoutTests(TestCase):

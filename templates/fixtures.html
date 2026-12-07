@@ -37,7 +37,7 @@
             <time datetime="{{ match.match_date|date:'Y-m-d' }}"><span>{{ match.match_date|date:'d' }}</span> {{ match.match_date|date:'F' }}<small>{{ match.match_date|date:'Y' }} · {{ match.match_time|time:'H:i' }}</small></time>
             <div class="fixture-teams">
                 <strong>{{ match.home_team }}</strong>
-                <span>{% if match.has_result %}{{ match.home_score }} : {{ match.away_score }}{% else %}—{% endif %}</span>
+                <span>{% if match.has_result %}{{ match.home_score }} : {{ match.away_score }}{% else %}{% if site_language == 'en' %}Postponed{% else %}Отложен{% endif %}{% endif %}</span>
                 <strong>{{ match.away_team }}</strong>
             </div>
             <div class="fixture-place">
