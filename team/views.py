@@ -1,6 +1,8 @@
+import base64
 import html
 import json
 import logging
+import quopri
 import re
 import secrets
 from email.utils import parseaddr
@@ -569,6 +571,50 @@ def _read_json(request):
         return {}
 
 
+def _clean_inbound_email_text(raw_text):
+    """Decode leftover quoted-printable/base64 fragments and strip Gmail quote blocks."""
+    text = str(raw_text or '').replace('\r\n', '\n').strip()
+    if not text:
+        return '(Пратено без текст)'
+
+    if re.search(r'=(?:[0-9A-F]{2})', text):
+        try:
+            decoded_qp = quopri.decodestring(text.encode('latin-1', errors='ignore')).decode('utf-8', errors='replace').strip()
+            if decoded_qp:
+                text = decoded_qp
+        except Exception:
+            pass
+
+    compact_b64 = re.sub(r'\s+', '', text)
+    if (
+        len(compact_b64) >= 16
+        and len(compact_b64) % 4 == 0
+        and re.fullmatch(r'[A-Za-z0-9+/]+={0,2}', compact_b64)
+        and ' ' not in text
+    ):
+        try:
+            decoded_b64 = base64.b64decode(compact_b64, validate=True).decode('utf-8', errors='strict').strip()
+            if decoded_b64 and any(ch.isalpha() for ch in decoded_b64):
+                text = decoded_b64
+        except Exception:
+            pass
+
+    quote_patterns = (
+        r'\n(?:On\s+.+?\s+wrote:|На\s+.+?\s+написа:)\s*\n[\s\S]*$',
+        r'\n-{2,}\s*(?:Forwarded message|Original Message|Препратено съобщение)\s*-{2,}[\s\S]*$',
+    )
+    for pat in quote_patterns:
+        stripped = re.sub(pat, '', text, flags=re.IGNORECASE).strip()
+        if stripped:
+            text = stripped
+
+    lines = text.splitlines()
+    while lines and lines[-1].lstrip().startswith('>'):
+        lines.pop()
+    cleaned = '\n'.join(lines).strip()
+    return (cleaned or text)[:2000]
+
+
 @csrf_exempt
 @require_POST
 def support_inbound_email(request):
@@ -585,28 +631,37 @@ def support_inbound_email(request):
         return JsonResponse({'ok': False, 'error': 'Invalid sender'}, status=400)
 
     subject = str(data.get('subject') or 'Ново запитване').strip()[:255]
-    text = str(data.get('text') or '').strip()[:2000] or '(Пратено без текст)'
+    text = _clean_inbound_email_text(data.get('text') or '')
     message_id = str(data.get('message_id') or '').strip()[:255]
+    ref_blob = f"{data.get('in_reply_to') or ''} {data.get('references') or ''}"
+    ref_ids = [m.strip() for m in re.findall(r'<[^>\s]+>', ref_blob) if m.strip()]
 
+    existing = None
     match = re.search(r'\[#(\d+)\]', subject)
     if match:
-        ticket_id = int(match.group(1))
-        existing = SupportTicket.objects.filter(pk=ticket_id).first()
-        if existing is not None:
-            if existing.status == 'archived':
-                if not existing.sender_email:
-                    existing.sender_email = clean_email
-                    existing.save(update_fields=['sender_email'])
-                send_support_already_closed_email(existing)
-                return JsonResponse({'ok': True, 'ticket_id': existing.pk, 'action': 'already_closed_autoreply'})
-            SupportMessage.objects.create(ticket=existing, author_type='visitor', text=text)
-            existing.status = 'active'
-            if message_id:
-                existing.email_message_id = message_id
+        existing = SupportTicket.objects.filter(pk=int(match.group(1))).first()
+    if existing is None and ref_ids:
+        existing = (
+            SupportTicket.objects.filter(email_message_id__in=ref_ids)
+            .order_by('-updated_at')
+            .first()
+        )
+
+    if existing is not None:
+        if existing.status == 'archived':
             if not existing.sender_email:
                 existing.sender_email = clean_email
-            existing.save(update_fields=['status', 'email_message_id', 'sender_email', 'updated_at'])
-            return JsonResponse({'ok': True, 'ticket_id': existing.pk, 'action': 'appended'})
+                existing.save(update_fields=['sender_email'])
+            send_support_already_closed_email(existing)
+            return JsonResponse({'ok': True, 'ticket_id': existing.pk, 'action': 'already_closed_autoreply'})
+        SupportMessage.objects.create(ticket=existing, author_type='visitor', text=text)
+        existing.status = 'active'
+        if message_id:
+            existing.email_message_id = message_id
+        if not existing.sender_email:
+            existing.sender_email = clean_email
+        existing.save(update_fields=['status', 'email_message_id', 'sender_email', 'updated_at'])
+        return JsonResponse({'ok': True, 'ticket_id': existing.pk, 'action': 'appended'})
 
     title_clean = re.sub(r'^(re|fw|fwd):\s*', '', subject, flags=re.IGNORECASE).strip()[:115] or _support_title(text)
     ticket = SupportTicket.objects.create(

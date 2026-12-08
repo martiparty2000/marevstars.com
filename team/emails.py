@@ -122,7 +122,7 @@ def _render_club_email_html(
           <td style="padding:28px 28px 24px;color:#e8f1f8;">
             <h1 style="margin:0 0 12px;font-size:22px;font-weight:800;color:#ffffff;line-height:1.3;">{html.escape(title)}</h1>
             <p style="margin:0 0 10px;font-size:15px;line-height:1.6;color:#d6e4f0;">{html.escape(greeting)}</p>
-            <p style="margin:0 0 18px;font-size:15px;line-height:1.6;color:#b8cde0;">{html.escape(intro)}</p>
+            <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#b8cde0;">{html.escape(intro)}</p>
             {highlight_html}
             {details_html}
             {cta_html}
@@ -451,22 +451,9 @@ def send_support_auto_received_email(ticket, base_url=''):
         'Здравейте!\n\n'
         f'Получихме вашето съобщение на support@marevstars.com (Билет #{ticket.pk}).\n'
         'Екипът ни го преглежда и ще ви отговори директно по имейл възможно най-скоро.\n\n'
-        'Полезно междувременно:\n'
-        '- Първата тренировка е безплатна (възрастови групи 8–12 и 13–16 г.)\n'
-        '- Директен телефон (Благовест Марев): 089 917 3417\n'
-        f'- График: {origin}/schedule/\n'
-        f'- U15 Първенство: {origin}/programa/\n\n'
+        'Можете просто да отговорите на този имейл, ако желаете да добавите още информация.\n\n'
         'Поздрави,\n'
         'Екипът на ФК Марев Старс · Варна\n'
-    )
-    highlight_html = (
-        '<div style="margin:16px 0;padding:18px;border-radius:12px;'
-        'background:#081a2b;border:1px solid #2b4d6d;">'
-        f'<div style="font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#e7bd53;margin-bottom:8px;">БИЛЕТ #{ticket.pk} · ПРИЕТО ЗАПИТВАНЕ</div>'
-        '<p style="margin:0 0 6px;font-size:14px;color:#d6e4f0;">• Първата тренировка е безплатна (8–12 и 13–16 г.)</p>'
-        '<p style="margin:0 0 6px;font-size:14px;color:#d6e4f0;">• Директна връзка с треньор Благовест Марев: <strong style="color:#f3cd64;">089 917 3417</strong></p>'
-        f'<p style="margin:0;font-size:14px;color:#d6e4f0;">• Сайт на клуба: <a href="{html.escape(origin)}/schedule/" style="color:#8fd2ff;">График</a> · <a href="{html.escape(origin)}/programa/" style="color:#8fd2ff;">Мачове</a> · <a href="{html.escape(origin)}/news/" style="color:#8fd2ff;">Новини</a></p>'
-        '</div>'
     )
     html_body = _render_club_email_html(
         base_url=origin,
@@ -474,7 +461,7 @@ def send_support_auto_received_email(ticket, base_url=''):
         title='Получихме вашето съобщение!',
         greeting='Здравейте,',
         intro='Благодарим ви, че ни писахте на support@marevstars.com. Екипът ни ще ви отговори директно в този имейл разговор скоро.',
-        highlight_html=highlight_html,
+        highlight_html='',
         details=[('Номер на билет', f'#{ticket.pk}'), ('Тема', ticket.email_subject or ticket.title)],
         footer_note='Можете просто да отговорите на този имейл, ако желаете да добавите още информация.',
     )
@@ -504,10 +491,12 @@ def send_support_staff_reply_email(ticket, reply_text, staff_name='', base_url='
         f'Отговор от: {sender_label} (ФК Марев Старс · Варна)\n'
         f'Билет #{ticket.pk} · При нужда отговорете директно на този имейл или звъннете на 089 917 3417.\n'
     )
+    clean_reply = reply_text.strip()
+    reply_html = html.escape(clean_reply).replace('\r\n', '\n').replace('\n', '<br>')
     highlight_html = (
-        '<div style="margin:14px 0 18px;padding:18px;border-left:4px solid #e7bd53;'
-        'border-radius:10px;background:#081a2b;color:#ffffff;font-size:15px;line-height:1.65;white-space:pre-wrap;">'
-        f'{html.escape(reply_text)}'
+        '<div style="margin:0 0 12px;padding:12px 16px;border-left:4px solid #e7bd53;'
+        'border-radius:8px;background:#081a2b;color:#ffffff;font-size:15px;line-height:1.5;">'
+        f'{reply_html}'
         '</div>'
     )
     html_body = _render_club_email_html(
@@ -537,7 +526,7 @@ def send_support_closed_email(ticket, staff_name='', base_url=''):
         return {'sent': False, 'method': 'missing_email'}
 
     origin = resolve_base_url() if not base_url else base_url.rstrip('/')
-    subject = f'[#{ticket.pk}] Запитването е изпълнено и затворено — ФК Марев Старс'
+    subject = _support_subject_line(ticket, prefix='Re:')
     text_body = (
         'Здравейте!\n\n'
         f'Вашето запитване (Билет #{ticket.pk}) беше маркирано като Изпълнено и билетът е затворен.\n'

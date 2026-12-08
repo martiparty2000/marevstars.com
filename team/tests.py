@@ -786,41 +786,69 @@ class SupportAutoReplyAndPortalUITests(TestCase):
                 self.assertEqual(mail.outbox[0].to, ['parent.q@example.com'])
                 self.assertIn(f'[#{ticket.pk}]', mail.outbox[0].subject)
                 self.assertIn('cid:club-logo', mail.outbox[0].alternatives[0][0])
+                self.assertNotIn('Първата тренировка е безплатна', mail.outbox[0].alternatives[0][0])
 
-                # Admin Panel Support tab displays ticket, sends reply email, and sends closed email on Изпълнен
+                # Admin Panel Support tab displays 3 sections (Waiting Answer, In Progress, Archived)
                 self.client.force_login(owner)
                 dash = self.client.get(reverse('team:staff_dashboard'), {'tab': 'support'})
                 self.assertEqual(dash.status_code, 200)
                 self.assertContains(dash, 'data-admin-tab="support"')
+                self.assertContains(dash, 'data-support-sec="waiting"')
+                self.assertContains(dash, 'data-support-sec="progress"')
+                self.assertContains(dash, 'data-support-sec="archived"')
                 self.assertContains(dash, 'parent.q@example.com')
 
                 mail.outbox.clear()
                 reply_resp = self.client.post(reverse('team:staff_dashboard'), {
                     'action': 'support_reply',
                     'active_tab': 'support',
+                    'support_sec': 'waiting',
                     'ticket_id': ticket.pk,
                     'reply_text': 'Заповядайте в понеделник от 18:00 на СК Студентска!',
                 })
-                self.assertRedirects(reply_resp, reverse('team:staff_dashboard') + '?tab=support')
+                self.assertRedirects(reply_resp, reverse('team:staff_dashboard') + '?tab=support&ssec=waiting')
                 ticket.refresh_from_db()
                 self.assertEqual(ticket.status, 'handled')
                 self.assertEqual(len(mail.outbox), 1)
                 self.assertEqual(mail.outbox[0].to, ['parent.q@example.com'])
                 self.assertIn('Заповядайте в понеделник', mail.outbox[0].alternatives[0][0])
+                self.assertNotIn('white-space:pre-wrap', mail.outbox[0].alternatives[0][0])
 
-                # Marking status Изпълнен closes ticket & sends automatic closed email
+                # Gmail reply referencing thread moves ticket back to Waiting Answer and strips quote history
+                reply_inbound = self.client.post(
+                    reverse('team:support_inbound_email'),
+                    data=json.dumps({
+                        'from_email': 'parent.q@example.com',
+                        'subject': 'Re: Пробна тренировка за 10 г.',
+                        'in_reply_to': '<msg-1@example.com>',
+                        'references': '<msg-1@example.com>',
+                        'text': 'Благодаря, ще бъдем там!\n\nOn Tue, Dec 8, 2026 at 8:00 PM Marev Stars wrote:\n> Заповядайте',
+                        'message_id': '<msg-2@example.com>',
+                    }),
+                    content_type='application/json',
+                    HTTP_X_SUPPORT_WEBHOOK_SECRET='secret-sup-123',
+                )
+                self.assertEqual(reply_inbound.status_code, 200)
+                self.assertEqual(reply_inbound.json()['action'], 'appended')
+                ticket.refresh_from_db()
+                self.assertEqual(ticket.status, 'active')
+                self.assertEqual(ticket.messages.order_by('-pk').first().text, 'Благодаря, ще бъдем там!')
+
+                # Marking status Изпълнен closes ticket & sends automatic closed email in the same thread
                 mail.outbox.clear()
                 close_resp = self.client.post(reverse('team:staff_dashboard'), {
                     'action': 'support_close',
                     'active_tab': 'support',
+                    'support_sec': 'progress',
                     'ticket_id': ticket.pk,
                 })
-                self.assertRedirects(close_resp, reverse('team:staff_dashboard') + '?tab=support')
+                self.assertRedirects(close_resp, reverse('team:staff_dashboard') + '?tab=support&ssec=progress')
                 ticket.refresh_from_db()
                 self.assertEqual(ticket.status, 'archived')
                 self.assertEqual(ticket.get_status_display(), 'Изпълнен')
                 self.assertEqual(len(mail.outbox), 1)
                 self.assertEqual(mail.outbox[0].to, ['parent.q@example.com'])
+                self.assertIn(f'[#{ticket.pk}]', mail.outbox[0].subject)
                 self.assertIn('Изпълнен', mail.outbox[0].alternatives[0][0])
 
                 # Replying by email to a closed ticket sends automatic "already closed" reply

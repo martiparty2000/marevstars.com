@@ -16,7 +16,21 @@
 export default {
   async email(message, env, ctx) {
     const forwardTo = (env.FORWARD_TO || 'marevstars.support@gmail.com').trim();
-    await message.forward(forwardTo);
+    const webhookUrl = (env.SITE_WEBHOOK_URL || 'https://marevstars.com/support/inbound-email/').trim();
+    const secret = (env.SUPPORT_WEBHOOK_SECRET || '').trim();
+
+    let rawText = '';
+    try {
+      rawText = await new Response(message.raw).text();
+    } catch (err) {
+      console.error('[support-worker] failed reading raw body:', err);
+    }
+
+    try {
+      await message.forward(forwardTo);
+    } catch (err) {
+      console.error('[support-worker] message.forward failed:', err);
+    }
 
     const fromRaw = (message.from || '').trim();
     const fromLower = fromRaw.toLowerCase();
@@ -44,20 +58,19 @@ export default {
       return;
     }
 
-    const webhookUrl = (env.SITE_WEBHOOK_URL || 'https://marevstars.com/support/inbound-email/').trim();
-    const secret = (env.SUPPORT_WEBHOOK_SECRET || '').trim();
     if (!secret) {
       console.log('[support-worker] SUPPORT_WEBHOOK_SECRET not set; forwarded only.');
       return;
     }
 
-    const rawText = await new Response(message.raw).text();
-    const plainBody = extractPlainText_(rawText);
+    const plainBody = rawText ? extractPlainText_(rawText) : '';
     const subject = (message.headers.get('subject') || 'Ново запитване').trim();
     const messageId = (message.headers.get('message-id') || '').trim();
+    const inReplyTo = (message.headers.get('in-reply-to') || '').trim();
+    const references = (message.headers.get('references') || '').trim();
 
-    ctx.waitUntil(
-      fetch(webhookUrl, {
+    try {
+      const res = await fetch(webhookUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -66,22 +79,86 @@ export default {
         body: JSON.stringify({
           from_email: fromRaw,
           subject,
-          text: plainBody || '(Съобщението няма текстов вариант)',
+          text: plainBody || `(${subject})`,
           message_id: messageId,
+          in_reply_to: inReplyTo,
+          references,
         }),
-      })
-    );
+      });
+      console.log('[support-worker] webhook response:', res.status);
+    } catch (err) {
+      console.error('[support-worker] webhook fetch failed:', err);
+    }
   },
 };
 
-function extractPlainText_(raw) {
+function decodeBase64Utf8_(b64) {
+  try {
+    const clean = b64.replace(/\s+/g, '');
+    const bin = atob(clean);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+  } catch {
+    return b64;
+  }
+}
+
+function decodeQuotedPrintableUtf8_(qp) {
+  const unfolded = qp.replace(/=\r?\n/g, '');
+  const bytes = [];
+  for (let i = 0; i < unfolded.length; i++) {
+    if (unfolded[i] === '=' && /^[0-9A-Fa-f]{2}$/.test(unfolded.slice(i + 1, i + 3))) {
+      bytes.push(parseInt(unfolded.slice(i + 1, i + 3), 16));
+      i += 2;
+    } else {
+      const code = unfolded.charCodeAt(i);
+      bytes.push(code <= 0xff ? code : 0x3f);
+    }
+  }
+  return new TextDecoder('utf-8', { fatal: false }).decode(new Uint8Array(bytes));
+}
+
+function decodePart_(headers, body) {
+  const encMatch = headers.match(/Content-Transfer-Encoding:\s*([^\r\n;]+)/i);
+  const enc = (encMatch ? encMatch[1] : '').trim().toLowerCase();
+  if (enc === 'base64') return decodeBase64Utf8_(body);
+  if (enc === 'quoted-printable') return decodeQuotedPrintableUtf8_(body);
+  return body;
+}
+
+function findMimePart_(raw, depth = 0) {
+  if (depth > 4) return null;
   const splitIdx = raw.search(/\r?\n\r?\n/);
-  const body = splitIdx !== -1 ? raw.slice(splitIdx).trim() : raw.trim();
-  // Try pulling text/plain MIME part cleanly if multipart
-  const plainMatch = body.match(/Content-Type:\s*text\/plain[\s\S]*?\r?\n\r?\n([\s\S]*?)(?:\r?\n--|$)/i);
-  const candidate = plainMatch ? plainMatch[1] : body;
+  if (splitIdx === -1) return { plain: raw.trim(), html: '' };
+  const headers = raw.slice(0, splitIdx);
+  const body = raw.slice(splitIdx).replace(/^\r?\n\r?\n/, '');
+  const boundaryMatch = headers.match(/boundary=(?:"([^"]+)"|([^\s;]+))/i);
+  if (boundaryMatch) {
+    const boundary = boundaryMatch[1] || boundaryMatch[2];
+    const parts = body.split(`--${boundary}`);
+    let fallbackHtml = '';
+    for (const part of parts) {
+      const trimmed = part.trim();
+      if (!trimmed || trimmed === '--') continue;
+      const res = findMimePart_(trimmed, depth + 1);
+      if (res && res.plain) return res;
+      if (res && res.html && !fallbackHtml) fallbackHtml = res.html;
+    }
+    return { plain: '', html: fallbackHtml };
+  }
+  const typeMatch = headers.match(/Content-Type:\s*([^\r\n;]+)/i);
+  const ctype = (typeMatch ? typeMatch[1] : 'text/plain').trim().toLowerCase();
+  const decoded = decodePart_(headers, body);
+  if (ctype === 'text/plain') return { plain: decoded, html: '' };
+  if (ctype === 'text/html') return { plain: '', html: decoded };
+  return null;
+}
+
+function extractPlainText_(raw) {
+  const found = findMimePart_(raw);
+  const candidate = (found && (found.plain || found.html)) || raw;
   return candidate
-    .replace(/=\r?\n/g, '')
     .replace(/<[^>]+>/g, ' ')
     .replace(/\r\n/g, '\n')
     .trim()

@@ -628,76 +628,98 @@
             {% endif %}
         </p>
 
-        {% if support_tickets %}
-        <div class="admin-support-list">
-            {% for t in support_tickets %}
-            <article class="support-admin-card {% if t.status == 'archived' %}is-closed{% endif %}">
-                <div class="support-admin-head">
-                    <div class="support-admin-meta">
-                        <span class="order-chip">#{{ t.pk }}</span>
-                        {% if t.status == 'archived' %}
-                            <span class="status-badge status-paid">{% if site_language == 'en' %}Done (Closed){% else %}Изпълнен (Затворен){% endif %}</span>
-                        {% elif t.status == 'handled' %}
-                            <span class="status-badge status-handled">{% if site_language == 'en' %}In progress{% else %}В процес{% endif %}</span>
-                        {% else %}
-                            <span class="status-badge status-pending">{% if site_language == 'en' %}New{% else %}Ново{% endif %}</span>
-                        {% endif %}
-                        {% if t.sender_email %}<span class="promo-mini-tag">{{ t.sender_email }}</span>{% endif %}
-                        <span class="small">{{ t.updated_at|date:"d.m.Y · H:i" }}</span>
-                    </div>
-                    <div class="admin-actions-row">
-                        {% if t.status != 'archived' %}
-                        <form method="post" class="inline-form">
-                            {% csrf_token %}
-                            <input type="hidden" name="action" value="support_close">
-                            <input type="hidden" name="active_tab" value="support">
-                            <input type="hidden" name="ticket_id" value="{{ t.pk }}">
-                            <button type="submit" class="mini-btn mini-btn-save">{% if site_language == 'en' %}Mark Done ✓{% else %}Изпълнен (Затвори) ✓{% endif %}</button>
-                        </form>
-                        {% endif %}
-                        <form method="post" class="inline-form" onsubmit="return confirm('{% if site_language == 'en' %}Delete ticket{% else %}Изтриване на билет{% endif %} #{{ t.pk }}?');">
-                            {% csrf_token %}
-                            <input type="hidden" name="action" value="support_delete">
-                            <input type="hidden" name="active_tab" value="support">
-                            <input type="hidden" name="ticket_id" value="{{ t.pk }}">
-                            <button type="submit" class="mini-btn mini-btn-danger">{% if site_language == 'en' %}Delete{% else %}Изтрий{% endif %}</button>
-                        </form>
-                    </div>
-                </div>
-
-                <h3>{{ t.email_subject|default:t.title }}</h3>
-
-                <div class="support-admin-thread">
-                    {% for m in t.messages.all %}
-                    <div class="support-thread-msg is-{{ m.author_type }}">
-                        <div class="support-thread-msg-head">
-                            <strong>{% if m.author_type == 'visitor' %}{{ t.sender_email|default:'Подател' }}{% elif m.author_type == 'staff' %}{% if m.author %}{{ m.author.full_name }}{% else %}Екип{% endif %}{% else %}Система{% endif %}</strong>
-                            <small>{{ m.created_at|date:"d.m · H:i" }}</small>
-                        </div>
-                        <p>{{ m.text|linebreaksbr }}</p>
-                    </div>
-                    {% endfor %}
-                </div>
-
-                {% if t.status != 'archived' %}
-                <form method="post" class="club-form compact-form support-admin-reply-form">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="support_reply">
-                    <input type="hidden" name="active_tab" value="support">
-                    <input type="hidden" name="ticket_id" value="{{ t.pk }}">
-                    <div class="form-group">
-                        <label for="sup-reply-{{ t.pk }}">{% if site_language == 'en' %}Reply by email (from support@marevstars.com){% else %}Отговор по имейл (от support@marevstars.com){% endif %}</label>
-                        <textarea id="sup-reply-{{ t.pk }}" name="reply_text" rows="3" maxlength="2000" placeholder="{% if site_language == 'en' %}Write your email reply...{% else %}Напишете отговора си до подателя...{% endif %}"></textarea>
-                    </div>
-                    <div class="support-reply-actions">
-                        <button type="submit" class="button">{% if site_language == 'en' %}Send email reply →{% else %}Изпрати отговор по имейл →{% endif %}</button>
-                        <button type="submit" name="mark_done" value="1" class="button button-outline">{% if site_language == 'en' %}Reply &amp; Close (Done) ✓{% else %}Изпрати и затвори (Изпълнен) ✓{% endif %}</button>
-                    </div>
-                </form>
-                {% endif %}
-            </article>
+        {% if support_sections %}
+        <div class="support-subtabs" role="tablist" aria-label="{% if site_language == 'en' %}Support ticket sections{% else %}Секции за запитвания{% endif %}">
+            {% for sec in support_sections %}
+            <button type="button" role="tab" class="support-subtab-btn {% if active_support_sec == sec.key %}is-active{% endif %}" data-support-sec="{{ sec.key }}" aria-controls="support-sec-{{ sec.key }}" aria-selected="{% if active_support_sec == sec.key %}true{% else %}false{% endif %}">
+                <span>{{ sec.label }}</span>
+                <span class="tab-count">{{ sec.count }}</span>
+            </button>
             {% endfor %}
         </div>
+
+        {% for sec in support_sections %}
+        <div id="support-sec-{{ sec.key }}" role="tabpanel" class="support-sec-panel" {% if active_support_sec != sec.key %}hidden{% endif %}>
+            {% if sec.items %}
+            <div class="admin-support-list">
+                {% for t in sec.items %}
+                <article id="support-ticket-{{ t.pk }}" class="support-admin-card {% if t.status == 'archived' %}is-closed{% elif t.status == 'handled' %}is-progress{% endif %}">
+                    <div class="support-admin-head">
+                        <div class="support-admin-meta">
+                            <span class="order-chip">#{{ t.pk }}</span>
+                            {% if t.status == 'archived' %}
+                                <span class="status-badge status-paid">{% if site_language == 'en' %}Archived (Done){% else %}Архивиран (Изпълнен){% endif %}</span>
+                            {% elif t.status == 'handled' %}
+                                <span class="status-badge status-handled">{% if site_language == 'en' %}In Progress{% else %}В процес{% endif %}</span>
+                            {% else %}
+                                <span class="status-badge status-pending">{% if site_language == 'en' %}Waiting Answer{% else %}Чака отговор{% endif %}</span>
+                            {% endif %}
+                            {% if t.sender_email %}<span class="promo-mini-tag">{{ t.sender_email }}</span>{% endif %}
+                            <span class="small">{{ t.updated_at|date:"d.m.Y · H:i" }}</span>
+                        </div>
+                        <div class="admin-actions-row">
+                            {% if t.status != 'archived' %}
+                            <form method="post" class="inline-form">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="support_close">
+                                <input type="hidden" name="active_tab" value="support">
+                                <input type="hidden" name="support_sec" value="{{ sec.key }}">
+                                <input type="hidden" name="ticket_id" value="{{ t.pk }}">
+                                <button type="submit" class="mini-btn mini-btn-save">{% if site_language == 'en' %}Mark Done ✓{% else %}Изпълнен (Затвори) ✓{% endif %}</button>
+                            </form>
+                            {% endif %}
+                            <form method="post" class="inline-form" onsubmit="return confirm('{% if site_language == 'en' %}Delete ticket{% else %}Изтриване на билет{% endif %} #{{ t.pk }}?');">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="support_delete">
+                                <input type="hidden" name="active_tab" value="support">
+                                <input type="hidden" name="support_sec" value="{{ sec.key }}">
+                                <input type="hidden" name="ticket_id" value="{{ t.pk }}">
+                                <button type="submit" class="mini-btn mini-btn-danger">{% if site_language == 'en' %}Delete{% else %}Изтрий{% endif %}</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <h3>{{ t.email_subject|default:t.title }}</h3>
+
+                    <div class="support-admin-thread">
+                        {% for m in t.messages.all %}
+                        <div class="support-thread-msg is-{{ m.author_type }}">
+                            <div class="support-thread-msg-head">
+                                <strong>{% if m.author_type == 'visitor' %}{{ t.sender_email|default:'Подател' }}{% elif m.author_type == 'staff' %}{% if m.author %}{{ m.author.full_name }}{% else %}Екип{% endif %}{% else %}Система{% endif %}</strong>
+                                <small>{{ m.created_at|date:"d.m · H:i" }}</small>
+                            </div>
+                            <p>{{ m.text|linebreaksbr }}</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    {% if t.status != 'archived' %}
+                    <form method="post" class="club-form compact-form support-admin-reply-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="support_reply">
+                        <input type="hidden" name="active_tab" value="support">
+                        <input type="hidden" name="support_sec" value="{{ sec.key }}">
+                        <input type="hidden" name="ticket_id" value="{{ t.pk }}">
+                        <div class="form-group">
+                            <label for="sup-reply-{{ t.pk }}">{% if site_language == 'en' %}Reply by email (from support@marevstars.com){% else %}Отговор по имейл (от support@marevstars.com){% endif %}</label>
+                            <textarea id="sup-reply-{{ t.pk }}" name="reply_text" rows="3" maxlength="2000" placeholder="{% if site_language == 'en' %}Write your email reply...{% else %}Напишете отговора си до подателя...{% endif %}"></textarea>
+                        </div>
+                        <div class="support-reply-actions">
+                            <button type="submit" class="button">{% if site_language == 'en' %}Send email reply →{% else %}Изпрати отговор по имейл →{% endif %}</button>
+                            <button type="submit" name="mark_done" value="1" class="button button-outline">{% if site_language == 'en' %}Reply &amp; Close (Done) ✓{% else %}Изпрати и затвори (Изпълнен) ✓{% endif %}</button>
+                        </div>
+                    </form>
+                    {% endif %}
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state-box">
+                <p class="small">{{ sec.empty }}</p>
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
         {% else %}
         <div class="empty-state-box">
             <p class="small">{% if site_language == 'en' %}No support emails received yet.{% else %}Все още няма получени имейл запитвания към support@marevstars.com.{% endif %}</p>
@@ -728,6 +750,42 @@ document.addEventListener('DOMContentLoaded', () => {
 
     buttons.forEach((btn) => {
         btn.addEventListener('click', () => switchTab(btn.getAttribute('data-admin-tab')));
+    });
+
+    const secButtons = document.querySelectorAll('[data-support-sec]');
+    const secPanels = document.querySelectorAll('.support-sec-panel');
+    if (secButtons.length && secPanels.length) {
+        const switchSupportSec = (secKey) => {
+            secButtons.forEach((btn) => {
+                const active = btn.getAttribute('data-support-sec') === secKey;
+                btn.classList.toggle('is-active', active);
+                btn.setAttribute('aria-selected', String(active));
+            });
+            secPanels.forEach((panel) => {
+                panel.hidden = panel.id !== `support-sec-${secKey}`;
+            });
+            const url = new URL(window.location.href);
+            url.searchParams.set('tab', 'support');
+            url.searchParams.set('ssec', secKey);
+            window.history.replaceState({}, '', url);
+        };
+        secButtons.forEach((btn) => {
+            btn.addEventListener('click', () => switchSupportSec(btn.getAttribute('data-support-sec')));
+        });
+    }
+
+    const savedScroll = sessionStorage.getItem('marev_dash_scroll_y');
+    if (savedScroll !== null) {
+        sessionStorage.removeItem('marev_dash_scroll_y');
+        const y = parseInt(savedScroll, 10);
+        if (!Number.isNaN(y) && y > 0) {
+            requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' }));
+        }
+    }
+    document.querySelectorAll('#tab-panel-support form').forEach((form) => {
+        form.addEventListener('submit', () => {
+            sessionStorage.setItem('marev_dash_scroll_y', String(window.scrollY));
+        });
     });
 
     // Live News Card Preview before posting

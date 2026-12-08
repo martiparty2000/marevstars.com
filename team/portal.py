@@ -74,7 +74,12 @@ def _dashboard_redirect(request):
     base = reverse('team:staff_dashboard')
     tab = (request.POST.get('active_tab') or '').strip()
     if tab in {'payments', 'news', 'promos', 'support'}:
-        return redirect(f'{base}?tab={tab}')
+        url = f'{base}?tab={tab}'
+        if tab == 'support':
+            ssec = (request.POST.get('support_sec') or '').strip()
+            if ssec in {'waiting', 'progress', 'archived'}:
+                url = f'{url}&ssec={ssec}'
+        return redirect(url)
     return redirect(base)
 
 
@@ -1378,8 +1383,50 @@ def admin_dashboard_view(request):
             )
         )[:40]
     )
-    support_tickets = list(SupportTicket.objects.prefetch_related('messages')[:50])
-    support_open_count = sum(1 for t in support_tickets if t.status != 'archived')
+    en_ui = getattr(request, 'LANGUAGE_CODE', '') == 'en'
+    support_tickets = list(SupportTicket.objects.prefetch_related('messages')[:100])
+    support_waiting = [t for t in support_tickets if t.status == 'active']
+    support_in_progress = [t for t in support_tickets if t.status == 'handled']
+    support_archived = [t for t in support_tickets if t.status == 'archived']
+    support_sections = [
+        {
+            'key': 'waiting',
+            'label': 'Waiting Answer' if en_ui else 'Чака отговор',
+            'count': len(support_waiting),
+            'items': support_waiting,
+            'empty': (
+                'No emails waiting for an answer right now.'
+                if en_ui else
+                'Няма имейли, които чакат отговор.'
+            ),
+        },
+        {
+            'key': 'progress',
+            'label': 'In Progress' if en_ui else 'В процес',
+            'count': len(support_in_progress),
+            'items': support_in_progress,
+            'empty': (
+                'No tickets currently in progress.'
+                if en_ui else
+                'Няма активни запитвания в процес.'
+            ),
+        },
+        {
+            'key': 'archived',
+            'label': 'Archived' if en_ui else 'Архивирани',
+            'count': len(support_archived),
+            'items': support_archived,
+            'empty': (
+                'No archived (done) tickets yet.'
+                if en_ui else
+                'Все още няма архивирани (изпълнени) билети.'
+            ),
+        },
+    ]
+    active_support_sec = (request.GET.get('ssec') or '').strip()
+    if active_support_sec not in {'waiting', 'progress', 'archived'}:
+        active_support_sec = 'waiting' if (support_waiting or not support_in_progress) else 'progress'
+    support_open_count = len(support_waiting) + len(support_in_progress)
     active_tab = (request.GET.get('tab') or 'profiles').strip()
     if active_tab not in {'profiles', 'payments', 'news', 'promos', 'support'}:
         active_tab = 'profiles'
@@ -1395,6 +1442,8 @@ def admin_dashboard_view(request):
         'promo_codes': promo_codes,
         'news_posts': news_posts,
         'support_tickets': support_tickets,
+        'support_sections': support_sections,
+        'active_support_sec': active_support_sec,
         'support_open_count': support_open_count,
         'news_categories': [c[0] for c in NewsPost.CATEGORY_CHOICES],
         'active_tab': active_tab,
