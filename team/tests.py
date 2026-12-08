@@ -510,16 +510,19 @@ class PaymentRetentionCoachesAndReceiptTests(TestCase):
         promo.refresh_from_db()
         self.assertEqual(promo.used_count, 1)
 
-        # Legal footer, card logos, and Terms/Privacy comply with myPOS requirements
+        # Legal footer, card logos, and Terms/Privacy pages show club contact & support@marevstars.com without placeholders
         home = self.client.get(reverse('team:home'))
-        self.assertContains(home, '177117526')
+        self.assertContains(home, 'support@marevstars.com')
+        self.assertNotContains(home, '(X)')
+        self.assertNotContains(home, '177117526')
         self.assertContains(home, 'VISA')
         self.assertContains(home, 'Mastercard')
         self.assertContains(home, 'Apple Pay')
         self.assertContains(home, 'Google Pay')
 
         terms = self.client.get(reverse('team:terms'))
-        self.assertContains(terms, '177117526')
+        self.assertContains(terms, 'support@marevstars.com')
+        self.assertNotContains(terms, '(X)')
         self.assertContains(terms, 'възстановяване')
         self.assertContains(terms, 'https://kzp.bg/')
 
@@ -571,7 +574,8 @@ class PaymentRetentionCoachesAndReceiptTests(TestCase):
         self.client.force_login(parent)
 
         privacy = self.client.get(reverse('team:privacy'))
-        self.assertContains(privacy, '177117526')
+        self.assertContains(privacy, 'support@marevstars.com')
+        self.assertNotContains(privacy, '(X)')
         self.assertContains(privacy, 'myPOS')
 
         # Opening a second pending checkout tab for an already-paid month auto-cancels it

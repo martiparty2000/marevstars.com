@@ -109,14 +109,14 @@ EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
 EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
 EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True').lower() == 'true'
 EMAIL_TIMEOUT = int(os.environ.get('EMAIL_TIMEOUT', '10'))
-EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', 'marevstars.support@gmail.com')
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', 'support@marevstars.com')
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', EMAIL_HOST_USER)
-SUPPORT_NOTIFICATION_EMAIL = os.environ.get('SUPPORT_NOTIFICATION_EMAIL', 'marevstars.support@gmail.com')
+SUPPORT_NOTIFICATION_EMAIL = os.environ.get('SUPPORT_NOTIFICATION_EMAIL', 'support@marevstars.com')
 
-# Brevo sends one email when a visitor asks for a consultant.
+# Brevo / SMTP sender identity
 BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '')
-BREVO_SENDER_EMAIL = os.environ.get('BREVO_SENDER_EMAIL', 'marevstars.support@gmail.com')
+BREVO_SENDER_EMAIL = os.environ.get('BREVO_SENDER_EMAIL', 'support@marevstars.com')
 BREVO_SENDER_NAME = os.environ.get('BREVO_SENDER_NAME', 'Marev Stars')
 
 # Auth & persistent session duration (stay signed in across browser restarts for 30 days)

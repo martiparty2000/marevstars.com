@@ -132,8 +132,8 @@ def _render_club_email_html(
         </tr>
         <tr>
           <td style="padding:18px 26px;background:#081726;border-top:1px solid #1d3c59;text-align:center;font-size:12px;color:#89a5be;line-height:1.6;">
-            <strong style="color:#e7bd53;">Сдружение „Футболен клуб Марев Старс“</strong> · ЕИК 177117526<br>
-            Варна · СК „Студентска“ · Тел.: 089 917 3417
+            <strong style="color:#e7bd53;">Футболен клуб „Марев Старс“</strong> · гр. Варна<br>
+            СК „Студентска“ · Тел.: 089 917 3417 · support@marevstars.com
           </td>
         </tr>
       </table>
