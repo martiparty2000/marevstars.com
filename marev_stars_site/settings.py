@@ -63,7 +63,12 @@ WSGI_APPLICATION = 'marev_stars_site.wsgi.application'
 
 database_url = os.environ.get('DATABASE_URL')
 if dj_database_url and database_url:
-    DATABASES = {'default': dj_database_url.parse(database_url, conn_max_age=600, ssl_require=True)}
+    use_db_ssl = (
+        os.environ.get('DB_SSL_REQUIRE', 'true').lower() == 'true'
+        and '127.0.0.1' not in database_url
+        and 'localhost' not in database_url
+    )
+    DATABASES = {'default': dj_database_url.parse(database_url, conn_max_age=600, ssl_require=use_db_ssl)}
 else:
     DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': BASE_DIR / 'db.sqlite3'}}
 
