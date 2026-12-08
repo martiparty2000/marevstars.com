@@ -727,3 +727,115 @@ class NewsTabAndClubNewsTests(TestCase):
         empty_news = self.client.get(reverse('team:news'))
         self.assertEqual(empty_news.status_code, 200)
         self.assertNotContains(empty_news, 'треньорите могат да качват')
+
+
+class SupportAutoReplyAndPortalUITests(TestCase):
+    def test_no_chat_widget_inbound_email_autoreply_and_admin_support_tab(self):
+        import json
+        from .models import SupportTicket
+
+        owner = UserProfile.objects.create_superuser(
+            egn='SUP000001',
+            full_name='Главен Администратор',
+            email='martin@marevstars.com',
+            password='SupportPass123!',
+        )
+
+        # Public pages and /contact/ have no chat bubble/button, and show support@marevstars.com
+        for route in ('team:home', 'team:contact'):
+            page = self.client.get(reverse(route))
+            self.assertEqual(page.status_code, 200)
+            self.assertNotContains(page, 'support-widget')
+            self.assertNotContains(page, 'support-open')
+            self.assertContains(page, 'support@marevstars.com')
+
+        # Inbound email webhook rejects missing/invalid secret
+        with override_settings(SUPPORT_WEBHOOK_SECRET='secret-sup-123'):
+            unauth = self.client.post(
+                reverse('team:support_inbound_email'),
+                data=json.dumps({'from_email': 'parent@example.com', 'subject': 'Тест', 'text': 'Здравейте'}),
+                content_type='application/json',
+            )
+            self.assertEqual(unauth.status_code, 401)
+
+            # Valid inbound email creates ticket & sends automatic confirmation email
+            with override_settings(
+                EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+                BREVO_API_KEY='',
+                SITE_BASE_URL='https://marevstars.com',
+            ):
+                mail.outbox.clear()
+                inbound = self.client.post(
+                    reverse('team:support_inbound_email'),
+                    data=json.dumps({
+                        'from_email': 'Parent Name <parent.q@example.com>',
+                        'subject': 'Пробна тренировка за 10 г.',
+                        'text': 'Здравейте, кога можем да дойдем на пробна тренировка?',
+                        'message_id': '<msg-1@example.com>',
+                    }),
+                    content_type='application/json',
+                    HTTP_X_SUPPORT_WEBHOOK_SECRET='secret-sup-123',
+                )
+                self.assertEqual(inbound.status_code, 200)
+                data = inbound.json()
+                self.assertTrue(data['ok'])
+                self.assertTrue(data['autoreply_sent'])
+                ticket = SupportTicket.objects.get(pk=data['ticket_id'])
+                self.assertEqual(ticket.sender_email, 'parent.q@example.com')
+                self.assertEqual(len(mail.outbox), 1)
+                self.assertEqual(mail.outbox[0].to, ['parent.q@example.com'])
+                self.assertIn(f'[#{ticket.pk}]', mail.outbox[0].subject)
+                self.assertIn('cid:club-logo', mail.outbox[0].alternatives[0][0])
+
+                # Admin Panel Support tab displays ticket, sends reply email, and sends closed email on Изпълнен
+                self.client.force_login(owner)
+                dash = self.client.get(reverse('team:staff_dashboard'), {'tab': 'support'})
+                self.assertEqual(dash.status_code, 200)
+                self.assertContains(dash, 'data-admin-tab="support"')
+                self.assertContains(dash, 'parent.q@example.com')
+
+                mail.outbox.clear()
+                reply_resp = self.client.post(reverse('team:staff_dashboard'), {
+                    'action': 'support_reply',
+                    'active_tab': 'support',
+                    'ticket_id': ticket.pk,
+                    'reply_text': 'Заповядайте в понеделник от 18:00 на СК Студентска!',
+                })
+                self.assertRedirects(reply_resp, reverse('team:staff_dashboard') + '?tab=support')
+                ticket.refresh_from_db()
+                self.assertEqual(ticket.status, 'handled')
+                self.assertEqual(len(mail.outbox), 1)
+                self.assertEqual(mail.outbox[0].to, ['parent.q@example.com'])
+                self.assertIn('Заповядайте в понеделник', mail.outbox[0].alternatives[0][0])
+
+                # Marking status Изпълнен closes ticket & sends automatic closed email
+                mail.outbox.clear()
+                close_resp = self.client.post(reverse('team:staff_dashboard'), {
+                    'action': 'support_close',
+                    'active_tab': 'support',
+                    'ticket_id': ticket.pk,
+                })
+                self.assertRedirects(close_resp, reverse('team:staff_dashboard') + '?tab=support')
+                ticket.refresh_from_db()
+                self.assertEqual(ticket.status, 'archived')
+                self.assertEqual(ticket.get_status_display(), 'Изпълнен')
+                self.assertEqual(len(mail.outbox), 1)
+                self.assertEqual(mail.outbox[0].to, ['parent.q@example.com'])
+                self.assertIn('Изпълнен', mail.outbox[0].alternatives[0][0])
+
+                # Replying by email to a closed ticket sends automatic "already closed" reply
+                mail.outbox.clear()
+                re_inbound = self.client.post(
+                    reverse('team:support_inbound_email'),
+                    data=json.dumps({
+                        'from_email': 'parent.q@example.com',
+                        'subject': f'Re: [#{ticket.pk}] Пробна тренировка за 10 г.',
+                        'text': 'Още нещо...',
+                    }),
+                    content_type='application/json',
+                    HTTP_X_SUPPORT_WEBHOOK_SECRET='secret-sup-123',
+                )
+                self.assertEqual(re_inbound.status_code, 200)
+                self.assertEqual(re_inbound.json()['action'], 'already_closed_autoreply')
+                self.assertEqual(len(mail.outbox), 1)
+                self.assertIn('приключен', mail.outbox[0].alternatives[0][0])

@@ -2,6 +2,8 @@ import html
 import json
 import logging
 import re
+import secrets
+from email.utils import parseaddr
 from django.conf import settings
 from urllib import request as urlrequest, error as urlerror
 
@@ -14,8 +16,17 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import user_passes_test
 from django.contrib.admin.views.decorators import staff_member_required
 from django.core.management import call_command
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
+from .emails import (
+    _render_club_email_html,
+    send_club_email,
+    send_support_already_closed_email,
+    send_support_auto_received_email,
+    send_support_closed_email,
+    send_support_staff_reply_email,
+)
 from .fixtures import get_fixtures_data
 from .models import NewsPost, SupportMessage, SupportTicket, UserProfile
 
@@ -238,27 +249,28 @@ def _support_reply(text):
     coach_words = ('треньор', 'марев', 'радев', 'coach', 'todor', 'blagovest', 'yordan')
     joining_words = ('запис', 'запиша', 'такса', 'цена', 'плащ', 'join', 'register', 'sign up', 'membership', 'fees', 'price')
     fee_words = ('такса', 'цена', 'колко струва', 'fees', 'price', 'cost')
-    payment_words = ('как се плаща', 'плащане', 'в брой', 'cash', 'how to pay', 'payment method')
+    payment_words = ('как се плаща', 'плащане', 'карта', 'онлайн', 'в брой', 'mypos', 'промо', 'разписк', 'cash', 'card', 'online', 'how to pay', 'payment', 'promo', 'receipt')
     free_first_words = ('безплат', 'първата тренировка', 'пробна тренировка', 'free', 'first training', 'trial')
     equipment_words = ('какво да нося', 'какво носи', 'екипировка', 'калци', 'ръкавици', 'облекло', 'what to bring', 'equipment', 'gear')
     experience_words = ('предишен опит', 'футболен опит', 'начинаещ', 'няма опит', 'experience', 'beginner')
     holiday_words = ('ваканци', 'празниц', 'holiday', 'vacation', 'school break')
     joining_late_words = ('по средата', 'средата на сезона', 'средата на месеца', 'късно', 'mid-season', 'mid season', 'join later')
     capacity_words = ('места', 'лимит', 'свободни места', 'capacity', 'spots', 'places available')
-    championship_words = ('първенств', 'мач', 'програма', 'съперник', 'championship', 'match', 'fixture', 'game')
+    championship_words = ('първенств', 'мач', 'програма', 'съперник', 'резултат', 'championship', 'match', 'fixture', 'game', 'result')
+    news_words = ('новин', 'стат', 'снимк', 'турнир', 'news', 'photo', 'tournament')
 
     if any(word in message for word in goalkeeper_words):
         return (
-            'Yes — goalkeeper work is included in both age groups, 8-12 and 13-16. At the moment, we do not offer separate individual goalkeeper sessions.'
+            'Goalkeeper work is built right into both age groups (8–12 and 13–16). If you want extra 1-on-1 goalkeeper focus, call Coach Blagovest Marev on 089 917 3417 to arrange it.'
             if english else
-            'Да — вратарската работа е част от двете възрастови групи: 8-12 и 13-16 години. Към момента не предлагаме отделни индивидуални тренировки само за вратари.'
+            'Вратарската подготовка е включена в двете групи (8–12 и 13–16 г.). Ако търсите и допълнителна индивидуална работа за вратар, звъннете на Благовест Марев на 089 917 3417.'
         )
 
     if any(word in message for word in payment_words):
         return (
-            'The monthly fee is paid in cash.'
+            'The monthly fee is 65 EUR. You can pay online by card (Visa, Mastercard, Apple Pay, Google Pay) straight from your parent portal (/account/) with an instant digital receipt, or in cash at the pitch.'
             if english else
-            'Месечната такса се заплаща в брой.'
+            'Месечната такса е 65 €. Можете да плащате онлайн с карта (Visa, Mastercard, Apple Pay, Google Pay) директно от профила си в портала — с опция за промо код и електронна разписка — или в брой на терена.'
         )
 
     if any(word in message for word in equipment_words):
@@ -357,33 +369,36 @@ def _support_reply(text):
 
     if any(word in message for word in championship_words):
         return (
-            'The U15 upcoming-match programme is available in the “Championship” section of the site. '
-            'It includes the date, time, opponent and whether the match is home or away.'
+            'All U15 Zonal Championship results and upcoming fixtures are listed on the Championship (/programa/) page and previewed right on our homepage.'
             if english else
-            'Програмата на предстоящите мачове на U15 е в секция „Първенство“. '
-            'Там са посочени дата, час, съперник и дали мачът е домакински или гостуване.'
+            'Всички резултати и програмата на отбора U15 са публикувани в страницата „Първенство“ (/programa/), както и в лентата на началната страница.'
+        )
+
+    if any(word in message for word in news_words):
+        return (
+            'Match recaps, tournament photos, and club announcements live in the Club News (/news/) section — updated straight by our coaching staff.'
+            if english else
+            'Актуални репортажи, снимки от турнири и новини от школата качваме редовно в секция „Новини“ (/news/).'
         )
 
     if any(word in message for word in joining_words):
         return (
-            'For joining, fees or another specific question, call the Head Coach on 089 917 3417. '
-            'You can also choose “Connect me with a consultant” and send the child’s age here.'
+            'To sign up your child or ask about fees and portal access, call Coach Blagovest Marev on 089 917 3417, email support@marevstars.com, or click “Connect me with a consultant” below.'
             if english else
-            'За записване, такси или друг конкретен въпрос се обадете на главния треньор на 089 917 3417. '
-            'Можете и да натиснете „Свържи ме с консултант“ и да изпратите възрастта на детето тук.'
+            'За записване, достъп до портала или въпрос по таксите, звъннете на Благовест Марев (089 917 3417), пишете на support@marevstars.com или натиснете „Свържи ме с консултант“ отдолу.'
         )
 
     if any(word in message for word in ('здрасти', 'здравей', 'хей', 'hello', 'hi')):
         return (
-            'Hi! 🙂 I can help with age groups, the schedule, goalkeeper and individual training, locations, coaches, matches, or joining the club. What would you like to know?'
+            'Hey there! Ask me about age groups, training times, free trial sessions, card payments, U15 results, or club news — happy to help.'
             if english else
-            'Здравейте! 🙂 Мога да помогна с възрастови групи, график, вратарски и индивидуални тренировки, място, треньори, мачове или записване. Какво ви интересува?'
+            'Здравейте! Питайте свободно за възрастовите групи, графика, безплатната пробна тренировка, плащането с карта, резултатите на U15 или новините на клуба.'
         )
 
     return (
-        'I can help with age groups, training times, goalkeeper or individual training, locations, coaches, upcoming matches and joining Marev Stars. What would you like to know?'
+        'I can help right away with training schedules, age groups (8–16), free first sessions, card payments, U15 matches, or club news — what would you like to check?'
         if english else
-        'Мога да помогна с възрастови групи, часове, вратарски или индивидуални тренировки, място, треньори, предстоящи мачове и записване в Марев Старс. Какво ви интересува?'
+        'Мога да отговоря веднага за графика, групите (8–16 г.), безплатната първа тренировка, плащането, мачовете на U15 или новините — какво да проверим?'
     )
 
 
@@ -404,7 +419,7 @@ def _support_requires_consultant(text):
         'адрес', 'къде', 'терен', 'локация', 'where', 'location', 'address',
         'възраст', 'години', 'група', 'дете', 'age', 'years old', 'group',
         'треньор', 'марев', 'радев', 'coach', 'todor', 'blagovest', 'yordan',
-        'запис', 'запиша', 'такса', 'цена', 'плащ', 'join', 'register', 'sign up', 'membership', 'fees', 'price',
+        'запис', 'запиша', 'такса', 'цена', 'плащ', 'карта', 'онлайн', 'промо', 'разписк', 'join', 'register', 'sign up', 'membership', 'fees', 'price', 'card', 'online', 'promo', 'receipt',
         'безплат', 'първата тренировка', 'пробна тренировка', 'free', 'first training', 'trial',
         'как се плаща', 'плащане', 'в брой', 'cash', 'how to pay', 'payment method',
         'какво да нося', 'какво носи', 'екипировка', 'калци', 'ръкавици', 'облекло', 'what to bring', 'equipment', 'gear',
@@ -412,7 +427,8 @@ def _support_requires_consultant(text):
         'ваканци', 'празниц', 'holiday', 'vacation', 'school break',
         'по средата', 'средата на сезона', 'средата на месеца', 'късно', 'mid-season', 'mid season', 'join later',
         'места', 'лимит', 'свободни места', 'capacity', 'spots', 'places available',
-        'първенств', 'мач', 'съперник', 'championship', 'match', 'fixture', 'game',
+        'първенств', 'мач', 'съперник', 'резултат', 'championship', 'match', 'fixture', 'game', 'result',
+        'новин', 'стат', 'снимк', 'турнир', 'news', 'photo', 'tournament',
         'здрасти', 'здравей', 'хей', 'hello', 'hi',
     )
     return not any(word in message for word in known_topics)
@@ -420,9 +436,9 @@ def _support_requires_consultant(text):
 
 def _consultant_notice(text):
     return (
-        'I do not have reliable information about this on the site. Would you like me to connect you with a consultant?'
+        'A coach or club administrator can give you the exact answer on this. Would you like me to connect you with a consultant here, or feel free to call 089 917 3417?'
         if _is_english(text) else
-        'Нямам надеждна информация за това в сайта. Искате ли да ви насоча към консултант?'
+        'Този въпрос е най-добре да го уточним директно с треньор или администратор от клуба. Искате ли да прехвърля разговора към консултант тук, или да звъннете на 089 917 3417?'
     )
 
 
@@ -439,117 +455,99 @@ def _is_consultant_confirmation(text):
 
 def _consultant_escalation_notice(text):
     return (
-        'Your request is with a consultant now. They will reply here soon. You can still send more details in this chat if needed.'
+        'Your request is with our club team now — they will reply right here soon (or call 089 917 3417 if urgent).'
         if _is_english(text) else
-        'Запитването вече е при консултант. Той ще ви отговори тук скоро. Ако е нужно, можете да изпратите още информация в този разговор.'
+        'Запитването е прехвърлено към нашия екип — скоро ще получите отговор тук (а при спешен въпрос звъннете на 089 917 3417).'
     )
 
 
 def _last_bot_offered_consultant(ticket):
     last_bot = ticket.messages.filter(author_type='bot').order_by('-created_at').first()
     return bool(last_bot and (
-        'Искате ли да ви насоча към консултант?' in last_bot.text
-        or 'Would you like me to connect you with a consultant?' in last_bot.text
+        'консултант' in last_bot.text.lower()
+        or 'consultant' in last_bot.text.lower()
     ))
 
 
 def _notify_support_staff(ticket):
-    """Notify every active Support consultant through Brevo."""
-    api_key = settings.BREVO_API_KEY
-    sender_email = settings.BREVO_SENDER_EMAIL
-    sender_name = settings.BREVO_SENDER_NAME
+    """Notify active Support consultants (or club support email) via Resend/SMTP or Brevo."""
     consultants = list(
         UserProfile.objects.filter(is_staff=True)
         .exclude(email='')
         .values_list('full_name', 'email')
         .distinct()
     )
+    fallback_email = (getattr(settings, 'SUPPORT_NOTIFICATION_EMAIL', '') or '').strip()
+    if not consultants and fallback_email:
+        consultants = [('Екип на ФК Марев Старс', fallback_email)]
 
-    if not all((consultants, api_key, sender_email)):
-        detail = 'Липсва активен консултант с имейл, BREVO_API_KEY или BREVO_SENDER_EMAIL в Render.'
+    if not consultants:
+        detail = 'Липсва активен имейл за известия (SUPPORT_NOTIFICATION_EMAIL или служебен профил).'
         print(f'[support-email] SKIPPED for ticket #{ticket.pk}: {detail}', flush=True)
         return {'sent': False, 'detail': detail}
 
-    ticket_url = f'https://marevstars-com.onrender.com/support/ticket/{ticket.public_id}/'
+    base_url = (getattr(settings, 'SITE_BASE_URL', '') or 'https://marevstars.com').rstrip('/')
+    ticket_url = f'{base_url}/support/ticket/{ticket.public_id}/'
     latest_visitor_message = (
         ticket.messages.filter(author_type='visitor').order_by('-created_at').first()
     )
     request_text = latest_visitor_message.text if latest_visitor_message else 'Няма допълнително съобщение.'
     received_at = ticket.created_at.strftime('%d.%m.%Y · %H:%M')
 
-    subject = f'[Marev Stars Support] Билет #{ticket.pk} чака консултант'
+    subject = f'[Marev Stars Support] Билет #{ticket.pk} чака отговор'
     sent_count = 0
     failed_recipients = []
     for full_name, recipient in consultants:
-        greeting_name = full_name.strip() or 'консултанте'
+        greeting_name = full_name.strip() or 'колега'
         text_content = (
             f'Здравейте, {greeting_name},\n\n'
-            'Има ново запитване, което изисква отговор от консултант.\n\n'
+            'Има ново запитване от сайта, което чака отговор от консултант.\n\n'
             f'Номер на билет: #{ticket.pk}\n'
             f'Тема: {ticket.title}\n'
             f'Получено: {received_at}\n\n'
-            'Последно съобщение от посетителя:\n'
+            'Последно съобщение:\n'
             f'{request_text}\n\n'
             f'Отворете билета и отговорете: {ticket_url}\n\n'
-            'Това е автоматично известие от Marev Stars Support.'
+            'Изпратено от ФК Марев Старс Support.'
         )
-        html_content = (
-            '<div style="font-family:Arial,sans-serif;color:#172b3a;line-height:1.55">'
-            '<h2 style="margin:0 0 16px;color:#12344d">Нов билет чака консултант</h2>'
-            f'<p>Здравейте, {html.escape(greeting_name)},</p>'
-            '<p>Има ново запитване, което изисква отговор от консултант.</p>'
-            '<table style="border-collapse:collapse;margin:16px 0">'
-            f'<tr><td style="padding:4px 18px 4px 0"><strong>Номер:</strong></td><td>#{ticket.pk}</td></tr>'
-            f'<tr><td style="padding:4px 18px 4px 0"><strong>Тема:</strong></td><td>{html.escape(ticket.title)}</td></tr>'
-            f'<tr><td style="padding:4px 18px 4px 0"><strong>Получено:</strong></td><td>{received_at}</td></tr>'
-            '</table>'
-            '<p><strong>Последно съобщение от посетителя:</strong></p>'
-            f'<blockquote style="margin:0 0 20px;padding:12px 16px;border-left:4px solid #f0c44c;background:#f6f8fa;white-space:pre-wrap">{html.escape(request_text)}</blockquote>'
-            f'<p><a href="{ticket_url}" style="display:inline-block;padding:10px 16px;background:#12344d;color:#fff;text-decoration:none;border-radius:4px">Отвори билета</a></p>'
-            '<p style="color:#5f6b76;font-size:12px">Автоматично известие от Marev Stars Support.</p>'
-            '</div>'
+        html_content = _render_club_email_html(
+            base_url=base_url,
+            eyebrow=f'SUPPORT БИЛЕТ #{ticket.pk}',
+            title='Ново запитване чака отговор',
+            greeting=f'Здравейте, {greeting_name},',
+            intro='Посетител в сайта поиска да се свърже с консултант:',
+            highlight_html=(
+                '<div style="margin:14px 0 18px;padding:15px 18px;border-left:4px solid #e7bd53;'
+                'border-radius:10px;background:#081a2b;color:#ffffff;font-size:14px;line-height:1.6;white-space:pre-wrap;">'
+                f'{html.escape(request_text)}'
+                '</div>'
+            ),
+            details=[
+                ('Номер на билет', f'#{ticket.pk}'),
+                ('Тема', ticket.title),
+                ('Получено', received_at),
+            ],
+            cta_label='Отвори билета и отговори →',
+            cta_url=ticket_url,
+            footer_note='След като отговорите в портала, посетителят ще види отговора директно в чата.',
         )
-        payload = json.dumps({
-            'sender': {'name': sender_name, 'email': sender_email},
-            'to': [{'email': recipient}],
-            'subject': subject,
-            'textContent': text_content,
-            'htmlContent': html_content,
-        }).encode('utf-8')
-        try:
-            req = urlrequest.Request(
-                'https://api.brevo.com/v3/smtp/email',
-                data=payload,
-                headers={
-                    'Accept': 'application/json',
-                    'Content-Type': 'application/json',
-                    'api-key': api_key,
-                    'User-Agent': 'MarevStarsSupport/1.0',
-                },
-                method='POST',
-            )
-            with urlrequest.urlopen(req, timeout=10) as response:
-                body = response.read().decode('utf-8', errors='replace')
-                status = response.status
-            result = json.loads(body or '{}')
-            if not 200 <= status < 300 or not result.get('messageId'):
-                raise RuntimeError(result.get('message') or f'Brevo returned HTTP {status}: {body}')
+        delivery = send_club_email(
+            recipient,
+            subject,
+            text_content,
+            html_content,
+            dev_tag='SUPPORT-ALERT',
+        )
+        if delivery.get('sent'):
             sent_count += 1
-            print(f'[support-email] SENT through Brevo for ticket #{ticket.pk} to {recipient}: {result["messageId"]}', flush=True)
-        except urlerror.HTTPError as exc:
-            error_body = exc.read().decode('utf-8', errors='replace')
+        else:
             failed_recipients.append(recipient)
-            print(f'[support-email] FAILED through Brevo for ticket #{ticket.pk} to {recipient}: HTTP {exc.code} {error_body}', flush=True)
-        except Exception as exc:
-            failed_recipients.append(recipient)
-            print(f'[support-email] FAILED through Brevo for ticket #{ticket.pk} to {recipient}: {exc!r}', flush=True)
-            logger.exception('Brevo notification failed for ticket #%s.', ticket.pk)
 
     if sent_count:
         return {'sent': True, 'sent_count': sent_count, 'failed_recipients': failed_recipients}
     return {
         'sent': False,
-        'detail': 'Известието до консултантите не беше изпратено. Проверете Render Logs.',
+        'detail': 'Известието до консултантите не беше изпратено (проверете имейл настройките).',
     }
 
 
@@ -569,6 +567,69 @@ def _read_json(request):
         return json.loads(request.body.decode('utf-8'))
     except (json.JSONDecodeError, UnicodeDecodeError):
         return {}
+
+
+@csrf_exempt
+@require_POST
+def support_inbound_email(request):
+    """Receive forwarded emails from Cloudflare Email Worker, create/update ticket, and send branded auto-replies."""
+    expected = (getattr(settings, 'SUPPORT_WEBHOOK_SECRET', '') or '').strip()
+    provided = (request.headers.get('X-Support-Webhook-Secret') or '').strip()
+    if not expected or not secrets.compare_digest(provided, expected):
+        return JsonResponse({'ok': False, 'error': 'Unauthorized'}, status=401)
+
+    data = _read_json(request)
+    _, clean_email = parseaddr(str(data.get('from_email') or ''))
+    clean_email = clean_email.strip().lower()
+    if not clean_email or '@' not in clean_email or clean_email.endswith('@marevstars.com'):
+        return JsonResponse({'ok': False, 'error': 'Invalid sender'}, status=400)
+
+    subject = str(data.get('subject') or 'Ново запитване').strip()[:255]
+    text = str(data.get('text') or '').strip()[:2000] or '(Пратено без текст)'
+    message_id = str(data.get('message_id') or '').strip()[:255]
+
+    match = re.search(r'\[#(\d+)\]', subject)
+    if match:
+        ticket_id = int(match.group(1))
+        existing = SupportTicket.objects.filter(pk=ticket_id).first()
+        if existing is not None:
+            if existing.status == 'archived':
+                if not existing.sender_email:
+                    existing.sender_email = clean_email
+                    existing.save(update_fields=['sender_email'])
+                send_support_already_closed_email(existing)
+                return JsonResponse({'ok': True, 'ticket_id': existing.pk, 'action': 'already_closed_autoreply'})
+            SupportMessage.objects.create(ticket=existing, author_type='visitor', text=text)
+            existing.status = 'active'
+            if message_id:
+                existing.email_message_id = message_id
+            if not existing.sender_email:
+                existing.sender_email = clean_email
+            existing.save(update_fields=['status', 'email_message_id', 'sender_email', 'updated_at'])
+            return JsonResponse({'ok': True, 'ticket_id': existing.pk, 'action': 'appended'})
+
+    title_clean = re.sub(r'^(re|fw|fwd):\s*', '', subject, flags=re.IGNORECASE).strip()[:115] or _support_title(text)
+    ticket = SupportTicket.objects.create(
+        title=title_clean,
+        sender_email=clean_email,
+        email_subject=subject,
+        email_message_id=message_id,
+        status='active',
+        escalated=True,
+    )
+    SupportMessage.objects.create(ticket=ticket, author_type='visitor', text=text)
+    delivery = send_support_auto_received_email(ticket)
+    SupportMessage.objects.create(
+        ticket=ticket,
+        author_type='bot',
+        text='Изпратен е автоматичен имейл отговор за потвърждение (support@marevstars.com).',
+    )
+    return JsonResponse({
+        'ok': True,
+        'ticket_id': ticket.pk,
+        'action': 'created_with_autoreply',
+        'autoreply_sent': bool(delivery.get('sent')),
+    })
 
 
 @require_POST
@@ -735,10 +796,10 @@ def support_ticket_detail(request, public_id):
     ticket = get_object_or_404(SupportTicket.objects.prefetch_related('messages'), public_id=public_id)
     if request.method == 'POST':
         if ticket.status == 'archived':
-            messages.info(request, 'Този билет е архивиран и не може да се редактира или да получава нови отговори.')
+            messages.info(request, 'Този билет е маркиран като Изпълнен и не може да се редактира.')
             return redirect('team:support_ticket_detail', public_id=ticket.public_id)
         if not ticket.escalated:
-            messages.info(request, 'Този разговор все още се обработва от автоматичния помощник. Консултант може да отговори само след заявка от посетителя.')
+            messages.info(request, 'Този разговор все още се обработва автоматично.')
             return redirect('team:support_ticket_detail', public_id=ticket.public_id)
         text = request.POST.get('text', '').strip()
         status = request.POST.get('status', ticket.status)
@@ -746,11 +807,16 @@ def support_ticket_detail(request, public_id):
             SupportMessage.objects.create(ticket=ticket, author_type='staff', author=request.user, text=text[:2000])
             if status == 'active':
                 status = 'handled'
+            if ticket.sender_email:
+                send_support_staff_reply_email(ticket, text[:2000], staff_name=request.user.full_name)
+        was_archived = ticket.status == 'archived'
         if status in dict(SupportTicket.STATUS_CHOICES):
             ticket.status = status
-        if ticket.status == 'archived' and status == 'archived':
-            SupportMessage.objects.create(ticket=ticket, author_type='bot', text='Този разговор е затворен и е преместен в архива. Благодарим ви!')
         ticket.save()
+        if not was_archived and ticket.status == 'archived':
+            SupportMessage.objects.create(ticket=ticket, author_type='bot', text='Билетът е маркиран като Изпълнен и е затворен.')
+            if ticket.sender_email:
+                send_support_closed_email(ticket, staff_name=request.user.full_name)
         return redirect('team:support_ticket_detail', public_id=ticket.public_id)
     return render(request, 'support_ticket_detail.html', {'ticket': ticket})
 

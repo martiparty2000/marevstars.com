@@ -107,11 +107,14 @@ class SupportTicket(models.Model):
     STATUS_CHOICES = (
         ('active', 'Ново'),
         ('handled', 'В процес'),
-        ('archived', 'Архивирано'),
+        ('archived', 'Изпълнен'),
     )
 
     public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     title = models.CharField(max_length=120, default='Ново запитване')
+    sender_email = models.EmailField(blank=True)
+    email_subject = models.CharField(max_length=255, blank=True)
+    email_message_id = models.CharField(max_length=255, blank=True)
     status = models.CharField(max_length=12, choices=STATUS_CHOICES, default='active')
     escalated = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)

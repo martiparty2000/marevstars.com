@@ -1,18 +1,110 @@
 {% extends 'base.html' %}
-{% block title %}Support | Марев Старс{% endblock %}
+{% load static %}
+{% block title %}Клубна поща и Support | ФК Марев Старс{% endblock %}
 {% block content %}
-<section class="support-portal-heading"><div><p class="eyebrow">СЛУЖЕБЕН ПОРТАЛ</p><h1>Support inbox</h1><p>Запитванията се обновяват автоматично.</p></div><div>{% if request.user.is_superuser or request.user.role == 'owner' %}<a class="portal-logout" href="{% url 'team:support_access_manage' %}">Управление на достъп</a>{% endif %}<a class="portal-logout" href="{% url 'team:support_logout' %}">Изход →</a></div></section>
-<section class="portal-summary">
-  <article><span>AI</span><strong>{{ ai_count }}</strong><small>Автоматично обработвани</small></article>
-  <article><span>Ново</span><strong>{{ new_count }}</strong><small>Чакат консултант</small></article>
-  <article><span>В процес</span><strong>{{ handled_count }}</strong><small>Разговори с консултант</small></article>
-  <article><span>Архивирано</span><strong>{{ archived_count }}</strong><small>Затворени разговори</small></article>
+<section class="portal-banner portal-banner-admin">
+    <div class="portal-banner-brand">
+        <div class="portal-banner-crest">
+            <img src="{% static 'images/logo.png' %}" alt="ФК Марев Старс" width="60" height="60">
+        </div>
+        <div>
+            <p class="eyebrow">СЛУЖЕБЕН ПОРТАЛ · MAREV STARS</p>
+            <h1>Клубна поща и Support</h1>
+            <p class="portal-sub">Запитванията от сайта се обновяват автоматично на живо · {{ request.user.full_name }}</p>
+        </div>
+    </div>
+    <div class="portal-banner-actions">
+        {% if request.user.is_superuser or request.user.role == 'owner' %}
+        <a class="button button-outline" href="{% url 'team:staff_dashboard' %}">Админ панел</a>
+        <a class="button button-outline" href="{% url 'team:support_access_manage' %}">Екип и достъп</a>
+        {% endif %}
+        <a class="button button-outline" href="{% url 'team:support_logout' %}">Изход →</a>
+    </div>
 </section>
+
+<section class="portal-kpi-row" aria-label="Статистика на запитванията">
+    <article class="kpi-card kpi-blue">
+        <div class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </div>
+        <div class="kpi-meta">
+            <span>Бързи въпроси</span>
+            <strong>{{ ai_count }}</strong>
+            <small>Авто-отговори от сайта</small>
+        </div>
+    </article>
+    <article class="kpi-card kpi-gold">
+        <div class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        </div>
+        <div class="kpi-meta">
+            <span>Чакат екип</span>
+            <strong>{{ new_count }}</strong>
+            <small>Нови насочени разговори</small>
+        </div>
+    </article>
+    <article class="kpi-card kpi-green">
+        <div class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div class="kpi-meta">
+            <span>В процес</span>
+            <strong>{{ handled_count }}</strong>
+            <small>Активни с консултант</small>
+        </div>
+    </article>
+    <article class="kpi-card kpi-gold">
+        <div class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div class="kpi-meta">
+            <span>Архив</span>
+            <strong>{{ archived_count }}</strong>
+            <small>Приключени разговори</small>
+        </div>
+    </article>
+</section>
+
 <section class="ticket-columns ticket-columns-four" aria-live="polite">
-  <div class="ticket-column ticket-column-ai"><div class="ticket-column-title"><h2>AI</h2><span>✦</span></div>{% for ticket in tickets %}{% if ticket.status == 'active' and not ticket.escalated %}<a class="ticket-row" href="{% url 'team:support_ticket_detail' ticket.public_id %}"><div><strong>{{ ticket.title }}</strong><span>#{{ ticket.pk }} · {{ ticket.updated_at|date:'d.m · H:i' }}</span></div><small>Автоматичен помощник</small></a>{% endif %}{% endfor %}<p class="ticket-empty">Няма AI разговори.</p></div>
-  <div class="ticket-column ticket-column-new"><div class="ticket-column-title"><h2>Ново</h2><span>•</span></div>{% for ticket in tickets %}{% if ticket.status == 'active' and ticket.escalated %}<a class="ticket-row" href="{% url 'team:support_ticket_detail' ticket.public_id %}"><div><strong>{{ ticket.title }}</strong><span>#{{ ticket.pk }} · {{ ticket.updated_at|date:'d.m · H:i' }}</span></div><small>Чака консултант</small></a>{% endif %}{% endfor %}<p class="ticket-empty">Няма нови запитвания.</p></div>
-  <div class="ticket-column ticket-column-progress"><div class="ticket-column-title"><h2>В процес</h2><span>●</span></div>{% for ticket in tickets %}{% if ticket.status == 'handled' %}<a class="ticket-row" href="{% url 'team:support_ticket_detail' ticket.public_id %}"><div><strong>{{ ticket.title }}</strong><span>#{{ ticket.pk }} · {{ ticket.updated_at|date:'d.m · H:i' }}</span></div><small>Консултант</small></a>{% endif %}{% endfor %}<p class="ticket-empty">Няма разговори в процес.</p></div>
-  <div class="ticket-column ticket-column-archived"><div class="ticket-column-title"><h2>Архивирано</h2><span>✓</span></div>{% for ticket in tickets %}{% if ticket.status == 'archived' %}<a class="ticket-row" href="{% url 'team:support_ticket_detail' ticket.public_id %}"><div><strong>{{ ticket.title }}</strong><span>#{{ ticket.pk }} · {{ ticket.updated_at|date:'d.m · H:i' }}</span></div></a>{% endif %}{% endfor %}<p class="ticket-empty">Все още няма архив.</p></div>
+    <div class="ticket-column ticket-column-auto">
+        <div class="ticket-column-title"><h2>Бърз чат</h2><span class="sheet-pill">Авто</span></div>
+        {% for ticket in tickets %}{% if ticket.status == 'active' and not ticket.escalated %}
+        <a class="ticket-row" href="{% url 'team:support_ticket_detail' ticket.public_id %}">
+            <div><strong>{{ ticket.title }}</strong><span>#{{ ticket.pk }} · {{ ticket.updated_at|date:'d.m · H:i' }}</span></div>
+            <small>Авто-отговор</small>
+        </a>
+        {% endif %}{% endfor %}
+        <p class="ticket-empty">Няма активни авто-разговори.</p>
+    </div>
+    <div class="ticket-column ticket-column-new">
+        <div class="ticket-column-title"><h2>Чакат отговор</h2><span class="sheet-pill">Ново</span></div>
+        {% for ticket in tickets %}{% if ticket.status == 'active' and ticket.escalated %}
+        <a class="ticket-row" href="{% url 'team:support_ticket_detail' ticket.public_id %}">
+            <div><strong>{{ ticket.title }}</strong><span>#{{ ticket.pk }} · {{ ticket.updated_at|date:'d.m · H:i' }}</span></div>
+            <small>Отвори →</small>
+        </a>
+        {% endif %}{% endfor %}
+        <p class="ticket-empty">Няма чакащи запитвания.</p>
+    </div>
+    <div class="ticket-column ticket-column-progress">
+        <div class="ticket-column-title"><h2>В процес</h2><span class="sheet-pill">Live</span></div>
+        {% for ticket in tickets %}{% if ticket.status == 'handled' %}
+        <a class="ticket-row" href="{% url 'team:support_ticket_detail' ticket.public_id %}">
+            <div><strong>{{ ticket.title }}</strong><span>#{{ ticket.pk }} · {{ ticket.updated_at|date:'d.m · H:i' }}</span></div>
+            <small>Екип</small>
+        </a>
+        {% endif %}{% endfor %}
+        <p class="ticket-empty">Няма разговори в процес.</p>
+    </div>
+    <div class="ticket-column ticket-column-archived">
+        <div class="ticket-column-title"><h2>Архив</h2><span class="sheet-pill">✓</span></div>
+        {% for ticket in tickets %}{% if ticket.status == 'archived' %}
+        <a class="ticket-row" href="{% url 'team:support_ticket_detail' ticket.public_id %}">
+            <div><strong>{{ ticket.title }}</strong><span>#{{ ticket.pk }} · {{ ticket.updated_at|date:'d.m · H:i' }}</span></div>
+        </a>
+        {% endif %}{% endfor %}
+        <p class="ticket-empty">Все още няма архив.</p>
+    </div>
 </section>
 <script>setInterval(() => fetch(window.location.href, {cache: 'no-store'}).then(r => r.text()).then(html => { const page = new DOMParser().parseFromString(html, 'text/html'); const next = page.querySelector('.ticket-columns'), current = document.querySelector('.ticket-columns'); if (next && current && next.innerHTML !== current.innerHTML) current.replaceWith(next); }), 3000);</script>
 {% endblock %}

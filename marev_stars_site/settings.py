@@ -118,6 +118,7 @@ SUPPORT_NOTIFICATION_EMAIL = os.environ.get('SUPPORT_NOTIFICATION_EMAIL', 'suppo
 BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '')
 BREVO_SENDER_EMAIL = os.environ.get('BREVO_SENDER_EMAIL', 'support@marevstars.com')
 BREVO_SENDER_NAME = os.environ.get('BREVO_SENDER_NAME', 'Marev Stars')
+SUPPORT_WEBHOOK_SECRET = os.environ.get('SUPPORT_WEBHOOK_SECRET', '')
 
 # Auth & persistent session duration (stay signed in across browser restarts for 30 days)
 LOGIN_URL = 'team:login'

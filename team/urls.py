@@ -35,7 +35,8 @@ urlpatterns = [
     path('checkout/<str:order_id>/receipt/', portal.checkout_receipt_view, name='checkout_receipt'),
     path('checkout/<str:order_id>/', portal.checkout_order_view, name='checkout_order'),
 
-    # Public support chat API
+    # Public support chat & inbound email webhook
+    path('support/inbound-email/', views.support_inbound_email, name='support_inbound_email'),
     path('support/api/start/', views.support_start, name='support_start'),
     path('support/api/thread/<uuid:public_id>/', views.support_thread, name='support_thread'),
     path('support/api/thread/<uuid:public_id>/message/', views.support_message, name='support_message'),

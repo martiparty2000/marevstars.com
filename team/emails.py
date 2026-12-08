@@ -160,7 +160,7 @@ def _load_club_logo_bytes():
     return b''
 
 
-def send_club_email(recipient_email, subject, text_body, html_body, dev_tag='EMAIL'):
+def send_club_email(recipient_email, subject, text_body, html_body, dev_tag='EMAIL', reply_to=None, headers=None):
     """Deliver email via Brevo API, then SMTP fallback, else log dev output."""
     recipient_email = (recipient_email or '').strip()
     if not recipient_email:
@@ -201,6 +201,8 @@ def send_club_email(recipient_email, subject, text_body, html_body, dev_tag='EMA
                 text_body,
                 settings.DEFAULT_FROM_EMAIL,
                 [recipient_email],
+                reply_to=reply_to or [settings.SUPPORT_NOTIFICATION_EMAIL or 'support@marevstars.com'],
+                headers=headers or {},
             )
             if logo_bytes:
                 email_html = re.sub(
@@ -418,3 +420,196 @@ def send_monthly_reminder_email(user, billing_month, base_url=''):
         footer_note='Ако вече сте заплатили за този месец, можете да игнорирате това съобщение.',
     )
     return send_club_email(recipient, subject, text_body, html_body, dev_tag='REMINDER-DEV')
+
+
+def _support_thread_headers(ticket):
+    headers = {}
+    msg_id = (getattr(ticket, 'email_message_id', '') or '').strip()
+    if msg_id:
+        headers['In-Reply-To'] = msg_id
+        headers['References'] = msg_id
+    return headers
+
+
+def _support_subject_line(ticket, prefix='Re:'):
+    raw_sub = (ticket.email_subject or ticket.title or 'Вашето запитване').strip()
+    tag = f'[#{ticket.pk}]'
+    if tag in raw_sub:
+        return raw_sub if raw_sub.lower().startswith('re:') else f'{prefix} {raw_sub}'
+    return f'{prefix} {tag} {raw_sub}'
+
+
+def send_support_auto_received_email(ticket, base_url=''):
+    """Send automatic confirmation email when someone writes to support@marevstars.com."""
+    recipient = (ticket.sender_email or '').strip()
+    if not recipient:
+        return {'sent': False, 'method': 'missing_email'}
+
+    origin = resolve_base_url() if not base_url else base_url.rstrip('/')
+    subject = _support_subject_line(ticket, prefix='Re:')
+    text_body = (
+        'Здравейте!\n\n'
+        f'Получихме вашето съобщение на support@marevstars.com (Билет #{ticket.pk}).\n'
+        'Екипът ни го преглежда и ще ви отговори директно по имейл възможно най-скоро.\n\n'
+        'Полезно междувременно:\n'
+        '- Първата тренировка е безплатна (възрастови групи 8–12 и 13–16 г.)\n'
+        '- Директен телефон (Благовест Марев): 089 917 3417\n'
+        f'- График: {origin}/schedule/\n'
+        f'- U15 Първенство: {origin}/programa/\n\n'
+        'Поздрави,\n'
+        'Екипът на ФК Марев Старс · Варна\n'
+    )
+    highlight_html = (
+        '<div style="margin:16px 0;padding:18px;border-radius:12px;'
+        'background:#081a2b;border:1px solid #2b4d6d;">'
+        f'<div style="font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#e7bd53;margin-bottom:8px;">БИЛЕТ #{ticket.pk} · ПРИЕТО ЗАПИТВАНЕ</div>'
+        '<p style="margin:0 0 6px;font-size:14px;color:#d6e4f0;">• Първата тренировка е безплатна (8–12 и 13–16 г.)</p>'
+        '<p style="margin:0 0 6px;font-size:14px;color:#d6e4f0;">• Директна връзка с треньор Благовест Марев: <strong style="color:#f3cd64;">089 917 3417</strong></p>'
+        f'<p style="margin:0;font-size:14px;color:#d6e4f0;">• Сайт на клуба: <a href="{html.escape(origin)}/schedule/" style="color:#8fd2ff;">График</a> · <a href="{html.escape(origin)}/programa/" style="color:#8fd2ff;">Мачове</a> · <a href="{html.escape(origin)}/news/" style="color:#8fd2ff;">Новини</a></p>'
+        '</div>'
+    )
+    html_body = _render_club_email_html(
+        base_url=origin,
+        eyebrow=f'SUPPORT · БИЛЕТ #{ticket.pk}',
+        title='Получихме вашето съобщение!',
+        greeting='Здравейте,',
+        intro='Благодарим ви, че ни писахте на support@marevstars.com. Екипът ни ще ви отговори директно в този имейл разговор скоро.',
+        highlight_html=highlight_html,
+        details=[('Номер на билет', f'#{ticket.pk}'), ('Тема', ticket.email_subject or ticket.title)],
+        footer_note='Можете просто да отговорите на този имейл, ако желаете да добавите още информация.',
+    )
+    return send_club_email(
+        recipient,
+        subject,
+        text_body,
+        html_body,
+        dev_tag='SUPPORT-AUTOREPLY',
+        headers=_support_thread_headers(ticket),
+    )
+
+
+def send_support_staff_reply_email(ticket, reply_text, staff_name='', base_url=''):
+    """Email the staff reply written in the Admin Panel directly back to the sender."""
+    recipient = (ticket.sender_email or '').strip()
+    if not recipient:
+        return {'sent': False, 'method': 'missing_email'}
+
+    origin = resolve_base_url() if not base_url else base_url.rstrip('/')
+    sender_label = staff_name.strip() or 'Екипът на ФК Марев Старс'
+    subject = _support_subject_line(ticket, prefix='Re:')
+    text_body = (
+        f'Здравейте,\n\n'
+        f'{reply_text}\n\n'
+        f'---\n'
+        f'Отговор от: {sender_label} (ФК Марев Старс · Варна)\n'
+        f'Билет #{ticket.pk} · При нужда отговорете директно на този имейл или звъннете на 089 917 3417.\n'
+    )
+    highlight_html = (
+        '<div style="margin:14px 0 18px;padding:18px;border-left:4px solid #e7bd53;'
+        'border-radius:10px;background:#081a2b;color:#ffffff;font-size:15px;line-height:1.65;white-space:pre-wrap;">'
+        f'{html.escape(reply_text)}'
+        '</div>'
+    )
+    html_body = _render_club_email_html(
+        base_url=origin,
+        eyebrow=f'ОТГОВОР · БИЛЕТ #{ticket.pk}',
+        title=ticket.email_subject or ticket.title,
+        greeting='Здравейте,',
+        intro=f'Получихте отговор от {sender_label}:',
+        highlight_html=highlight_html,
+        details=[('Номер на билет', f'#{ticket.pk}'), ('Статус', ticket.get_status_display())],
+        footer_note='Ако имате още въпроси по темата, отговорете директно на този имейл или се обадете на 089 917 3417.',
+    )
+    return send_club_email(
+        recipient,
+        subject,
+        text_body,
+        html_body,
+        dev_tag='SUPPORT-REPLY',
+        headers=_support_thread_headers(ticket),
+    )
+
+
+def send_support_closed_email(ticket, staff_name='', base_url=''):
+    """Send automatic notice when a ticket is marked Изпълнен (closed)."""
+    recipient = (ticket.sender_email or '').strip()
+    if not recipient:
+        return {'sent': False, 'method': 'missing_email'}
+
+    origin = resolve_base_url() if not base_url else base_url.rstrip('/')
+    subject = f'[#{ticket.pk}] Запитването е изпълнено и затворено — ФК Марев Старс'
+    text_body = (
+        'Здравейте!\n\n'
+        f'Вашето запитване (Билет #{ticket.pk}) беше маркирано като Изпълнено и билетът е затворен.\n'
+        'Благодарим ви, че се свързахте с ФК Марев Старс!\n\n'
+        'Ако имате нов въпрос в бъдеще, просто ни пишете отново на support@marevstars.com или звъннете на 089 917 3417.\n\n'
+        'Поздрави,\n'
+        'Екипът на ФК Марев Старс · Варна\n'
+    )
+    highlight_html = (
+        '<div style="margin:16px 0;padding:18px;border-radius:12px;'
+        'background:linear-gradient(135deg,#113828 0%,#0b261b 100%);border:1px solid #3c9b6b;text-align:center;">'
+        f'<div style="font-size:12px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#8ff0ba;">БИЛЕТ #{ticket.pk} · ИЗПЪЛНЕН И ЗАТВОРЕН ✓</div>'
+        '</div>'
+    )
+    html_body = _render_club_email_html(
+        base_url=origin,
+        eyebrow='ПРИКЛЮЧЕНО ЗАПИТВАНЕ',
+        title='Билетът е маркиран като Изпълнен',
+        greeting='Здравейте,',
+        intro=f'Вашето запитване „{ticket.email_subject or ticket.title}“ е отбелязано като изпълнено и разговорът е затворен.',
+        highlight_html=highlight_html,
+        details=[('Номер на билет', f'#{ticket.pk}'), ('Статус', 'Изпълнен (Затворен)')],
+        cta_label='Към сайта на клуба →',
+        cta_url=origin,
+        footer_note='При нов въпрос просто изпратете ново съобщение на support@marevstars.com или се обадете на 089 917 3417.',
+    )
+    return send_club_email(
+        recipient,
+        subject,
+        text_body,
+        html_body,
+        dev_tag='SUPPORT-CLOSED',
+        headers=_support_thread_headers(ticket),
+    )
+
+
+def send_support_already_closed_email(ticket, base_url=''):
+    """Notify sender automatically if they reply to an already-closed (Изпълнен) ticket."""
+    recipient = (ticket.sender_email or '').strip()
+    if not recipient:
+        return {'sent': False, 'method': 'missing_email'}
+
+    origin = resolve_base_url() if not base_url else base_url.rstrip('/')
+    subject = f'Re: [#{ticket.pk}] Билетът е затворен (Изпълнен) — ФК Марев Старс'
+    text_body = (
+        'Здравейте!\n\n'
+        f'Този билет (#{ticket.pk}) вече е отбелязан като Изпълнен и е затворен.\n'
+        'За да можем да ви съдействаме по нов въпрос, моля изпратете нов имейл (с нова тема) до support@marevstars.com '
+        'или се обадете директно на 089 917 3417.\n\n'
+        'Поздрави,\n'
+        'Екипът на ФК Марев Старс · Варна\n'
+    )
+    html_body = _render_club_email_html(
+        base_url=origin,
+        eyebrow=f'БИЛЕТ #{ticket.pk} · ЗАТВОРЕН',
+        title='Този билет вече е приключен',
+        greeting='Здравейте,',
+        intro=f'Билет #{ticket.pk} е със статус „Изпълнен“ и не приема нови отговори по старата нишка.',
+        highlight_html=(
+            '<div style="margin:14px 0 18px;padding:16px;border-radius:10px;background:#081a2b;border:1px solid #2b4d6d;color:#d6e4f0;font-size:14px;">'
+            'За нов въпрос, моля изпратете <strong>нов имейл до support@marevstars.com</strong> (без стария номер на билет в темата) или звъннете на <strong style="color:#f3cd64;">089 917 3417</strong>.'
+            '</div>'
+        ),
+        cta_label='Изпрати ново запитване →',
+        cta_url='mailto:support@marevstars.com',
+        footer_note='Автоматично съобщение от ФК Марев Старс Support.',
+    )
+    return send_club_email(
+        recipient,
+        subject,
+        text_body,
+        html_body,
+        dev_tag='SUPPORT-ALREADY-CLOSED',
+        headers=_support_thread_headers(ticket),
+    )

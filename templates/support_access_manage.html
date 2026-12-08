@@ -1,9 +1,75 @@
 {% extends 'base.html' %}
-{% block title %}Support достъп | Марев Старс{% endblock %}
+{% load static %}
+{% block title %}Достъп до Support | ФК Марев Старс{% endblock %}
 {% block content %}
-<section class="support-portal-heading"><div><p class="eyebrow">СЛУЖЕБЕН ПОРТАЛ</p><h1>Управление на достъп</h1><p>Добавяйте консултанти, сменяйте пароли или спирайте достъпа им.</p></div><a class="portal-logout" href="{% url 'team:support_dashboard' %}">← Към Support</a></section>
-<section class="staff-conversation">
-  <form method="post" class="support-reply-form"><div class="reply-form-heading"><strong>Нов консултант</strong><span>Достъп само до Support</span></div>{% csrf_token %}<input type="hidden" name="action" value="add"><label for="full_name">Име</label><input id="full_name" name="full_name" required><label for="egn">Потребителско име</label><input id="egn" name="egn" required><label for="email">Имейл</label><input id="email" name="email" type="email" required><label for="password">Парола</label><input id="password" name="password" type="password" minlength="8" required><button class="button" type="submit">Добави достъп</button></form>
-  <div class="staff-thread-card"><div class="staff-thread-top"><strong>Активни акаунти</strong><span class="live-indicator">{{ staff_accounts|length }} общо</span></div><div class="staff-messages">{% for account in staff_accounts %}<article class="staff-message"><strong>{{ account.full_name }}</strong><p>{{ account.egn }} · {% if account.is_superuser %}Owner{% else %}Консултант{% endif %}</p><form method="post" class="support-inline-form">{% csrf_token %}<input type="hidden" name="user_id" value="{{ account.pk }}"><input type="hidden" name="action" value="toggle"><button type="submit" class="button-outline button">{% if account.is_staff %}Спри достъп{% else %}Върни достъп{% endif %}</button></form><form method="post" class="support-inline-form">{% csrf_token %}<input type="hidden" name="user_id" value="{{ account.pk }}"><input type="hidden" name="action" value="password"><label class="sr-only" for="new-password-{{ account.pk }}">Нова парола</label><input id="new-password-{{ account.pk }}" name="password" type="password" minlength="8" placeholder="Нова парола" required><button type="submit" class="button-outline button">Смени</button></form></article>{% empty %}<p class="ticket-empty">Все още няма Support акаунти.</p>{% endfor %}</div></div>
+<section class="portal-banner portal-banner-admin">
+    <div class="portal-banner-brand">
+        <div class="portal-banner-crest">
+            <img src="{% static 'images/logo.png' %}" alt="ФК Марев Старс" width="56" height="56">
+        </div>
+        <div>
+            <p class="eyebrow">СЛУЖЕБЕН ПОРТАЛ</p>
+            <h1>Екип и достъп</h1>
+            <p class="portal-sub">Добавяйте треньори/консултанти, сменяйте пароли или спирайте достъпа им.</p>
+        </div>
+    </div>
+    <div class="portal-banner-actions">
+        <a class="button button-outline" href="{% url 'team:support_dashboard' %}">← Към Support</a>
+    </div>
+</section>
+
+<section class="admin-workspace">
+    <aside class="portal-box portal-box-luxe portal-box-gold admin-sticky-side">
+        <div class="portal-card-head">
+            <div class="portal-icon-box" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+            </div>
+            <div class="portal-card-head-text">
+                <h2>Нов консултант</h2>
+            </div>
+        </div>
+        <form method="post" class="club-form compact-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add">
+            <div class="form-group"><label for="full_name">Име</label><input id="full_name" name="full_name" required></div>
+            <div class="form-group"><label for="egn">Потребителско име</label><input id="egn" name="egn" required></div>
+            <div class="form-group"><label for="email">Имейл</label><input id="email" name="email" type="email" required></div>
+            <div class="form-group"><label for="password">Парола</label><input id="password" name="password" type="password" minlength="8" required></div>
+            <button class="button btn-full" type="submit">+ Добави достъп</button>
+        </form>
+    </aside>
+
+    <section class="portal-box portal-box-luxe">
+        <div class="staff-thread-top">
+            <strong>Активни акаунти</strong>
+            <span class="sheet-pill">{{ staff_accounts|length }} общо</span>
+        </div>
+        <div class="staff-messages">
+            {% for account in staff_accounts %}
+            <article class="staff-message">
+                <strong>{{ account.full_name }}</strong>
+                <p>{{ account.egn }} · {% if account.is_superuser %}Owner{% else %}Консултант{% endif %}</p>
+                <div class="admin-actions-row">
+                    <form method="post" class="inline-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="user_id" value="{{ account.pk }}">
+                        <input type="hidden" name="action" value="toggle">
+                        <button type="submit" class="mini-btn">{% if account.is_staff %}Спри достъп{% else %}Върни достъп{% endif %}</button>
+                    </form>
+                    <form method="post" class="inline-edit-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="user_id" value="{{ account.pk }}">
+                        <input type="hidden" name="action" value="password">
+                        <label class="sr-only" for="new-password-{{ account.pk }}">Нова парола</label>
+                        <input id="new-password-{{ account.pk }}" name="password" type="password" minlength="8" placeholder="Нова парола" required>
+                        <button type="submit" class="mini-btn mini-btn-save">Смени</button>
+                    </form>
+                </div>
+            </article>
+            {% empty %}
+            <p class="ticket-empty">Все още няма Support акаунти.</p>
+            {% endfor %}
+        </div>
+    </section>
 </section>
 {% endblock %}

@@ -100,7 +100,6 @@
             <strong>{% if site_language == 'en' %}Contact{% else %}Връзка{% endif %}</strong>
             <a href="tel:+359899173417">089 917 3417</a>
             <a href="mailto:support@marevstars.com">support@marevstars.com</a>
-            <button class="footer-support support-open" type="button" hidden>Support</button>
             <div class="social-links" aria-label="{% if site_language == 'en' %}Social links{% else %}Социални мрежи{% endif %}">
                 <a href="https://www.facebook.com/marevstars/?locale=bg_BG" target="_blank" rel="noopener noreferrer">Facebook ↗</a>
                 <a href="https://www.youtube.com/@marevstars" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
@@ -115,17 +114,6 @@
         <p class="copyright">© {% now 'Y' %} {% if site_language == 'en' %}Marev Stars FC · Varna{% else %}ФК Марев Старс · Варна{% endif %}</p>
     </div>
 </footer>
-<div class="support-widget" hidden data-language="{{ site_language }}" data-start-url="{% url 'team:support_start' %}" data-thread-url="{% url 'team:support_thread' public_id='00000000-0000-0000-0000-000000000000' %}" data-close-url="{% url 'team:support_close' public_id='00000000-0000-0000-0000-000000000000' %}">
-    {% csrf_token %}
-    <button class="support-launcher" type="button" aria-expanded="false" aria-controls="support-panel">Support <span aria-hidden="true">●</span></button>
-    <section class="support-panel" id="support-panel" hidden aria-label="{% if site_language == 'en' %}Support chat{% else %}Support чат{% endif %}">
-        <header><div><strong>Support</strong><small>MAREV STARS</small></div><div><button class="support-history" type="button">{% if site_language == 'en' %}History{% else %}История{% endif %}</button><button class="support-new" type="button">{% if site_language == 'en' %}New chat{% else %}Нов чат{% endif %}</button><button class="support-close" type="button" aria-label="{% if site_language == 'en' %}Close Support{% else %}Затвори Support{% endif %}">×</button></div></header>
-        <div class="support-history-list" hidden></div>
-        <div class="support-messages" aria-live="polite"></div>
-        <div class="support-actions"><button class="support-escalate" type="button" hidden>{% if site_language == 'en' %}Connect me with a consultant{% else %}Свържи ме с консултант{% endif %}</button><button class="support-close-ticket" type="button" hidden>{% if site_language == 'en' %}Close ticket{% else %}Затвори билет{% endif %}</button></div>
-        <div class="support-ticket-meta" hidden></div><form class="support-form"><label class="sr-only" for="support-text">{% if site_language == 'en' %}Your message{% else %}Вашето съобщение{% endif %}</label><textarea id="support-text" maxlength="2000" required placeholder="{% if site_language == 'en' %}Write your question...{% else %}Напишете въпроса си...{% endif %}"></textarea><button type="submit" aria-label="{% if site_language == 'en' %}Send{% else %}Изпрати{% endif %}">➜</button></form>
-    </section>
-</div>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const toggle = document.querySelector('.nav-toggle');

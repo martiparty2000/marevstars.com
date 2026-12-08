@@ -25,8 +25,10 @@ from .emails import (
     send_2fa_email,
     send_monthly_reminder_email,
     send_payment_receipt_email,
+    send_support_closed_email,
+    send_support_staff_reply_email,
 )
-from .models import ApprovalLog, EmailOTP, MonthlyReminderLog, NewsPost, PromoCode, TrainingPayment, UserProfile
+from .models import ApprovalLog, EmailOTP, MonthlyReminderLog, NewsPost, PromoCode, SupportMessage, SupportTicket, TrainingPayment, UserProfile
 from .reminders import dispatch_monthly_payment_reminders
 from .sheets import google_sheets_configured, sync_members_to_sheet, sync_members_to_sheet_async
 
@@ -71,7 +73,7 @@ def _extract_uploaded_image(uploaded_file, en=False):
 def _dashboard_redirect(request):
     base = reverse('team:staff_dashboard')
     tab = (request.POST.get('active_tab') or '').strip()
-    if tab in {'payments', 'news', 'promos'}:
+    if tab in {'payments', 'news', 'promos', 'support'}:
         return redirect(f'{base}?tab={tab}')
     return redirect(base)
 
@@ -1257,6 +1259,96 @@ def admin_dashboard_view(request):
             messages.success(request, f'News "{title}" deleted.' if en else f'Новината „{title}“ е изтрита.')
             return _dashboard_redirect(request)
 
+        if action == 'support_reply':
+            ticket = get_object_or_404(SupportTicket, pk=request.POST.get('ticket_id'))
+            reply_text = (request.POST.get('reply_text') or '').strip()[:2000]
+            mark_done = request.POST.get('mark_done') == '1'
+            if ticket.status == 'archived':
+                messages.info(request, 'This ticket is already closed.' if en else 'Този билет вече е приключен (Изпълнен).')
+                return _dashboard_redirect(request)
+            if not reply_text and not mark_done:
+                messages.error(request, 'Enter a reply message.' if en else 'Напишете текст на отговора.')
+                return _dashboard_redirect(request)
+            if reply_text:
+                SupportMessage.objects.create(
+                    ticket=ticket,
+                    author_type='staff',
+                    author=request.user,
+                    text=reply_text,
+                )
+                ticket.status = 'archived' if mark_done else 'handled'
+                ticket.save(update_fields=['status', 'updated_at'])
+                email_res = send_support_staff_reply_email(
+                    ticket,
+                    reply_text,
+                    staff_name=request.user.full_name,
+                    base_url=resolve_base_url(request),
+                )
+                if mark_done:
+                    SupportMessage.objects.create(
+                        ticket=ticket,
+                        author_type='bot',
+                        text='Билетът е маркиран като Изпълнен и е затворен.',
+                    )
+                    send_support_closed_email(ticket, staff_name=request.user.full_name, base_url=resolve_base_url(request))
+                    messages.success(
+                        request,
+                        f'Reply emailed to {ticket.sender_email} and ticket #{ticket.pk} closed.'
+                        if en else
+                        f'Отговорът е изпратен на {ticket.sender_email or "подателя"} и билет #{ticket.pk} е затворен (Изпълнен).',
+                    )
+                elif email_res.get('sent'):
+                    messages.success(
+                        request,
+                        f'Reply emailed from support@marevstars.com to {ticket.sender_email}.'
+                        if en else
+                        f'Отговорът е изпратен по имейл до {ticket.sender_email}.',
+                    )
+                else:
+                    messages.success(request, f'Reply saved on ticket #{ticket.pk}.' if en else f'Отговорът по билет #{ticket.pk} е записан.')
+            elif mark_done:
+                ticket.status = 'archived'
+                ticket.save(update_fields=['status', 'updated_at'])
+                SupportMessage.objects.create(
+                    ticket=ticket,
+                    author_type='bot',
+                    text='Билетът е маркиран като Изпълнен и е затворен.',
+                )
+                send_support_closed_email(ticket, staff_name=request.user.full_name, base_url=resolve_base_url(request))
+                messages.success(
+                    request,
+                    f'Ticket #{ticket.pk} marked Done and auto-closed email sent.'
+                    if en else
+                    f'Билет #{ticket.pk} е маркиран като Изпълнен и е изпратен автоматичен имейл за затваряне.',
+                )
+            return _dashboard_redirect(request)
+
+        if action == 'support_close':
+            ticket = get_object_or_404(SupportTicket, pk=request.POST.get('ticket_id'))
+            if ticket.status != 'archived':
+                ticket.status = 'archived'
+                ticket.save(update_fields=['status', 'updated_at'])
+                SupportMessage.objects.create(
+                    ticket=ticket,
+                    author_type='bot',
+                    text='Билетът е маркиран като Изпълнен и е затворен.',
+                )
+                send_support_closed_email(ticket, staff_name=request.user.full_name, base_url=resolve_base_url(request))
+                messages.success(
+                    request,
+                    f'Ticket #{ticket.pk} marked Done and closure email sent.'
+                    if en else
+                    f'Билет #{ticket.pk} е маркиран като Изпълнен и е изпратен автоматичен имейл за затваряне.',
+                )
+            return _dashboard_redirect(request)
+
+        if action == 'support_delete':
+            ticket = get_object_or_404(SupportTicket, pk=request.POST.get('ticket_id'))
+            tid = ticket.pk
+            ticket.delete()
+            messages.success(request, f'Ticket #{tid} deleted.' if en else f'Билет #{tid} е изтрит.')
+            return _dashboard_redirect(request)
+
     current_month = _current_billing_month()
     paid_user_ids = set(
         TrainingPayment.objects.filter(billing_month=current_month, status='paid')
@@ -1286,8 +1378,10 @@ def admin_dashboard_view(request):
             )
         )[:40]
     )
+    support_tickets = list(SupportTicket.objects.prefetch_related('messages')[:50])
+    support_open_count = sum(1 for t in support_tickets if t.status != 'archived')
     active_tab = (request.GET.get('tab') or 'profiles').strip()
-    if active_tab not in {'profiles', 'payments', 'news', 'promos'}:
+    if active_tab not in {'profiles', 'payments', 'news', 'promos', 'support'}:
         active_tab = 'profiles'
 
     return render(request, 'dashboard.html', {
@@ -1300,6 +1394,8 @@ def admin_dashboard_view(request):
         'recent_payments': recent_payments,
         'promo_codes': promo_codes,
         'news_posts': news_posts,
+        'support_tickets': support_tickets,
+        'support_open_count': support_open_count,
         'news_categories': [c[0] for c in NewsPost.CATEGORY_CHOICES],
         'active_tab': active_tab,
         'total_collected': total_collected,
