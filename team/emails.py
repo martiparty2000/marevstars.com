@@ -1,10 +1,13 @@
 import html
 import json
 import logging
+import re
+from email.mime.image import MIMEImage
+from pathlib import Path
 from urllib import error as urlerror, request as urlrequest
 
 from django.conf import settings
-from django.core.mail import send_mail
+from django.core.mail import EmailMultiAlternatives
 from django.templatetags.static import static
 from django.utils import timezone
 
@@ -144,6 +147,19 @@ def _render_club_email_html(
 </html>'''
 
 
+def _load_club_logo_bytes():
+    for candidate in (
+        Path(settings.BASE_DIR) / 'team' / 'static' / 'images' / 'logo.png',
+        Path(settings.BASE_DIR) / 'staticfiles' / 'images' / 'logo.png',
+    ):
+        try:
+            if candidate.is_file():
+                return candidate.read_bytes()
+        except OSError:
+            continue
+    return b''
+
+
 def send_club_email(recipient_email, subject, text_body, html_body, dev_tag='EMAIL'):
     """Deliver email via Brevo API, then SMTP fallback, else log dev output."""
     recipient_email = (recipient_email or '').strip()
@@ -178,14 +194,28 @@ def send_club_email(recipient_email, subject, text_body, html_body, dev_tag='EMA
 
     if settings.EMAIL_HOST_PASSWORD or 'locmem' in (settings.EMAIL_BACKEND or ''):
         try:
-            send_mail(
+            logo_bytes = _load_club_logo_bytes()
+            email_html = html_body
+            msg = EmailMultiAlternatives(
                 subject,
                 text_body,
                 settings.DEFAULT_FROM_EMAIL,
                 [recipient_email],
-                html_message=html_body,
-                fail_silently=False,
             )
+            if logo_bytes:
+                email_html = re.sub(
+                    r'src="[^"]*logo[^"]*"',
+                    'src="cid:club-logo"',
+                    email_html,
+                    count=1,
+                )
+            msg.attach_alternative(email_html, 'text/html')
+            if logo_bytes:
+                crest = MIMEImage(logo_bytes, _subtype='png')
+                crest.add_header('Content-ID', '<club-logo>')
+                crest.add_header('Content-Disposition', 'inline', filename='logo.png')
+                msg.attach(crest)
+            msg.send(fail_silently=False)
             return {'sent': True, 'method': 'smtp'}
         except Exception as exc:
             logger.exception('SMTP %s email failed for %s: %s', dev_tag, recipient_email, exc)

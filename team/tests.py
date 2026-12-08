@@ -269,7 +269,8 @@ class StyledEmailsReceiptsAndMonthlyReminderTests(TestCase):
         otp = EmailOTP.objects.get(user=parent, purpose='login', is_used=False)
         self.assertEqual(len(mail.outbox), 1)
         html_alt = mail.outbox[0].alternatives[0][0]
-        self.assertRegex(html_alt, r'images/logo(\.[a-f0-9]+)?\.png')
+        self.assertIn('cid:club-logo', html_alt)
+        self.assertTrue(mail.outbox[0].attachments)
         self.assertIn(otp.code, html_alt)
         self.assertIn('С уважение,', html_alt)
 
@@ -287,7 +288,7 @@ class StyledEmailsReceiptsAndMonthlyReminderTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn(payment.order_id, mail.outbox[0].subject)
         receipt_html = mail.outbox[0].alternatives[0][0]
-        self.assertRegex(receipt_html, r'images/logo(\.[a-f0-9]+)?\.png')
+        self.assertIn('cid:club-logo', receipt_html)
         self.assertIn('65.00 €', receipt_html)
         self.assertIn('Георги Петров', receipt_html)
 
