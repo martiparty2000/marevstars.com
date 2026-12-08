@@ -146,7 +146,7 @@
                     <div class="form-group">
                         <label for="c_group">{% if site_language == 'en' %}Group{% else %}Група{% endif %}</label>
                         <select id="c_group" name="training_group">
-                            <option value="8-12">8–12 {% if site_language == 'en' %}yrs{% else %}г.{% endif %}</option>
+                            <option value="7-12">7-12 {% if site_language == 'en' %}yrs{% else %}г.{% endif %}</option>
                             <option value="13-16">13–16 {% if site_language == 'en' %}yrs{% else %}г.{% endif %}</option>
                             <option value="">{% if site_language == 'en' %}Staff / None{% else %}Треньор / Без{% endif %}</option>
                         </select>
@@ -207,7 +207,7 @@
                                 </div>
                             </td>
                             <td>
-                                <div>{{ acc.email|default:'—' }}</div>
+                                <div>{{ acc.email|default:'-' }}</div>
                                 {% if acc.phone %}<div class="small">{{ acc.phone }}</div>{% endif %}
                             </td>
                             <td>
@@ -400,14 +400,14 @@
                     </div>
                 </div>
             </div>
-            <p class="small news-preview-hint">{% if site_language == 'en' %}This is only a sample layout — it updates live as you write or upload a photo on the left, before anything is posted.{% else %}Това е само примерен изглед — обновява се на живо докато попълвате формата вляво, преди нищо да бъде публикувано.{% endif %}</p>
+            <p class="small news-preview-hint">{% if site_language == 'en' %}This is only a sample layout - it updates live as you write or upload a photo on the left, before anything is posted.{% else %}Това е само примерен изглед - обновява се на живо докато попълвате формата вляво, преди нищо да бъде публикувано.{% endif %}</p>
             <div class="news-preview-card-wrap">
                 <article id="news-preview-card" class="news-card news-preview-card is-sample" aria-live="polite">
                     <div class="news-card-media news-preview-media">
                         <img id="news-preview-img" src="{% static 'images/privateteren.png' %}" data-fallback="{% static 'images/privateteren.png' %}" alt="Преглед на снимка" hidden>
                         <div id="news-preview-placeholder" class="news-preview-placeholder">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                            <span>{% if site_language == 'en' %}Sample photo area — upload a photo or the default pitch image will be used{% else %}Примерно място за снимка — качете кадър или ще се ползва снимката по подразбиране{% endif %}</span>
+                            <span>{% if site_language == 'en' %}Sample photo area - upload a photo or the default pitch image will be used{% else %}Примерно място за снимка - качете кадър или ще се ползва снимката по подразбиране{% endif %}</span>
                         </div>
                     </div>
                     <div class="news-card-body">

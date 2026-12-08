@@ -60,9 +60,9 @@ def build_sheet_rows(billing_month=None, base_url=''):
         rows.append([
             member.child_full_name or member.full_name,
             member.full_name,
-            member.phone or '—',
+            member.phone or '-',
             member.email or '',
-            member.training_group or '—',
+            member.training_group or '-',
             '0.00' if is_paid else fee,
             'Платено' if is_paid else 'Неплатено',
             month_label,

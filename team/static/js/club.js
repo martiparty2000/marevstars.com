@@ -3,7 +3,7 @@
  const en=root.dataset.language==='en';
  const copy=en?{
   welcome:'Marev Stars Help Desk',
-  welcomeText:'Ask anything about training, your first free trial, fees, U15 fixtures or club news — or tap a quick topic below:',
+  welcomeText:'Ask anything about training, your first free trial, fees, U15 fixtures or club news - or tap a quick topic below:',
   you:'You',
   staff:'Coach / Admin',
   bot:'Marev Stars FC',
@@ -25,7 +25,7 @@
   ]
  }:{
   welcome:'ФК Марев Старс · Бърз чат',
-  welcomeText:'Питайте ни за тренировки, първа безплатна пробна, такси, мачовете на U15 или новините — или изберете тема:',
+  welcomeText:'Питайте ни за тренировки, първа безплатна пробна, такси, мачовете на U15 или новините - или изберете тема:',
   you:'Вие',
   staff:'Екип · Консултант',
   bot:'ФК Марев Старс',

@@ -84,7 +84,7 @@ class PortalAuthAdminAndCheckoutTests(TestCase):
             'full_name': 'Иван Георгиев',
             'child_full_name': 'Борис Георгиев',
             'phone': '0888123456',
-            'training_group': '8-12',
+            'training_group': '7-12',
             'role': 'player',
             'password': 'TempParent123!',
         })
@@ -250,7 +250,7 @@ class StyledEmailsReceiptsAndMonthlyReminderTests(TestCase):
             email='parent@example.com',
             password='ParentPassword123!',
             role='player',
-            training_group='8-12',
+            training_group='7-12',
             is_approved=True,
             email_2fa_enabled=True,
         )
@@ -462,7 +462,7 @@ class PaymentRetentionCoachesAndReceiptTests(TestCase):
             email='petar@example.com',
             password='ParentPassword123!',
             role='player',
-            training_group='8-12',
+            training_group='7-12',
             is_approved=True,
         )
 

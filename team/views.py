@@ -78,7 +78,7 @@ COACHES = [
         'bio_en': (
             'Todor Boychev Marev is a legendary Bulgarian footballer and defender who holds Cherno More Varna’s top-flight appearance record with 422 matches. '
             'Born in 1953, he progressed through every youth level of the club before making his senior debut in 1972. '
-            'He played 530 official matches for Cherno More in total — a national record for appearances with a single club. '
+            'He played 530 official matches for Cherno More in total - a national record for appearances with a single club. '
             'He earned 16 senior caps for Bulgaria and 36 for the youth national sides, and won Footballer of Varna in three consecutive seasons (1976, 1977, 1978). '
             'After retiring, he coached in Cherno More’s academy and led Grand Hotel Varna’s women’s team to two league titles.'
         ),
@@ -97,7 +97,7 @@ COACHES = [
         'summary_en': 'Cherno More academy graduate with an accomplished career in football and futsal in Bulgaria and abroad.',
         'bio': (
             'Благовест Тодоров Марев е роден на 21 април 1983 г. в град Варна. Юноша е на ПФК „Черно море“ (Варна), след което преминава през клубовете „Добруджа“ и „Калиакра“. '
-            'От 2007 до 2009 г. е част от един от водещите български отбори по футзал — МФК „Варна“. '
+            'От 2007 до 2009 г. е част от един от водещите български отбори по футзал - МФК „Варна“. '
             'През 2009–2010 г. се състезава за хърватския „Битумина“, а след завръщането си в България играе последователно за „Гранд Про“, МФК „Варна“ и „Одесос Хидроремонт“. '
             'През 2013 г. преминава в малтийския „Хибърниънс“, с който става шампион на Малта. С него са свързани и едни от най-големите успехи на националния ни отбор по футзал.'
         ),
@@ -263,16 +263,16 @@ def _support_reply(text):
 
     if any(word in message for word in goalkeeper_words):
         return (
-            'Goalkeeper work is built right into both age groups (8–12 and 13–16). If you want extra 1-on-1 goalkeeper focus, call Coach Blagovest Marev on 089 917 3417 to arrange it.'
+            'Goalkeeper work is built right into both age groups (7-12 and 13-16). If you want extra 1-on-1 goalkeeper focus, call Coach Blagovest Marev on 089 917 3417 to arrange it.'
             if english else
-            'Вратарската подготовка е включена в двете групи (8–12 и 13–16 г.). Ако търсите и допълнителна индивидуална работа за вратар, звъннете на Благовест Марев на 089 917 3417.'
+            'Вратарската подготовка е включена в двете групи (7-12 и 13-16 г.). Ако търсите и допълнителна индивидуална работа за вратар, звъннете на Благовест Марев на 089 917 3417.'
         )
 
     if any(word in message for word in payment_words):
         return (
-            'The monthly fee is 65 EUR. You can pay online by card (Visa, Mastercard, Apple Pay, Google Pay) straight from your parent portal (/account/) with an instant digital receipt, or in cash at the pitch.'
+            'The monthly fee is 65 EUR - paid in cash at the pitch for now.'
             if english else
-            'Месечната такса е 65 €. Можете да плащате онлайн с карта (Visa, Mastercard, Apple Pay, Google Pay) директно от профила си в портала — с опция за промо код и електронна разписка — или в брой на терена.'
+            'Засега месечната такса е 65 € и се заплаща в брой на терена.'
         )
 
     if any(word in message for word in equipment_words):
@@ -319,9 +319,9 @@ def _support_reply(text):
 
     if any(word in message for word in free_first_words):
         return (
-            'Yes — the first training session is free.'
+            'Yes - the first training session is free.'
             if english else
-            'Да — първата тренировка е безплатна.'
+            'Да - първата тренировка е безплатна.'
         )
 
     if any(word in message for word in individual_words):
@@ -335,10 +335,10 @@ def _support_reply(text):
 
     if any(word in message for word in schedule_words):
         return (
-            'The 8-12 group trains Monday, Wednesday and Thursday, 18:00-19:00. '
+            'The 7-12 group trains Monday, Wednesday and Thursday, 18:00-19:00. '
             'The 13-16 group trains Monday, Wednesday and Friday, 20:00-21:00.'
             if english else
-            'Групата за 8-12 г. тренира в понеделник, сряда и четвъртък от 18:00 до 19:00. '
+            'Групата за 7-12 г. тренира в понеделник, сряда и четвъртък от 18:00 до 19:00. '
             'За 13-16 г. тренировките са в понеделник, сряда и петък от 20:00 до 21:00.'
         )
 
@@ -347,16 +347,16 @@ def _support_reply(text):
             'Group training takes place at Sportna ploshtadka “Studentska”, football pitch “Zhechka Karamfilova”. '
             'Individual training is held on ul. “Fernando Magellan”.'
             if english else
-            'Груповите тренировки са на Спортна площадка „Студентска“ — футболно игрище „Жечка Карамфилова“. '
+            'Груповите тренировки са на Спортна площадка „Студентска“ - футболно игрище „Жечка Карамфилова“. '
             'Индивидуалните тренировки са на ул. „Фернандо Магелан“.'
         )
 
     if any(word in message for word in age_words):
         return (
-            'We work with children and teenagers from 8 to 16 years old: 8-12 and 13-16. '
+            'We work with children and teenagers from 7 to 16 years old: 7-12 and 13-16. '
             'Tell me the child’s age and I can point you to the right group.'
             if english else
-            'Работим с деца и младежи от 8 до 16 години — група 8-12 и група 13-16 години. '
+            'Работим с деца и младежи от 7 до 16 години - група 7-12 и група 13-16 години. '
             'Кажете ми на колко е детето и ще ви насоча към правилната група.'
         )
 
@@ -365,7 +365,7 @@ def _support_reply(text):
             'The coaching team includes Todor Marev (Senior Coach), Blagovest Marev (Head Coach) and Yordan Radev (Coach). '
             'You can read their football biographies in the Coaches section.'
             if english else
-            'Треньорският екип е Тодор Марев — старши треньор, Благовест Марев — главен треньор, и Йордан Радев — треньор. '
+            'Треньорският екип е Тодор Марев - старши треньор, Благовест Марев - главен треньор, и Йордан Радев - треньор. '
             'Повече за футболната им биография има в секция „Треньори“.'
         )
 
@@ -378,7 +378,7 @@ def _support_reply(text):
 
     if any(word in message for word in news_words):
         return (
-            'Match recaps, tournament photos, and club announcements live in the Club News (/news/) section — updated straight by our coaching staff.'
+            'Match recaps, tournament photos, and club announcements live in the Club News (/news/) section - updated straight by our coaching staff.'
             if english else
             'Актуални репортажи, снимки от турнири и новини от школата качваме редовно в секция „Новини“ (/news/).'
         )
@@ -392,15 +392,15 @@ def _support_reply(text):
 
     if any(word in message for word in ('здрасти', 'здравей', 'хей', 'hello', 'hi')):
         return (
-            'Hey there! Ask me about age groups, training times, free trial sessions, card payments, U15 results, or club news — happy to help.'
+            'Hey there! Ask me about age groups, training times, free trial sessions, cash payments, U15 results, or club news - happy to help.'
             if english else
-            'Здравейте! Питайте свободно за възрастовите групи, графика, безплатната пробна тренировка, плащането с карта, резултатите на U15 или новините на клуба.'
+            'Здравейте! Питайте свободно за възрастовите групи, графика, безплатната пробна тренировка, таксата в брой, резултатите на U15 или новините на клуба.'
         )
 
     return (
-        'I can help right away with training schedules, age groups (8–16), free first sessions, card payments, U15 matches, or club news — what would you like to check?'
+        'I can help right away with training schedules, age groups (7-16), free first sessions, fees (65 € in cash for now), U15 matches, or club news - what would you like to check?'
         if english else
-        'Мога да отговоря веднага за графика, групите (8–16 г.), безплатната първа тренировка, плащането, мачовете на U15 или новините — какво да проверим?'
+        'Мога да отговоря веднага за графика, групите (7-16 г.), безплатната първа тренировка, таксата (65 € в брой), мачовете на U15 или новините - какво да проверим?'
     )
 
 
@@ -457,9 +457,9 @@ def _is_consultant_confirmation(text):
 
 def _consultant_escalation_notice(text):
     return (
-        'Your request is with our club team now — they will reply right here soon (or call 089 917 3417 if urgent).'
+        'Your request is with our club team now - they will reply right here soon (or call 089 917 3417 if urgent).'
         if _is_english(text) else
-        'Запитването е прехвърлено към нашия екип — скоро ще получите отговор тук (а при спешен въпрос звъннете на 089 917 3417).'
+        'Запитването е прехвърлено към нашия екип - скоро ще получите отговор тук (а при спешен въпрос звъннете на 089 917 3417).'
     )
 
 

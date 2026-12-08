@@ -420,7 +420,7 @@ def forgot_password_check_code(request):
     if secrets.compare_digest(code, otp.code):
         return JsonResponse({
             'valid': True,
-            'message': 'Code confirmed — enter your new password.' if en else 'Кодът е потвърден — въведете новата парола.',
+            'message': 'Code confirmed - enter your new password.' if en else 'Кодът е потвърден - въведете новата парола.',
         })
 
     otp.attempts += 1

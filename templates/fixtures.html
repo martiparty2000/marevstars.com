@@ -4,7 +4,7 @@
 <header class="page-heading fixtures-heading">
     <p class="eyebrow">{% if site_language == 'en' %}BFU Championship · Season 2026/27 · U15{% else %}Първенство на БФС · Сезон 2026/27 · U15{% endif %}</p>
     <h1>{% if site_language == 'en' %}Championship<br><span>U15 fixtures</span>{% else %}Програма на<br><span>първенството U15</span>{% endif %}</h1>
-    <p class="lead">{% if site_language == 'en' %}All real BFU scores from the season — zero sugarcoating, straight from the pitch.{% else %}Всички официални мачове и резултати от сезона в БФС — без разкрасяване, директно от терена.{% endif %}</p>
+    <p class="lead">{% if site_language == 'en' %}All real BFU scores from the season - zero sugarcoating, straight from the pitch.{% else %}Всички официални мачове и резултати от сезона в БФС - без разкрасяване, директно от терена.{% endif %}</p>
 </header>
 
 {% if upcoming_matches %}
@@ -18,7 +18,7 @@
         <li class="fixture {% if match.is_home_match %}fixture-home{% else %}fixture-away{% endif %}">
             <p class="fixture-round">{% if site_language == 'en' %}Round{% else %}Кръг{% endif %} {{ match.round_number }}</p>
             <time datetime="{{ match.match_date|date:'Y-m-d' }}"><span>{{ match.match_date|date:'d' }}</span> {{ match.match_date|date:'F' }}<small>{{ match.match_date|date:'l' }} · {{ match.match_time|time:'H:i' }}</small></time>
-            <div class="fixture-teams"><strong>{{ match.home_team }}</strong><span>—</span><strong>{{ match.away_team }}</strong></div>
+            <div class="fixture-teams"><strong>{{ match.home_team }}</strong><span>-</span><strong>{{ match.away_team }}</strong></div>
             <div class="fixture-place"><b>{% if match.is_home_match %}{% if site_language == 'en' %}Home{% else %}Домакин{% endif %}{% else %}{% if site_language == 'en' %}Away{% else %}Гост{% endif %}{% endif %}</b><span>{% if match.is_home_match %}{{ match.venue|default:'Спортпалас' }}{% else %}{% if site_language == 'en' %}Away match{% else %}Гостуване{% endif %}{% endif %}</span></div>
         </li>
         {% endfor %}

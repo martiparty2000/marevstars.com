@@ -230,25 +230,25 @@ def send_2fa_email(user, recipient_email, code, purpose='login', base_url=''):
     """Send styled 6-digit 2FA code email with Marev Stars club branding."""
     purpose_copy = {
         'login': (
-            'Код за вход — ФК Марев Старс',
+            'Код за вход - ФК Марев Старс',
             'ДВУСТЕПЕННА ЗАЩИТА',
             'Потвърдете входа си в клубния портал',
             'Използвайте следния 6-цифрен код, за да завършите влизането в профила си:',
         ),
         'change_email': (
-            'Код за смяна на имейл — ФК Марев Старс',
+            'Код за смяна на имейл - ФК Марев Старс',
             'ЗАЩИТА НА ПРОФИЛА',
             'Потвърдете смяната на имейл адрес',
             'Заявена е смяна на имейл адреса на профила ви. Този код е изпратен на текущия ви имейл за сигурност:',
         ),
         'change_password': (
-            'Код за смяна на парола — ФК Марев Старс',
+            'Код за смяна на парола - ФК Марев Старс',
             'ЗАЩИТА НА ПРОФИЛА',
             'Потвърдете смяната на парола',
             'Заявена е смяна на паролата на профила ви. Въведете следния код за потвърждение:',
         ),
         'reset_password': (
-            'Код за нова парола — ФК Марев Старс',
+            'Код за нова парола - ФК Марев Старс',
             'ВЪЗСТАНОВЯВАНЕ НА ПАРОЛА',
             'Задайте нова парола за профила си',
             'Получихме заявка за забравена парола. Въведете следния 6-цифрен код, за да зададете нова парола:',
@@ -307,7 +307,7 @@ def send_payment_receipt_email(payment, base_url='', is_test=False):
     paid_dt = timezone.localtime(payment.paid_at or timezone.now()).strftime('%d.%m.%Y · %H:%M')
     status_text = 'Платено (тестов режим)' if is_test or payment.provider_ref == 'TEST-PREVIEW' else 'Платено (myPOS)'
     receipt_url = f'{origin}/checkout/{payment.order_id}/receipt/'
-    subject = f'Разписка за плащане {payment.order_id} — ФК Марев Старс'
+    subject = f'Разписка за плащане {payment.order_id} - ФК Марев Старс'
 
     text_body = (
         f'Здравейте, {payer_name},\n\n'
@@ -373,7 +373,7 @@ def send_monthly_reminder_email(user, billing_month, base_url=''):
     origin = resolve_base_url() if not base_url else base_url.rstrip('/')
     month_label = format_month_bg(billing_month)
     fee = str(settings.MONTHLY_FEE_EUR)
-    subject = f'Напомняне за месечна такса ({month_label}) — ФК Марев Старс'
+    subject = f'Напомняне за месечна такса ({month_label}) - ФК Марев Старс'
 
     text_body = (
         f'Здравейте, {user.full_name},\n\n'
@@ -570,7 +570,7 @@ def send_support_already_closed_email(ticket, base_url=''):
         return {'sent': False, 'method': 'missing_email'}
 
     origin = resolve_base_url() if not base_url else base_url.rstrip('/')
-    subject = f'Re: [#{ticket.pk}] Билетът е затворен (Изпълнен) — ФК Марев Старс'
+    subject = f'Re: [#{ticket.pk}] Билетът е затворен (Изпълнен) - ФК Марев Старс'
     text_body = (
         'Здравейте!\n\n'
         f'Този билет (#{ticket.pk}) вече е отбелязан като Изпълнен и е затворен.\n'

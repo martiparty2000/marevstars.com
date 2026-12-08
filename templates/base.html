@@ -4,11 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="{% if site_language == 'en' %}Marev Stars FC — youth football academy in Varna for ages 8 to 16. Group training, goalkeeper work, individual sessions and real former pro coaches.{% else %}ФК Марев Старс — футболна школа във Варна за деца и юноши от 8 до 16 години. Тренировки с истински футболни треньори, вратарска подготовка и безплатна пробна тренировка.{% endif %}">
+    <meta name="description" content="{% if site_language == 'en' %}Marev Stars FC - youth football academy in Varna for ages 7 to 16. Group training, goalkeeper work, individual sessions and real former pro coaches.{% else %}ФК Марев Старс - футболна школа във Варна за деца и юноши от 7 до 16 години. Тренировки с истински футболни треньори, вратарска подготовка и безплатна пробна тренировка.{% endif %}">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="{% if site_language == 'en' %}Marev Stars FC{% else %}ФК Марев Старс{% endif %}">
     <meta property="og:title" content="{% if site_language == 'en' %}Marev Stars FC | Youth Football Academy Varna{% else %}ФК Марев Старс | Футболна школа Варна{% endif %}">
-    <meta property="og:description" content="{% if site_language == 'en' %}Youth football and goalkeeper training in Varna for ages 8–16. First session is free.{% else %}Футболни и вратарски тренировки във Варна за деца 8–16 г. Първата тренировка е безплатна.{% endif %}">
+    <meta property="og:description" content="{% if site_language == 'en' %}Youth football and goalkeeper training in Varna for ages 7-16. First session is free.{% else %}Футболни и вратарски тренировки във Варна за деца 7-16 г. Първата тренировка е безплатна.{% endif %}">
     <meta name="theme-color" content="#071726">
     <title>{% block title %}{% if site_language == 'en' %}Marev Stars FC | Varna{% else %}ФК Марев Старс | Варна{% endif %}{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,12 +23,12 @@
 <header class="site-header">
     <div class="club-topbar">
         <div class="club-topbar-inner">
-            <span>{% if site_language == 'en' %}Varna · Youth Football Academy (8–16 yrs){% else %}Варна · Детско-юношеска футболна школа (8–16 г.){% endif %}</span>
+            <span>{% if site_language == 'en' %}Varna · Youth Football Academy (7-16 yrs){% else %}Варна · Детско-юношеска футболна школа (7-16 г.){% endif %}</span>
             <a href="tel:+359899173417">089 917 3417</a>
         </div>
     </div>
     <nav class="site-nav" aria-label="{% if site_language == 'en' %}Main navigation{% else %}Основна навигация{% endif %}">
-        <a class="logo-wrap" href="{% url 'team:home' %}" aria-label="{% if site_language == 'en' %}Marev Stars FC — home{% else %}ФК Марев Старс — начало{% endif %}">
+        <a class="logo-wrap" href="{% url 'team:home' %}" aria-label="{% if site_language == 'en' %}Marev Stars FC - home{% else %}ФК Марев Старс - начало{% endif %}">
             <img src="{% static 'images/logo.png' %}" alt="{% if site_language == 'en' %}Marev Stars FC crest{% else %}Емблема на ФК Марев Старс{% endif %}" class="logo-img" width="48" height="48" decoding="async">
             <span class="logo-text">{% if site_language == 'en' %}MAREV STARS FC<small>FOOTBALL ACADEMY · VARNA</small>{% else %}ФК МАРЕВ СТАРС<small>ФУТБОЛНА ШКОЛА · ВАРНА</small>{% endif %}</span>
         </a>
