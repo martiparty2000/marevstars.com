@@ -9,7 +9,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .models import EmailOTP, MonthlyReminderLog, NewsPost, PromoCode, TrainingPayment, UserProfile
+from .models import EmailOTP, MonthlyReminderLog, NewsPost, Player, PromoCode, TrainingPayment, UserProfile
 from .reminders import dispatch_monthly_payment_reminders
 from .sheets import build_sheet_rows, sync_members_to_sheet
 
@@ -26,6 +26,7 @@ class PublicPagesTests(TestCase):
         routes = [
             'team:home',
             'team:schedule',
+            'team:players',
             'team:coaches',
             'team:news',
             'team:contact',
@@ -38,6 +39,14 @@ class PublicPagesTests(TestCase):
             for route in routes:
                 response = self.client.get(reverse(route), {'lang': lang})
                 self.assertEqual(response.status_code, 200, f'{route} ({lang}) failed')
+
+        coaches_bg = self.client.get(reverse('team:coaches'), {'lang': 'bg'})
+        self.assertNotContains(coaches_bg, 'Без кол центрове')
+        self.assertNotContains(coaches_bg, 'на секундата')
+        contact_bg = self.client.get(reverse('team:contact'), {'lang': 'bg'})
+        self.assertNotContains(contact_bg, 'в момента е на терена с децата')
+        self.assertContains(contact_bg, '7-12')
+        self.assertContains(contact_bg, 'засега в брой')
 
     def test_header_has_login_only_without_register(self):
         response = self.client.get(reverse('team:home'), {'lang': 'bg'})
@@ -160,7 +169,10 @@ class PortalAuthAdminAndCheckoutTests(TestCase):
         self.assertEqual(unpaid_rows[0][5], '65.00')
         self.assertEqual(unpaid_rows[0][6], 'Неплатено')
         self.assertEqual(unpaid_rows[0][7], 'Декември 2026')
-        self.assertEqual(unpaid_summary[1][1], 1)
+        self.assertEqual(unpaid_rows[0][11], '0.00')
+        self.assertEqual(unpaid_summary[1][1], '=COUNTA(A2:A500)')
+        self.assertEqual(unpaid_summary[4][1], '=SUM(L2:L500)')
+        self.assertEqual(unpaid_summary[5][1], '=SUM(F2:F500)')
 
         # Checkout -> Simulate payment -> redirects to celebratory receipt & updates Google Sheet
         self.client.post(reverse('team:checkout_start'), {'billing_month': '2026-12'})
@@ -175,7 +187,8 @@ class PortalAuthAdminAndCheckoutTests(TestCase):
         self.assertEqual(paid_rows[0][9], payment.order_id)
         self.assertTrue(paid_rows[0][10].endswith(f'/checkout/{payment.order_id}/receipt/'))
         self.assertNotIn('=HYPERLINK', paid_rows[0][10])
-        self.assertEqual(paid_summary[4][1], '65.00')
+        self.assertEqual(paid_rows[0][11], '65.00')
+        self.assertEqual(paid_summary[4][1], '=SUM(L2:L500)')
 
         # Admin panel sees updated email, can edit email & password without 2FA, and can delete parent
         self.client.logout()
@@ -269,8 +282,8 @@ class StyledEmailsReceiptsAndMonthlyReminderTests(TestCase):
         otp = EmailOTP.objects.get(user=parent, purpose='login', is_used=False)
         self.assertEqual(len(mail.outbox), 1)
         html_alt = mail.outbox[0].alternatives[0][0]
-        self.assertIn('cid:club-logo', html_alt)
-        self.assertTrue(mail.outbox[0].attachments)
+        self.assertIn('background:#ffffff;', html_alt)
+        self.assertIn('color:#111111;', html_alt)
         self.assertIn(otp.code, html_alt)
         self.assertIn('С уважение,', html_alt)
 
@@ -288,7 +301,7 @@ class StyledEmailsReceiptsAndMonthlyReminderTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn(payment.order_id, mail.outbox[0].subject)
         receipt_html = mail.outbox[0].alternatives[0][0]
-        self.assertIn('cid:club-logo', receipt_html)
+        self.assertIn('background:#ffffff;', receipt_html)
         self.assertIn('65.00 €', receipt_html)
         self.assertIn('Георги Петров', receipt_html)
 
@@ -605,7 +618,8 @@ class PaymentRetentionCoachesAndReceiptTests(TestCase):
             email_html = mail.outbox[0].alternatives[0][0]
             self.assertIn('С уважение,', email_html)
             self.assertNotIn('⏱', email_html)
-            self.assertIn('width="56" height="56"', email_html)
+            self.assertIn('background:#ffffff;', email_html)
+            self.assertNotIn('background:#081929;', email_html)
 
             bad_check = self.client.post(reverse('team:forgot_password_check_code'), {'code': '000000'})
             self.assertEqual(bad_check.status_code, 200)
@@ -785,7 +799,8 @@ class SupportAutoReplyAndPortalUITests(TestCase):
                 self.assertEqual(len(mail.outbox), 1)
                 self.assertEqual(mail.outbox[0].to, ['parent.q@example.com'])
                 self.assertIn(f'[#{ticket.pk}]', mail.outbox[0].subject)
-                self.assertIn('cid:club-logo', mail.outbox[0].alternatives[0][0])
+                self.assertIn('background:#ffffff;', mail.outbox[0].alternatives[0][0])
+                self.assertNotIn('background:#081a2b;', mail.outbox[0].alternatives[0][0])
                 self.assertNotIn('Първата тренировка е безплатна', mail.outbox[0].alternatives[0][0])
 
                 # Admin Panel Support tab displays 3 sections (Waiting Answer, In Progress, Archived)
@@ -867,3 +882,174 @@ class SupportAutoReplyAndPortalUITests(TestCase):
                 self.assertEqual(re_inbound.json()['action'], 'already_closed_autoreply')
                 self.assertEqual(len(mail.outbox), 1)
                 self.assertIn('приключен', mail.outbox[0].alternatives[0][0])
+
+
+class PlayersAndTurnstileTests(TestCase):
+    VALID_PNG = (
+        b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01'
+        b'\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc`\x00\x00\x00'
+        b'\x02\x00\x01H\xaf\xa4q\x00\x00\x00\x00IEND\xaeB`\x82'
+    )
+
+    def test_admin_players_tab_live_3_card_preview_and_public_players_page(self):
+        coach = UserProfile.objects.create_user(
+            egn='COACHPL1',
+            full_name='Треньор Играчи',
+            email='players.coach@example.com',
+            password='CoachPassword123!',
+            role='coach',
+        )
+        self.client.force_login(coach)
+
+        dash = self.client.get(reverse('team:staff_dashboard'), {'tab': 'players'})
+        self.assertEqual(dash.status_code, 200)
+        self.assertContains(dash, 'data-admin-tab="players"')
+        self.assertContains(dash, 'player-preview-grid')
+
+        add_resp = self.client.post(reverse('team:staff_dashboard'), {
+            'action': 'create_player',
+            'active_tab': 'players',
+            'full_name': 'Никола Димитров',
+            'jersey_number': '10',
+            'position': 'Нападател',
+            'age_group': '7-12',
+            'bio': 'Бързо крило с точен удар.',
+            'photo_file': SimpleUploadedFile('player.png', self.VALID_PNG, content_type='image/png'),
+            'is_active': 'on',
+        })
+        self.assertRedirects(add_resp, reverse('team:staff_dashboard') + '?tab=players')
+        player = Player.objects.get(full_name='Никола Димитров')
+        self.assertEqual(player.jersey_number, 10)
+
+        self.client.logout()
+        public_players = self.client.get(reverse('team:players'))
+        self.assertEqual(public_players.status_code, 200)
+        self.assertContains(public_players, 'Никола Димитров')
+        self.assertContains(public_players, reverse('team:player_image', args=[player.pk]))
+        self.assertContains(public_players, 'players-grid')
+
+        img_resp = self.client.get(reverse('team:player_image', args=[player.pk]))
+        self.assertEqual(img_resp.status_code, 200)
+        self.assertEqual(img_resp['Content-Type'], 'image/png')
+
+        self.client.force_login(coach)
+        self.client.post(reverse('team:staff_dashboard'), {
+            'action': 'toggle_player',
+            'active_tab': 'players',
+            'player_id': player.pk,
+        })
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse('team:player_image', args=[player.pk])).status_code, 404)
+        self.assertNotContains(self.client.get(reverse('team:players')), 'Никола Димитров')
+
+        self.client.force_login(coach)
+        self.client.post(reverse('team:staff_dashboard'), {
+            'action': 'delete_player',
+            'active_tab': 'players',
+            'player_id': player.pk,
+        })
+        self.assertEqual(Player.objects.count(), 0)
+
+    def test_turnstile_enforces_login_and_checkout_when_configured(self):
+        import json
+
+        parent = UserProfile.objects.create_user(
+            egn='TURN00001',
+            full_name='Тест Родител',
+            email='turnstile@example.com',
+            password='TurnstilePass123!',
+            role='player',
+            is_approved=True,
+        )
+        with override_settings(
+            TURNSTILE_SITEKEY='1x00000000000000000000AA',
+            TURNSTILE_SECRET='1x0000000000000000000000000000000AA',
+            TURNSTILE_HOSTNAMES=['marevstars.com'],
+            DEBUG=False,
+        ):
+            login_page = self.client.get(reverse('team:login'))
+            self.assertContains(login_page, 'cf-turnstile')
+            self.assertContains(login_page, 'data-action="login"')
+
+            # Reject when missing token
+            blocked = self.client.post(reverse('team:login'), {
+                'email': 'turnstile@example.com',
+                'password': 'TurnstilePass123!',
+            })
+            self.assertEqual(blocked.status_code, 200)
+            self.assertNotIn('pending_2fa_user_id', self.client.session)
+
+            # Reject when siteverify reports wrong action or untrusted hostname
+            class _FakeResp:
+                status = 200
+
+                def __init__(self, payload):
+                    self._raw = json.dumps(payload).encode('utf-8')
+
+                def read(self):
+                    return self._raw
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *args):
+                    return False
+
+            with patch('team.portal.urlrequest.urlopen', return_value=_FakeResp({
+                'success': True, 'action': 'login', 'hostname': 'evil.example.com',
+            })):
+                wrong_host = self.client.post(reverse('team:login'), {
+                    'email': 'turnstile@example.com',
+                    'password': 'TurnstilePass123!',
+                    'cf-turnstile-response': 'tok-123',
+                })
+                self.assertEqual(wrong_host.status_code, 200)
+                self.assertNotIn('pending_2fa_user_id', self.client.session)
+
+            # Accept when success=True, action matches, and hostname is in allowlist
+            with patch('team.portal.urlrequest.urlopen', return_value=_FakeResp({
+                'success': True, 'action': 'login', 'hostname': 'marevstars.com',
+            })):
+                ok_login = self.client.post(reverse('team:login'), {
+                    'email': 'turnstile@example.com',
+                    'password': 'TurnstilePass123!',
+                    'cf-turnstile-response': 'tok-ok',
+                })
+                self.assertRedirects(ok_login, reverse('team:verify_2fa'))
+
+            # Checkout verifies Turnstile too
+            self.client.force_login(parent)
+            order = TrainingPayment.objects.create(
+                order_id='MS-202612-TS01',
+                user=parent,
+                payer_name=parent.full_name,
+                payer_email=parent.email,
+                billing_month='2026-12',
+                amount_eur=Decimal('65.00'),
+                status='pending',
+            )
+            co_page = self.client.get(reverse('team:checkout_order', args=[order.order_id]))
+            self.assertContains(co_page, 'cf-turnstile')
+            self.assertContains(co_page, 'data-action="checkout"')
+
+            blocked_co = self.client.post(reverse('team:checkout_order', args=[order.order_id]), {
+                'action': 'simulate_paid',
+                'terms_presented': '1',
+                'accept_terms': 'on',
+            })
+            self.assertRedirects(blocked_co, reverse('team:checkout_order', args=[order.order_id]))
+            order.refresh_from_db()
+            self.assertEqual(order.status, 'pending')
+
+            with patch('team.portal.urlrequest.urlopen', return_value=_FakeResp({
+                'success': True, 'action': 'checkout', 'hostname': 'marevstars.com',
+            })):
+                ok_co = self.client.post(reverse('team:checkout_order', args=[order.order_id]), {
+                    'action': 'simulate_paid',
+                    'terms_presented': '1',
+                    'accept_terms': 'on',
+                    'cf-turnstile-response': 'tok-co-ok',
+                })
+                self.assertRedirects(ok_co, f"{reverse('team:checkout_receipt', args=[order.order_id])}?paid=1")
+                order.refresh_from_db()
+                self.assertEqual(order.status, 'paid')

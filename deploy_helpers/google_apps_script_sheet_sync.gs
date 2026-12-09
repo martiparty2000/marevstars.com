@@ -30,17 +30,19 @@ function doPost(e) {
   const sheet = data.tab ? (ss.getSheetByName(data.tab) || ss.insertSheet(data.tab)) : ss.getSheets()[0];
 
   const headers = data.headers || [
-    'Дете', 'Родител', 'Телефон', 'Имейл', 'Група', 'За плащане (€)', 'Статус', 'Месец', 'Дата на плащане', 'Поръчка', 'Разписка'
+    'Дете', 'Родител', 'Телефон', 'Имейл', 'Група', 'За плащане (€)', 'Статус', 'Месец', 'Дата на плащане', 'Поръчка', 'Разписка', 'Платено (€)'
   ];
   const rawRows = data.rows || [];
   const rows = rawRows.map(function (r) {
     const copy = r.slice();
-    if (copy.length > 5 && copy[5] !== '' && copy[5] !== null) {
-      const parsed = parseFloat(String(copy[5]).replace(',', '.'));
-      if (!isNaN(parsed)) {
-        copy[5] = parsed;
+    [5, 11].forEach(function (idx) {
+      if (copy.length > idx && copy[idx] !== '' && copy[idx] !== null) {
+        const parsed = parseFloat(String(copy[idx]).replace(',', '.'));
+        if (!isNaN(parsed)) {
+          copy[idx] = parsed;
+        }
       }
-    }
+    });
     return copy;
   });
   const totalCols = headers.length;
@@ -48,7 +50,7 @@ function doPost(e) {
 
   // Paint full visible dark-navy canvas and clear stale values/borders/pink rules
   const clearRows = Math.max(sheet.getMaxRows(), allRows.length + 10);
-  const clearCols = Math.max(sheet.getMaxColumns(), 16);
+  const clearCols = Math.max(sheet.getMaxColumns(), 17);
   sheet.clearContents();
   sheet.getRange(1, 1, clearRows, clearCols)
     .setBackground('#071625')
@@ -58,15 +60,18 @@ function doPost(e) {
     .setFontWeight('normal')
     .setBorder(false, false, false, false, false, false);
 
-  // Set Plain Text '@' format BEFORE setValues so phones ("088...") & age groups ("8-12") never turn into dates
+  // Set Plain Text '@' format BEFORE setValues so phones ("088...") & age groups ("7-12") never turn into dates
   sheet.getRange(1, 1, allRows.length, totalCols).setNumberFormat('@');
   if (rows.length > 0) {
     sheet.getRange(2, 6, rows.length, 1).setNumberFormat('0.00" €"');
+    if (totalCols >= 12) {
+      sheet.getRange(2, 12, rows.length, 1).setNumberFormat('0.00" €"');
+    }
   }
   sheet.getRange(1, 1, allRows.length, totalCols).setValues(allRows);
 
   // Balanced column widths & row heights
-  const colWidths = [200, 200, 150, 245, 105, 150, 135, 155, 175, 185, 130];
+  const colWidths = [200, 200, 150, 245, 105, 150, 135, 155, 175, 185, 130, 145];
   for (let c = 0; c < Math.min(colWidths.length, totalCols); c++) {
     sheet.setColumnWidth(c + 1, colWidths[c]);
   }
@@ -105,6 +110,9 @@ function doPost(e) {
     sheet.getRange(2, 6, rows.length, 1).setNumberFormat('0.00" €"').setFontWeight('bold').setFontColor('#f3cd64');
     if (totalCols >= 10) {
       sheet.getRange(2, 10, rows.length, 1).setFontWeight('bold').setFontColor('#9fc0de');
+    }
+    if (totalCols >= 12) {
+      sheet.getRange(2, 12, rows.length, 1).setNumberFormat('0.00" €"').setFontWeight('bold').setFontColor('#8cf2be').setHorizontalAlignment('right');
     }
   }
 
@@ -156,65 +164,54 @@ function doPost(e) {
     .build();
   sheet.setConditionalFormatRules([darkPaidRule, darkUnpaidRule]);
 
-  // Executive dark accounting summary card (M:N)
+  // Executive dark accounting summary card (N:O) calculated with live Sheet formulas
   let summary = data.summary || [];
   if (summary.length === 0) {
-    let paidCount = 0;
-    let unpaidCount = 0;
-    let remainingSum = 0;
-    let monthTxt = rows.length > 0 ? String(rows[0][7] || '') : '';
-    for (let r = 0; r < rows.length; r++) {
-      if (rows[r][6] === 'Платено') {
-        paidCount++;
-      } else {
-        unpaidCount++;
-        const amt = parseFloat(rows[r][5]);
-        if (!isNaN(amt)) remainingSum += amt;
-      }
-    }
+    const monthTxt = rows.length > 0 ? String(rows[0][7] || '') : '';
     summary = [
       ['Финансов отчет', monthTxt || 'Текущ месец'],
-      ['Записани', rows.length],
-      ['Платили', paidCount],
-      ['Неплатили', unpaidCount],
-      ['Събрана сума (€)', (paidCount * 65).toFixed(2)],
-      ['Остават за събиране (€)', remainingSum.toFixed(2)],
+      ['Записани', '=COUNTA(A2:A500)'],
+      ['Платили', '=COUNTIF(G2:G500,"Платено")'],
+      ['Неплатили', '=COUNTIF(G2:G500,"Неплатено")'],
+      ['Събрана сума (€)', '=SUM(L2:L500)'],
+      ['Остават за събиране (€)', '=SUM(F2:F500)'],
     ];
   }
 
   if (summary.length > 0) {
-    // Normalize numeric currency values in summary so Bulgarian locale sheets don't store "0.00" as text
-    const formattedSummary = summary.map(function (row, idx) {
-      const copy = row.slice();
-      if (idx >= 4 && copy.length > 1 && copy[1] !== '' && copy[1] !== null) {
-        const parsed = parseFloat(String(copy[1]).replace(',', '.'));
-        if (!isNaN(parsed)) {
-          copy[1] = parsed;
-        }
-      }
-      return copy;
-    });
+    const sumColLabel = 14; // Column N
+    const sumColVal = 15;   // Column O
+    sheet.setColumnWidth(13, 36);
+    sheet.setColumnWidth(sumColLabel, 225);
+    sheet.setColumnWidth(sumColVal, 150);
+    const sumRange = sheet.getRange(1, sumColLabel, summary.length, 2);
+    sheet.getRange(1, sumColLabel, 1, 2).setNumberFormat('@');
+    if (summary.length > 1) {
+      sheet.getRange(2, sumColVal, Math.min(3, summary.length - 1), 1).setNumberFormat('0');
+    }
+    if (summary.length > 4) {
+      sheet.getRange(5, sumColVal, summary.length - 4, 1).setNumberFormat('0.00" €"');
+    }
 
-    sheet.setColumnWidth(12, 36);
-    sheet.setColumnWidth(13, 225);
-    sheet.setColumnWidth(14, 150);
-    const sumRange = sheet.getRange(1, 13, formattedSummary.length, 2);
-    sheet.getRange(1, 13, 1, 2).setNumberFormat('@');
-    if (formattedSummary.length > 1) {
-      sheet.getRange(2, 14, Math.min(3, formattedSummary.length - 1), 1).setNumberFormat('0');
+    for (let s = 0; s < summary.length; s++) {
+      sheet.getRange(s + 1, sumColLabel).setValue(summary[s][0]);
+      const val = summary[s][1];
+      const valCell = sheet.getRange(s + 1, sumColVal);
+      if (typeof val === 'string' && val.trim().indexOf('=') === 0) {
+        valCell.setFormula(val.trim());
+      } else {
+        valCell.setValue(val);
+      }
     }
-    if (formattedSummary.length > 4) {
-      sheet.getRange(5, 14, formattedSummary.length - 4, 1).setNumberFormat('0.00" €"');
-    }
+
     sumRange
-      .setValues(formattedSummary)
       .setFontFamily('Roboto')
       .setFontSize(10)
       .setVerticalAlignment('middle')
       .setBorder(true, true, true, true, true, true, '#1e3e5c', SpreadsheetApp.BorderStyle.SOLID)
       .setBorder(true, true, true, true, null, null, '#e7bd53', SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
 
-    sheet.getRange(1, 13, 1, 2)
+    sheet.getRange(1, sumColLabel, 1, 2)
       .setBackground('#081929')
       .setFontColor('#e7bd53')
       .setFontWeight('bold')
@@ -222,14 +219,14 @@ function doPost(e) {
       .setBorder(null, null, true, null, null, null, '#e7bd53', SpreadsheetApp.BorderStyle.SOLID_MEDIUM);
 
     if (summary.length > 1) {
-      sheet.getRange(2, 13, summary.length - 1, 2)
+      sheet.getRange(2, sumColLabel, summary.length - 1, 2)
         .setFontColor('#e6f0f8')
         .setFontWeight('bold');
-      sheet.getRange(2, 14, summary.length - 1, 1).setHorizontalAlignment('right');
+      sheet.getRange(2, sumColVal, summary.length - 1, 1).setHorizontalAlignment('right');
 
       for (let s = 1; s < summary.length; s++) {
         const label = String(summary[s][0] || '');
-        const cardRow = sheet.getRange(s + 1, 13, 1, 2);
+        const cardRow = sheet.getRange(s + 1, sumColLabel, 1, 2);
         if (label.indexOf('Събрана') !== -1) {
           cardRow.setBackground('#133d2c').setFontColor('#8cf2be');
         } else if (label.indexOf('Остават') !== -1) {

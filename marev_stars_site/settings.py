@@ -146,3 +146,12 @@ GOOGLE_SHEET_TAB = os.environ.get('GOOGLE_SHEET_TAB', '')
 GOOGLE_SERVICE_ACCOUNT_JSON = os.environ.get('GOOGLE_SERVICE_ACCOUNT_JSON', '')
 GOOGLE_SHEETS_WEBHOOK_URL = os.environ.get('GOOGLE_SHEETS_WEBHOOK_URL', '')
 GOOGLE_SHEETS_WEBHOOK_SECRET = os.environ.get('GOOGLE_SHEETS_WEBHOOK_SECRET', '')
+
+# Cloudflare Turnstile ("I am not a robot") — active on Login & Checkout when configured
+TURNSTILE_SITEKEY = os.environ.get('TURNSTILE_SITEKEY', '').strip()
+TURNSTILE_SECRET = os.environ.get('TURNSTILE_SECRET', '').strip()
+TURNSTILE_HOSTNAMES = [
+    h.strip().lower()
+    for h in os.environ.get('TURNSTILE_HOSTNAMES', '').split(',')
+    if h.strip()
+]

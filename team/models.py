@@ -398,3 +398,45 @@ class NewsPost(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class Player(models.Model):
+    POSITION_CHOICES = (
+        ('Вратар', 'Вратар'),
+        ('Защитник', 'Защитник'),
+        ('Полузащитник', 'Полузащитник'),
+        ('Нападател', 'Нападател'),
+    )
+    GROUP_CHOICES = (
+        ('7-12', '7-12 г.'),
+        ('13-16', '13-16 г.'),
+    )
+
+    full_name = models.CharField(max_length=120)
+    jersey_number = models.PositiveSmallIntegerField(null=True, blank=True)
+    position = models.CharField(max_length=40, choices=POSITION_CHOICES, default='Полузащитник')
+    age_group = models.CharField(max_length=20, choices=GROUP_CHOICES, default='7-12')
+    bio = models.CharField(max_length=240, blank=True)
+    photo_bytes = models.BinaryField(null=True, blank=True)
+    photo_mime = models.CharField(max_length=40, blank=True)
+    external_image_url = models.URLField(blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['age_group', 'jersey_number', 'full_name']
+
+    @property
+    def has_uploaded_photo(self):
+        if 'has_uploaded_image' in self.__dict__:
+            return bool(self.has_uploaded_image)
+        return bool(self.photo_bytes)
+
+    @property
+    def has_image(self):
+        return bool(self.has_uploaded_photo or self.external_image_url)
+
+    def __str__(self):
+        num = f'#{self.jersey_number} ' if self.jersey_number is not None else ''
+        return f'{num}{self.full_name} ({self.age_group})'

@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{% if site_language == 'en' %}Players | Marev Stars FC{% else %}Играчи | ФК Марев Старс{% endif %}{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <p class="eyebrow">{% if site_language == 'en' %}Academy squads · Varna{% else %}Състави на школата · Варна{% endif %}</p>
+    <h1>{% if site_language == 'en' %}Our players{% else %}Нашите играчи{% endif %}</h1>
+    <p class="lead">
+        {% if site_language == 'en' %}
+        Young footballers in the 7-12 and 13-16 age groups training at Marev Stars FC.
+        {% else %}
+        Възпитаници на ФК Марев Старс в групите 7-12 и 13-16 години.
+        {% endif %}
+    </p>
+</header>
+
+<nav class="news-filter-bar" aria-label="{% if site_language == 'en' %}Filter by age group{% else %}Филтър по възрастова група{% endif %}">
+    <a class="news-cat-pill {% if not selected_group %}is-active{% endif %}" href="{% url 'team:players' %}">
+        {% if site_language == 'en' %}All squads{% else %}Всички групи{% endif %}
+    </a>
+    {% for g_val, g_label in groups %}
+    <a class="news-cat-pill {% if selected_group == g_val %}is-active{% endif %}" href="{% url 'team:players' %}?group={{ g_val|urlencode }}">
+        {% if site_language == 'en' %}{{ g_val }} yrs{% else %}{{ g_label }}{% endif %}
+    </a>
+    {% endfor %}
+</nav>
+
+{% if players %}
+<section class="players-grid" aria-label="{% if site_language == 'en' %}Club players{% else %}Играчи на клуба{% endif %}">
+    {% for pl in players %}
+    <article class="player-card">
+        <div class="player-card-media">
+            {% if pl.has_uploaded_photo %}
+                <img src="{% url 'team:player_image' pl.pk %}" alt="{{ pl.full_name }}" loading="lazy">
+            {% elif pl.external_image_url %}
+                <img src="{{ pl.external_image_url }}" alt="{{ pl.full_name }}" loading="lazy">
+            {% else %}
+                <div class="player-card-placeholder">
+                    <img src="{% static 'images/logo.png' %}" alt="" width="64" height="64">
+                </div>
+            {% endif %}
+            {% if pl.jersey_number is not None %}
+            <span class="player-number-badge">#{{ pl.jersey_number }}</span>
+            {% endif %}
+        </div>
+        <div class="player-card-body">
+            <div class="player-card-meta">
+                <span class="club-tag">{{ pl.position }}</span>
+                <span class="small">{{ pl.age_group }} {% if site_language == 'en' %}yrs{% else %}г.{% endif %}</span>
+            </div>
+            <h2>{{ pl.full_name }}</h2>
+            {% if pl.bio %}<p>{{ pl.bio }}</p>{% endif %}
+        </div>
+    </article>
+    {% endfor %}
+</section>
+{% else %}
+<section class="empty-state-box players-empty">
+    <p>{% if site_language == 'en' %}Player profiles will be published here soon.{% else %}Профилите на играчите ще бъдат добавени тук скоро.{% endif %}</p>
+</section>
+{% endif %}
+{% endblock %}

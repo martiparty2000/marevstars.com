@@ -23,11 +23,12 @@ SHEET_HEADERS = [
     'Дата на плащане',
     'Поръчка',
     'Разписка',
+    'Платено (€)',
 ]
 
 
 def build_sheet_rows(billing_month=None, base_url=''):
-    """Build spreadsheet rows and monthly accounting summary for Google Sheets."""
+    """Build spreadsheet rows and live sheet-formula monthly summary for Google Sheets."""
     from decimal import Decimal
 
     month = billing_month or timezone.localdate().strftime('%Y-%m')
@@ -42,21 +43,11 @@ def build_sheet_rows(billing_month=None, base_url=''):
         payments_by_user.setdefault(payment.user_id, payment)
 
     rows = []
-    paid_count = 0
-    unpaid_count = 0
-    collected_eur = Decimal('0.00')
-    remaining_eur = Decimal('0.00')
-
     for member in members:
         paid_order = payments_by_user.get(member.pk)
         is_paid = paid_order is not None
-        if is_paid:
-            paid_count += 1
-            collected_eur += paid_order.amount_eur
-        else:
-            unpaid_count += 1
-            remaining_eur += fee_decimal
         receipt_url = f'{origin}/checkout/{paid_order.order_id}/receipt/' if is_paid else ''
+        paid_amt = f'{paid_order.amount_eur:.2f}' if is_paid else '0.00'
         rows.append([
             member.child_full_name or member.full_name,
             member.full_name,
@@ -69,15 +60,16 @@ def build_sheet_rows(billing_month=None, base_url=''):
             timezone.localtime(paid_order.paid_at).strftime('%d.%m.%Y %H:%M') if is_paid and paid_order.paid_at else '',
             paid_order.order_id if is_paid else '',
             receipt_url,
+            paid_amt,
         ])
 
     summary = [
         ['Финансов отчет', month_label],
-        ['Записани', len(rows)],
-        ['Платили', paid_count],
-        ['Неплатили', unpaid_count],
-        ['Събрана сума (€)', f'{collected_eur:.2f}'],
-        ['Остават за събиране (€)', f'{remaining_eur:.2f}'],
+        ['Записани', '=COUNTA(A2:A500)'],
+        ['Платили', '=COUNTIF(G2:G500,"Платено")'],
+        ['Неплатили', '=COUNTIF(G2:G500,"Неплатено")'],
+        ['Събрана сума (€)', '=SUM(L2:L500)'],
+        ['Остават за събиране (€)', '=SUM(F2:F500)'],
     ]
     return month, rows, summary
 
@@ -127,7 +119,7 @@ def sync_members_to_sheet(billing_month=None):
             worksheet = spreadsheet.worksheet(settings.GOOGLE_SHEET_TAB) if settings.GOOGLE_SHEET_TAB else spreadsheet.sheet1
             worksheet.clear()
             worksheet.update([SHEET_HEADERS] + rows, range_name='A1', value_input_option='USER_ENTERED')
-            worksheet.update(summary, range_name='M1', value_input_option='USER_ENTERED')
+            worksheet.update(summary, range_name='N1', value_input_option='USER_ENTERED')
             return {'synced': True, 'method': 'gspread', 'rows': len(rows), 'month': month}
         except Exception as exc:
             logger.exception('Google Sheets gspread sync failed: %s', exc)

@@ -45,8 +45,16 @@
                 </label>
                 <a class="text-link forgot-link" href="{% url 'team:forgot_password' %}">{% if site_language == 'en' %}Forgot password?{% else %}Забравена парола?{% endif %}</a>
             </div>
+            {% if turnstile_sitekey %}
+            <div class="turnstile-box">
+                <div class="cf-turnstile" data-sitekey="{{ turnstile_sitekey }}" data-action="login" data-theme="dark"></div>
+            </div>
+            {% endif %}
             <button class="button btn-full" type="submit">{% if site_language == 'en' %}Continue{% else %}Продължи{% endif %} →</button>
         </form>
     </div>
 </section>
+{% if turnstile_sitekey %}
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+{% endif %}
 {% endblock %}

@@ -1,8 +1,10 @@
 import base64
+import json
 import logging
 import secrets
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
+from urllib import parse as urlparse, request as urlrequest
 
 from django.conf import settings
 from django.contrib import messages
@@ -28,7 +30,7 @@ from .emails import (
     send_support_closed_email,
     send_support_staff_reply_email,
 )
-from .models import ApprovalLog, EmailOTP, MonthlyReminderLog, NewsPost, PromoCode, SupportMessage, SupportTicket, TrainingPayment, UserProfile
+from .models import ApprovalLog, EmailOTP, MonthlyReminderLog, NewsPost, Player, PromoCode, SupportMessage, SupportTicket, TrainingPayment, UserProfile
 from .reminders import dispatch_monthly_payment_reminders
 from .sheets import google_sheets_configured, sync_members_to_sheet, sync_members_to_sheet_async
 
@@ -70,10 +72,76 @@ def _extract_uploaded_image(uploaded_file, en=False):
     return raw, mime, ''
 
 
+def _turnstile_sitekey():
+    sitekey = (getattr(settings, 'TURNSTILE_SITEKEY', '') or '').strip()
+    secret = (getattr(settings, 'TURNSTILE_SECRET', '') or '').strip()
+    return sitekey if (sitekey and secret) else ''
+
+
+def _turnstile_expected_hostnames():
+    configured = [
+        h.strip().lower()
+        for h in (getattr(settings, 'TURNSTILE_HOSTNAMES', None) or [])
+        if h and h.strip()
+    ]
+    if configured:
+        return set(configured) if settings.DEBUG else {h for h in configured if h not in {'localhost', '127.0.0.1'}}
+    if settings.DEBUG:
+        return {'localhost', '127.0.0.1'}
+    return {
+        h.strip().lower()
+        for h in (getattr(settings, 'ALLOWED_HOSTS', None) or [])
+        if h and h.strip() not in {'*', 'localhost', '127.0.0.1'}
+    }
+
+
+def _verify_turnstile(request, expected_action):
+    """Canonical Cloudflare Turnstile server-side verification (fails closed)."""
+    secret = (getattr(settings, 'TURNSTILE_SECRET', '') or '').strip()
+    sitekey = (getattr(settings, 'TURNSTILE_SITEKEY', '') or '').strip()
+    if not (sitekey and secret):
+        return True
+
+    token = (request.POST.get('cf-turnstile-response') or '').strip()
+    expected_hostnames = _turnstile_expected_hostnames()
+    if not isinstance(token, str) or not (0 < len(token) <= 2048) or not expected_hostnames:
+        return False
+
+    remote_ip = (
+        request.META.get('HTTP_CF_CONNECTING_IP')
+        or (request.META.get('HTTP_X_FORWARDED_FOR') or '').split(',')[0].strip()
+        or request.META.get('REMOTE_ADDR', '')
+    ).strip()
+    payload = {'secret': secret, 'response': token}
+    if remote_ip:
+        payload['remoteip'] = remote_ip
+
+    try:
+        req = urlrequest.Request(
+            'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+            data=urlparse.urlencode(payload).encode('utf-8'),
+            headers={'Content-Type': 'application/x-www-form-urlencoded'},
+            method='POST',
+        )
+        with urlrequest.urlopen(req, timeout=10) as resp:
+            if not (200 <= resp.status < 300):
+                return False
+            result = json.loads(resp.read().decode('utf-8', errors='replace') or '{}')
+    except Exception as exc:
+        logger.warning('Turnstile siteverify failed for action=%s: %s', expected_action, exc)
+        return False
+
+    return bool(
+        result.get('success') is True
+        and result.get('action') == expected_action
+        and (result.get('hostname') or '').strip().lower() in expected_hostnames
+    )
+
+
 def _dashboard_redirect(request):
     base = reverse('team:staff_dashboard')
     tab = (request.POST.get('active_tab') or '').strip()
-    if tab in {'payments', 'news', 'promos', 'support'}:
+    if tab in {'payments', 'news', 'players', 'promos', 'support'}:
         url = f'{base}?tab={tab}'
         if tab == 'support':
             ssec = (request.POST.get('support_sec') or '').strip()
@@ -168,6 +236,7 @@ def login_view(request):
 
     error = ''
     identifier_value = ''
+    en = request.session.get('site_language') == 'en'
     if request.method == 'POST':
         identifier_value = request.POST.get('email', '').strip()
         password = request.POST.get('password', '')
@@ -175,6 +244,19 @@ def login_view(request):
         next_url = request.POST.get('next', '').strip()
         if next_url.startswith('/'):
             request.session['post_login_next'] = next_url
+
+        if not _verify_turnstile(request, 'login'):
+            error = (
+                'Please complete the bot verification check and try again.'
+                if en else
+                'Моля, потвърдете проверката „Не съм робот“ и опитайте отново.'
+            )
+            return render(request, 'login.html', {
+                'error': error,
+                'email_value': identifier_value,
+                'next': request.GET.get('next', ''),
+                'turnstile_sitekey': _turnstile_sitekey(),
+            })
 
         user = None
         candidates = []
@@ -224,6 +306,7 @@ def login_view(request):
         'error': error,
         'email_value': identifier_value,
         'next': request.GET.get('next', ''),
+        'turnstile_sitekey': _turnstile_sitekey(),
     })
 
 
@@ -822,6 +905,14 @@ def checkout_order_view(request, order_id):
 
         if not mypos_ready or payment.amount_eur <= Decimal('0.00'):
             if action == 'simulate_paid' and payment.status == 'pending':
+                if not _verify_turnstile(request, 'checkout'):
+                    messages.error(
+                        request,
+                        'Please complete the bot verification check before continuing.'
+                        if en else
+                        'Моля, потвърдете проверката „Не съм робот“ преди да продължите.',
+                    )
+                    return redirect('team:checkout_order', order_id=payment.order_id)
                 if request.POST.get('terms_presented') == '1' and request.POST.get('accept_terms') != 'on':
                     messages.error(
                         request,
@@ -862,6 +953,33 @@ def checkout_order_view(request, order_id):
                 payment.save(update_fields=['status'])
                 return redirect('team:account')
 
+        elif action == 'confirm_mypos' and mypos_ready and payment.status == 'pending' and payment.amount_eur > Decimal('0.00'):
+            if not _verify_turnstile(request, 'checkout'):
+                messages.error(
+                    request,
+                    'Please complete the bot verification check before continuing.'
+                    if en else
+                    'Моля, потвърдете проверката „Не съм робот“ преди да продължите.',
+                )
+                return redirect('team:checkout_order', order_id=payment.order_id)
+            if request.POST.get('accept_terms') != 'on':
+                messages.error(
+                    request,
+                    'Please accept the Terms & Privacy Policy before paying.'
+                    if en else
+                    'Моля, приемете Общите условия и Политиката за поверителност преди плащане.',
+                )
+                return redirect('team:checkout_order', order_id=payment.order_id)
+            return render(request, 'checkout.html', {
+                'payment': payment,
+                'base_fee': base_fee,
+                'mypos_ready': True,
+                'mypos_autosubmit': True,
+                'mypos_url': settings.MYPOS_CHECKOUT_URL,
+                'mypos_fields': _build_mypos_fields(request, payment),
+                'turnstile_sitekey': _turnstile_sitekey(),
+            })
+
     mypos_fields = (
         _build_mypos_fields(request, payment)
         if mypos_ready and payment.status == 'pending' and payment.amount_eur > Decimal('0.00')
@@ -871,8 +989,10 @@ def checkout_order_view(request, order_id):
         'payment': payment,
         'base_fee': base_fee,
         'mypos_ready': mypos_ready,
+        'mypos_autosubmit': False,
         'mypos_url': settings.MYPOS_CHECKOUT_URL,
         'mypos_fields': mypos_fields,
+        'turnstile_sitekey': _turnstile_sitekey(),
     })
 
 
@@ -1264,6 +1384,95 @@ def admin_dashboard_view(request):
             messages.success(request, f'News "{title}" deleted.' if en else f'Новината „{title}“ е изтрита.')
             return _dashboard_redirect(request)
 
+        if action == 'create_player':
+            full_name = (request.POST.get('full_name') or '').strip()[:120]
+            raw_num = (request.POST.get('jersey_number') or '').strip()
+            jersey_num = None
+            if raw_num.isdigit():
+                val = int(raw_num)
+                if 0 <= val <= 999:
+                    jersey_num = val
+            position = (request.POST.get('position') or 'Полузащитник').strip()
+            if position not in {c[0] for c in Player.POSITION_CHOICES}:
+                position = 'Полузащитник'
+            age_group = (request.POST.get('age_group') or '7-12').strip()
+            if age_group not in {c[0] for c in Player.GROUP_CHOICES}:
+                age_group = '7-12'
+            bio = (request.POST.get('bio') or '').strip()[:240]
+            ext_url = (request.POST.get('external_image_url') or '').strip()
+            is_active = request.POST.get('is_active') == 'on'
+            img_bytes, img_mime, img_err = _extract_uploaded_image(request.FILES.get('photo_file'), en=en)
+            if not full_name:
+                messages.error(request, 'Enter player name.' if en else 'Въведете име на играча.')
+            elif img_err:
+                messages.error(request, img_err)
+            else:
+                Player.objects.create(
+                    full_name=full_name,
+                    jersey_number=jersey_num,
+                    position=position,
+                    age_group=age_group,
+                    bio=bio,
+                    photo_bytes=img_bytes,
+                    photo_mime=img_mime,
+                    external_image_url=ext_url,
+                    is_active=is_active,
+                )
+                messages.success(request, f'Player "{full_name}" added.' if en else f'Играчът „{full_name}“ е добавен.')
+            return _dashboard_redirect(request)
+
+        if action == 'edit_player':
+            player = get_object_or_404(Player, pk=request.POST.get('player_id'))
+            full_name = (request.POST.get('full_name') or '').strip()[:120]
+            raw_num = (request.POST.get('jersey_number') or '').strip()
+            jersey_num = None
+            if raw_num.isdigit():
+                val = int(raw_num)
+                if 0 <= val <= 999:
+                    jersey_num = val
+            position = (request.POST.get('position') or player.position).strip()
+            if position not in {c[0] for c in Player.POSITION_CHOICES}:
+                position = player.position
+            age_group = (request.POST.get('age_group') or player.age_group).strip()
+            if age_group not in {c[0] for c in Player.GROUP_CHOICES}:
+                age_group = player.age_group
+            bio = (request.POST.get('bio') or '').strip()[:240]
+            ext_url = (request.POST.get('external_image_url') or '').strip()
+            img_bytes, img_mime, img_err = _extract_uploaded_image(request.FILES.get('photo_file'), en=en)
+            if not full_name:
+                messages.error(request, 'Player name is required.' if en else 'Името на играча е задължително.')
+            elif img_err:
+                messages.error(request, img_err)
+            else:
+                player.full_name = full_name
+                player.jersey_number = jersey_num
+                player.position = position
+                player.age_group = age_group
+                player.bio = bio
+                player.external_image_url = ext_url
+                if img_bytes is not None:
+                    player.photo_bytes = img_bytes
+                    player.photo_mime = img_mime
+                elif request.POST.get('clear_image') == 'on':
+                    player.photo_bytes = None
+                    player.photo_mime = ''
+                player.save()
+                messages.success(request, 'Player updated.' if en else 'Профилът на играча е обновен.')
+            return _dashboard_redirect(request)
+
+        if action == 'toggle_player':
+            player = get_object_or_404(Player, pk=request.POST.get('player_id'))
+            player.is_active = not player.is_active
+            player.save(update_fields=['is_active'])
+            return _dashboard_redirect(request)
+
+        if action == 'delete_player':
+            player = get_object_or_404(Player, pk=request.POST.get('player_id'))
+            name = player.full_name
+            player.delete()
+            messages.success(request, f'Player "{name}" removed.' if en else f'Играчът „{name}“ е премахнат.')
+            return _dashboard_redirect(request)
+
         if action == 'support_reply':
             ticket = get_object_or_404(SupportTicket, pk=request.POST.get('ticket_id'))
             reply_text = (request.POST.get('reply_text') or '').strip()[:2000]
@@ -1383,6 +1592,15 @@ def admin_dashboard_view(request):
             )
         )[:40]
     )
+    players_list = list(
+        Player.objects.defer('photo_bytes').annotate(
+            has_uploaded_image=Case(
+                When(photo_bytes__isnull=False, then=Value(True)),
+                default=Value(False),
+                output_field=BooleanField(),
+            )
+        )[:80]
+    )
     en_ui = getattr(request, 'LANGUAGE_CODE', '') == 'en'
     support_tickets = list(SupportTicket.objects.prefetch_related('messages')[:100])
     support_waiting = [t for t in support_tickets if t.status == 'active']
@@ -1428,7 +1646,7 @@ def admin_dashboard_view(request):
         active_support_sec = 'waiting' if (support_waiting or not support_in_progress) else 'progress'
     support_open_count = len(support_waiting) + len(support_in_progress)
     active_tab = (request.GET.get('tab') or 'profiles').strip()
-    if active_tab not in {'profiles', 'payments', 'news', 'promos', 'support'}:
+    if active_tab not in {'profiles', 'payments', 'news', 'players', 'promos', 'support'}:
         active_tab = 'profiles'
 
     return render(request, 'dashboard.html', {
@@ -1441,6 +1659,9 @@ def admin_dashboard_view(request):
         'recent_payments': recent_payments,
         'promo_codes': promo_codes,
         'news_posts': news_posts,
+        'players_list': players_list,
+        'player_positions': [p[0] for p in Player.POSITION_CHOICES],
+        'player_groups': Player.GROUP_CHOICES,
         'support_tickets': support_tickets,
         'support_sections': support_sections,
         'active_support_sec': active_support_sec,

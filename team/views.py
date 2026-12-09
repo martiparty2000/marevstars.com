@@ -30,7 +30,7 @@ from .emails import (
     send_support_staff_reply_email,
 )
 from .fixtures import get_fixtures_data
-from .models import NewsPost, SupportMessage, SupportTicket, UserProfile
+from .models import NewsPost, Player, SupportMessage, SupportTicket, UserProfile
 
 logger = logging.getLogger(__name__)
 
@@ -146,6 +146,16 @@ def _news_summary_queryset():
     )
 
 
+def _player_summary_queryset():
+    return Player.objects.defer('photo_bytes').annotate(
+        has_uploaded_image=Case(
+            When(photo_bytes__isnull=False, then=Value(True)),
+            default=Value(False),
+            output_field=BooleanField(),
+        )
+    )
+
+
 # --- Public Views ---
 def home_view(request):
     fixtures_data = get_fixtures_data()
@@ -219,6 +229,42 @@ def contact_view(request):
 
 def coaches_view(request):
     return render(request, 'coaches.html', {'coaches': COACHES})
+
+
+def players_list_view(request):
+    selected_group = (request.GET.get('group') or '').strip()
+    valid_groups = [g[0] for g in Player.GROUP_CHOICES]
+    qs = _player_summary_queryset().filter(is_active=True)
+    if selected_group in valid_groups:
+        qs = qs.filter(age_group=selected_group)
+    else:
+        selected_group = ''
+    players = list(qs)
+    return render(request, 'players.html', {
+        'players': players,
+        'groups': Player.GROUP_CHOICES,
+        'selected_group': selected_group,
+    })
+
+
+def player_image_view(request, pk):
+    player = get_object_or_404(Player, pk=pk)
+    can_preview = request.user.is_authenticated and (
+        request.user.is_superuser or getattr(request.user, 'role', '') in {'owner', 'head_coach', 'coach'}
+    )
+    if not player.photo_bytes or (not player.is_active and not can_preview):
+        raise Http404
+    ts = int(player.updated_at.timestamp()) if player.updated_at else 0
+    etag = f'"player-img-{player.pk}-{ts}-{len(player.photo_bytes)}"'
+    if request.META.get('HTTP_IF_NONE_MATCH') == etag:
+        resp = HttpResponseNotModified()
+        resp['ETag'] = etag
+        resp['Cache-Control'] = 'public, max-age=86400, stale-while-revalidate=604800'
+        return resp
+    resp = HttpResponse(bytes(player.photo_bytes), content_type=player.photo_mime or 'image/jpeg')
+    resp['ETag'] = etag
+    resp['Cache-Control'] = 'public, max-age=86400, stale-while-revalidate=604800'
+    return resp
 
 def terms_view(request):
     return render(request, 'terms.html')
@@ -519,10 +565,8 @@ def _notify_support_staff(ticket):
             greeting=f'Здравейте, {greeting_name},',
             intro='Посетител в сайта поиска да се свърже с консултант:',
             highlight_html=(
-                '<div style="margin:14px 0 18px;padding:15px 18px;border-left:4px solid #e7bd53;'
-                'border-radius:10px;background:#081a2b;color:#ffffff;font-size:14px;line-height:1.6;white-space:pre-wrap;">'
-                f'{html.escape(request_text)}'
-                '</div>'
+                '<p style="margin:12px 0;font-size:14px;font-weight:700;color:#000000;">'
+                f'{html.escape(request_text)}</p>'
             ),
             details=[
                 ('Номер на билет', f'#{ticket.pk}'),

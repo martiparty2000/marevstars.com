@@ -2,37 +2,29 @@
 {% load static %}
 {% block title %}{% if site_language == 'en' %}Admin Panel | Marev Stars FC{% else %}Админ панел | ФК Марев Старс{% endif %}{% endblock %}
 {% block content %}
-<header class="portal-topbar-head portal-hero-banner admin-hero-banner">
-    <div class="portal-member-id">
-        <div class="portal-crest-wrap">
-            <img src="{% static 'images/logo.png' %}" alt="ФК Марев Старс" width="58" height="58">
-        </div>
-        <div>
-            <div class="portal-pill-row">
-                <span class="club-tag">{% if site_language == 'en' %}Club Management{% else %}Клубно управление{% endif %}</span>
-                <span class="sheet-pill {% if sheets_ready %}sheet-pill-ok{% endif %}">
-                    Google Sheet: {% if sheets_ready %}{% if site_language == 'en' %}Connected{% else %}Свързан{% endif %}{% else %}{% if site_language == 'en' %}Needs webhook/key{% else %}Очаква настройка{% endif %}{% endif %}
-                </span>
-            </div>
-            <h1>{% if site_language == 'en' %}Club Admin Panel{% else %}Клубен админ панел{% endif %}</h1>
-            <div class="portal-metrics-line">
-                <span>{% if site_language == 'en' %}Billing period:{% else %}Отчетен месец:{% endif %} <strong>{{ current_month_label }}</strong></span>
-                <span>·</span>
-                <span>{% if site_language == 'en' %}Auto reminders on 1st of month{% else %}Автоматично напомняне всяко 1-во число{% endif %}</span>
-            </div>
-        </div>
+<header class="club-panel-head">
+    <div class="club-panel-title">
+        <p class="eyebrow">
+            {% if site_language == 'en' %}Club Management{% else %}Клубно управление{% endif %} ·
+            Google Sheet: {% if sheets_ready %}{% if site_language == 'en' %}Connected{% else %}Свързан{% endif %}{% else %}{% if site_language == 'en' %}Needs webhook/key{% else %}Очаква настройка{% endif %}{% endif %}
+        </p>
+        <h1>{% if site_language == 'en' %}Club Admin Panel{% else %}Клубен админ панел{% endif %}</h1>
+        <p class="club-panel-sub">
+            {% if site_language == 'en' %}Billing period:{% else %}Отчетен месец:{% endif %} <strong>{{ current_month_label }}</strong>
+            · {% if site_language == 'en' %}Auto reminders on 1st of month{% else %}Автоматично напомняне всяко 1-во число{% endif %}
+        </p>
     </div>
     <div class="portal-header-actions">
         <a class="button button-outline" href="{{ google_sheet_url }}" target="_blank" rel="noopener noreferrer">Google Sheet ↗</a>
         <form method="post" class="inline-form">
             {% csrf_token %}
             <input type="hidden" name="action" value="test_reminder">
-            <button class="button button-outline" type="submit">{% if site_language == 'en' %}Test reminder (to me){% else %}Тест напомняне (до мен){% endif %}</button>
+            <button class="button button-outline" type="submit">{% if site_language == 'en' %}Test reminder (to me){% else %}Тест напомняне{% endif %}</button>
         </form>
         <form method="post" class="inline-form">
             {% csrf_token %}
             <input type="hidden" name="action" value="send_reminders">
-            <button class="button button-outline" type="submit">{% if site_language == 'en' %}Send reminders{% else %}Изпрати напомняния{% endif %}</button>
+            <button class="button button-outline" type="submit">{% if site_language == 'en' %}Send reminders{% else %}Напомняния{% endif %}</button>
         </form>
         <form method="post" class="inline-form">
             {% csrf_token %}
@@ -42,50 +34,27 @@
     </div>
 </header>
 
-<section class="admin-kpi-grid" aria-label="{% if site_language == 'en' %}Monthly club metrics{% else %}Месечни показатели{% endif %}">
-    <article class="kpi-card kpi-blue">
-        <div class="kpi-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        </div>
-        <div class="kpi-meta">
-            <span>{% if site_language == 'en' %}Active accounts{% else %}Активни профили{% endif %}</span>
-            <strong>{{ account_count }}</strong>
-            <small>{% if site_language == 'en' %}Parents &amp; coaching staff{% else %}Родители и треньори{% endif %}</small>
-        </div>
-    </article>
-
-    <article class="kpi-card kpi-green">
-        <div class="kpi-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-        </div>
-        <div class="kpi-meta">
-            <span>{% if site_language == 'en' %}Paid · {{ current_month_label }}{% else %}Платили · {{ current_month_label }}{% endif %}</span>
-            <strong>{{ paid_count }}</strong>
-            <small>{% if site_language == 'en' %}Settled this month{% else %}Отчетени за месеца{% endif %}</small>
-        </div>
-    </article>
-
-    <article class="kpi-card kpi-gold">
-        <div class="kpi-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
-        </div>
-        <div class="kpi-meta">
-            <span>{% if site_language == 'en' %}Collected{% else %}Събрана сума{% endif %}</span>
-            <strong>{{ total_collected }} €</strong>
-            <small>{{ current_month_label }}</small>
-        </div>
-    </article>
-
-    <article class="kpi-card kpi-blue">
-        <div class="kpi-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-        </div>
-        <div class="kpi-meta">
-            <span>{% if site_language == 'en' %}1st reminders{% else %}Напомняния (1-во){% endif %}</span>
-            <strong>{{ reminded_count }}</strong>
-            <small>{% if site_language == 'en' %}Sent for {{ current_month_label }}{% else %}Изпратени за {{ current_month_label }}{% endif %}</small>
-        </div>
-    </article>
+<section class="club-stat-strip club-stat-strip-4" aria-label="{% if site_language == 'en' %}Monthly club metrics{% else %}Месечни показатели{% endif %}">
+    <div class="club-stat-cell">
+        <span>{% if site_language == 'en' %}Active accounts{% else %}Активни профили{% endif %}</span>
+        <strong>{{ account_count }}</strong>
+        <small>{% if site_language == 'en' %}Parents &amp; staff{% else %}Родители и треньори{% endif %}</small>
+    </div>
+    <div class="club-stat-cell">
+        <span>{% if site_language == 'en' %}Paid · {{ current_month_label }}{% else %}Платили · {{ current_month_label }}{% endif %}</span>
+        <strong class="is-ok">{{ paid_count }}</strong>
+        <small>{% if site_language == 'en' %}Settled this month{% else %}Отчетени за месеца{% endif %}</small>
+    </div>
+    <div class="club-stat-cell">
+        <span>{% if site_language == 'en' %}Collected{% else %}Събрана сума{% endif %}</span>
+        <strong class="is-due">{{ total_collected }} €</strong>
+        <small>{{ current_month_label }}</small>
+    </div>
+    <div class="club-stat-cell">
+        <span>{% if site_language == 'en' %}1st reminders{% else %}Напомняния (1-во){% endif %}</span>
+        <strong>{{ reminded_count }}</strong>
+        <small>{{ current_month_label }}</small>
+    </div>
 </section>
 
 <nav class="admin-tabs-bar" role="tablist" aria-label="{% if site_language == 'en' %}Admin sections{% else %}Секции в админ панела{% endif %}">
@@ -96,6 +65,10 @@
     <button type="button" role="tab" class="admin-tab-btn {% if active_tab == 'payments' %}is-active{% endif %}" id="tab-btn-payments" data-admin-tab="payments" aria-controls="tab-panel-payments" aria-selected="{% if active_tab == 'payments' %}true{% else %}false{% endif %}">
         <span>{% if site_language == 'en' %}Payments{% else %}Плащания{% endif %}</span>
         <span class="tab-count">{{ recent_payments|length }}</span>
+    </button>
+    <button type="button" role="tab" class="admin-tab-btn {% if active_tab == 'players' %}is-active{% endif %}" id="tab-btn-players" data-admin-tab="players" aria-controls="tab-panel-players" aria-selected="{% if active_tab == 'players' %}true{% else %}false{% endif %}">
+        <span>{% if site_language == 'en' %}Players{% else %}Играчи{% endif %}</span>
+        <span class="tab-count">{{ players_list|length }}</span>
     </button>
     <button type="button" role="tab" class="admin-tab-btn {% if active_tab == 'news' %}is-active{% endif %}" id="tab-btn-news" data-admin-tab="news" aria-controls="tab-panel-news" aria-selected="{% if active_tab == 'news' %}true{% else %}false{% endif %}">
         <span>{% if site_language == 'en' %}Club News{% else %}Новини{% endif %}</span>
@@ -113,14 +86,9 @@
 
 <section id="tab-panel-profiles" role="tabpanel" aria-labelledby="tab-btn-profiles" class="admin-tab-panel" {% if active_tab != 'profiles' %}hidden{% endif %}>
     <div class="admin-workspace">
-        <aside class="portal-box portal-box-luxe portal-box-gold admin-sticky-side" aria-labelledby="create-account-title">
-            <div class="portal-card-head">
-                <div class="portal-icon-box" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
-                </div>
-                <div class="portal-card-head-text">
-                    <h2 id="create-account-title">{% if site_language == 'en' %}+ Create profile{% else %}+ Нов профил{% endif %}</h2>
-                </div>
+        <aside class="club-surface club-surface-gold admin-sticky-side" aria-labelledby="create-account-title">
+            <div class="club-surface-head">
+                <h2 id="create-account-title">{% if site_language == 'en' %}+ Create profile{% else %}+ Нов профил{% endif %}</h2>
             </div>
             <form method="post" class="club-form compact-form" autocomplete="off">
                 {% csrf_token %}
@@ -174,17 +142,10 @@
             </form>
         </aside>
 
-        <section class="portal-box portal-box-luxe" aria-labelledby="accounts-list-title">
-            <div class="portal-card-head">
-                <div class="portal-icon-box" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                </div>
-                <div class="portal-card-head-text">
-                    <div class="box-title-row">
-                        <h2 id="accounts-list-title">{% if site_language == 'en' %}Club accounts{% else %}Профили в клуба{% endif %}</h2>
-                        <span class="sheet-pill">{{ account_count }} · {{ current_month_label }}</span>
-                    </div>
-                </div>
+        <section class="club-surface" aria-labelledby="accounts-list-title">
+            <div class="club-surface-head">
+                <h2 id="accounts-list-title">{% if site_language == 'en' %}Club accounts{% else %}Профили в клуба{% endif %}</h2>
+                <span class="small">{{ account_count }} · {{ current_month_label }}</span>
             </div>
             <div class="table-scroll">
                 <table class="admin-table">
@@ -274,17 +235,10 @@
 </section>
 
 <section id="tab-panel-payments" role="tabpanel" aria-labelledby="tab-btn-payments" class="admin-tab-panel" {% if active_tab != 'payments' %}hidden{% endif %}>
-    <section class="portal-box portal-box-luxe" aria-labelledby="admin-payments-title">
-        <div class="portal-card-head">
-            <div class="portal-icon-box" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
-            </div>
-            <div class="portal-card-head-text">
-                <div class="box-title-row">
-                    <h2 id="admin-payments-title">{% if site_language == 'en' %}Recent payments{% else %}Последни плащания{% endif %}</h2>
-                    <span class="sheet-pill">{{ recent_payments|length }} {% if site_language == 'en' %}orders{% else %}записа{% endif %}</span>
-                </div>
-            </div>
+    <section class="club-surface" aria-labelledby="admin-payments-title">
+        <div class="club-surface-head">
+            <h2 id="admin-payments-title">{% if site_language == 'en' %}Recent payments{% else %}Последни плащания{% endif %}</h2>
+            <span class="small">{{ recent_payments|length }} {% if site_language == 'en' %}orders{% else %}записа{% endif %}</span>
         </div>
         {% if recent_payments %}
         <div class="table-scroll">
@@ -333,16 +287,212 @@
     </section>
 </section>
 
+<section id="tab-panel-players" role="tabpanel" aria-labelledby="tab-btn-players" class="admin-tab-panel" {% if active_tab != 'players' %}hidden{% endif %}>
+    <div class="admin-workspace">
+        <aside class="club-surface club-surface-gold admin-sticky-side" aria-labelledby="create-player-title">
+            <div class="club-surface-head">
+                <h2 id="create-player-title">{% if site_language == 'en' %}+ Add player{% else %}+ Нов играч{% endif %}</h2>
+            </div>
+            <form method="post" enctype="multipart/form-data" class="club-form compact-form" autocomplete="off">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_player">
+                <input type="hidden" name="active_tab" value="players">
+                <div class="form-group">
+                    <label for="pl_name">{% if site_language == 'en' %}Player full name *{% else %}Име и фамилия *{% endif %}</label>
+                    <input id="pl_name" name="full_name" type="text" maxlength="120" required placeholder="Александър Иванов">
+                </div>
+                <div class="form-two-col">
+                    <div class="form-group">
+                        <label for="pl_num">{% if site_language == 'en' %}Number # (optional){% else %}Номер # (по избор){% endif %}</label>
+                        <input id="pl_num" name="jersey_number" type="number" min="0" max="99" placeholder="10">
+                    </div>
+                    <div class="form-group">
+                        <label for="pl_group">{% if site_language == 'en' %}Age group{% else %}Група{% endif %}</label>
+                        <select id="pl_group" name="age_group">
+                            {% for g_val, g_label in player_groups %}
+                            <option value="{{ g_val }}">{% if site_language == 'en' %}{{ g_val }} yrs{% else %}{{ g_label }}{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="pl_pos">{% if site_language == 'en' %}Position{% else %}Позиция{% endif %}</label>
+                    <select id="pl_pos" name="position">
+                        {% for pos in player_positions %}
+                        <option value="{{ pos }}">{{ pos }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="pl_image">{% if site_language == 'en' %}Upload player photo (JPG, PNG, WebP){% else %}Качи снимка на играча (JPG, PNG, WebP){% endif %}</label>
+                    <input id="pl_image" name="photo_file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="file-upload-field">
+                </div>
+                <div class="form-group">
+                    <label for="pl_ext_img">{% if site_language == 'en' %}Or image link (optional){% else %}Или линк към снимка (по избор){% endif %}</label>
+                    <input id="pl_ext_img" name="external_image_url" type="url" placeholder="https://...">
+                </div>
+                <div class="form-group">
+                    <label for="pl_bio">{% if site_language == 'en' %}Short note (optional){% else %}Кратко описание (по избор){% endif %}</label>
+                    <input id="pl_bio" name="bio" type="text" maxlength="240" placeholder="{% if site_language == 'en' %}Strong left foot, captain...{% else %}Напр. Силен ляв крак, бързина...{% endif %}">
+                </div>
+                <label class="news-publish-toggle" for="pl_active">
+                    <input id="pl_active" type="checkbox" name="is_active" checked>
+                    <span>{% if site_language == 'en' %}Show on Players page{% else %}Покажи в страница „Играчи“{% endif %}</span>
+                </label>
+                <button class="button btn-full" type="submit">{% if site_language == 'en' %}Save player →{% else %}Запази играча →{% endif %}</button>
+            </form>
+        </aside>
+
+        <div class="news-right-stack">
+            <section class="club-surface" aria-labelledby="player-preview-title">
+                <div class="club-surface-head">
+                    <h2 id="player-preview-title">{% if site_language == 'en' %}Live 3-card row preview{% else %}Преглед на 3-колонния изглед{% endif %}</h2>
+                    <div class="news-preview-badges">
+                        <span id="player-preview-mode-pill" class="preview-mode-badge is-sample">{% if site_language == 'en' %}SAMPLE · NOT SAVED{% else %}ПРИМЕР · НЕ Е ЗАПАЗЕН{% endif %}</span>
+                        <span id="player-preview-status" class="status-badge status-paid">{% if site_language == 'en' %}Visible{% else %}Видим в сайта{% endif %}</span>
+                    </div>
+                </div>
+                <p class="small news-preview-hint">{% if site_language == 'en' %}Card #1 updates live from the form alongside the other cards in the 3-card row.{% else %}Карта №1 се обновява на живо от формата вляво до останалите карти в 3-колонния ред.{% endif %}</p>
+                <div class="player-preview-grid">
+                    <article id="player-preview-card" class="player-card player-preview-card is-sample" aria-live="polite">
+                        <div class="player-card-media">
+                            <img id="player-preview-img" src="{% static 'images/logo.png' %}" data-fallback="{% static 'images/logo.png' %}" alt="Преглед" hidden>
+                            <div id="player-preview-placeholder" class="player-card-placeholder">
+                                <img src="{% static 'images/logo.png' %}" alt="" width="48" height="48">
+                            </div>
+                            <span id="player-preview-num" class="player-number-badge">#10</span>
+                        </div>
+                        <div class="player-card-body">
+                            <div class="player-card-meta">
+                                <span id="player-preview-pos" class="club-tag">Полузащитник</span>
+                                <span id="player-preview-group" class="small">7-12 г.</span>
+                            </div>
+                            <h3 id="player-preview-name">{% if site_language == 'en' %}Player Name…{% else %}Име на играч…{% endif %}</h3>
+                            <p id="player-preview-bio">{% if site_language == 'en' %}Player note preview{% else %}Описание на играча{% endif %}</p>
+                        </div>
+                    </article>
+
+                    <article class="player-card player-sample-ghost" aria-hidden="true">
+                        <div class="player-card-media">
+                            <div class="player-card-placeholder"><span class="ghost-slot-num">2</span></div>
+                            <span class="player-number-badge">#7</span>
+                        </div>
+                        <div class="player-card-body">
+                            <div class="player-card-meta"><span class="club-tag">Нападател</span><span class="small">7-12 г.</span></div>
+                            <h3>{% if site_language == 'en' %}Card slot 2{% else %}Позиция 2{% endif %}</h3>
+                            <p>{% if site_language == 'en' %}3-card layout slot{% else %}Втора карта в реда{% endif %}</p>
+                        </div>
+                    </article>
+
+                    <article class="player-card player-sample-ghost" aria-hidden="true">
+                        <div class="player-card-media">
+                            <div class="player-card-placeholder"><span class="ghost-slot-num">3</span></div>
+                            <span class="player-number-badge">#1</span>
+                        </div>
+                        <div class="player-card-body">
+                            <div class="player-card-meta"><span class="club-tag">Вратар</span><span class="small">13-16 г.</span></div>
+                            <h3>{% if site_language == 'en' %}Card slot 3{% else %}Позиция 3{% endif %}</h3>
+                            <p>{% if site_language == 'en' %}3-card layout slot{% else %}Трета карта в реда{% endif %}</p>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <section class="club-surface" aria-labelledby="players-manage-title">
+                <div class="club-surface-head">
+                    <h2 id="players-manage-title">{% if site_language == 'en' %}Saved players{% else %}Добавени играчи{% endif %}</h2>
+                    <a class="receipt-link-pill" href="{% url 'team:players' %}" target="_blank" rel="noopener noreferrer">{% if site_language == 'en' %}Open Players page ↗{% else %}Отвори Играчи ↗{% endif %}</a>
+                </div>
+
+                {% if players_list %}
+                <div class="admin-news-list">
+                    {% for pl in players_list %}
+                    <article class="admin-news-item">
+                        <div class="admin-news-thumb">
+                            {% if pl.has_uploaded_photo %}
+                                <img src="{% url 'team:player_image' pl.pk %}" alt="{{ pl.full_name }}">
+                            {% elif pl.external_image_url %}
+                                <img src="{{ pl.external_image_url }}" alt="{{ pl.full_name }}">
+                            {% else %}
+                                <img src="{% static 'images/logo.png' %}" alt="{{ pl.full_name }}" class="is-fallback-crest">
+                            {% endif %}
+                        </div>
+                        <div class="admin-news-info">
+                            <div class="admin-news-top">
+                                {% if pl.jersey_number is not None %}<span class="order-chip">#{{ pl.jersey_number }}</span>{% endif %}
+                                <span class="club-tag">{{ pl.position }}</span>
+                                <span class="small">{{ pl.age_group }} г.</span>
+                                {% if pl.is_active %}
+                                    <span class="status-badge status-paid">{% if site_language == 'en' %}Visible{% else %}Видим{% endif %}</span>
+                                {% else %}
+                                    <span class="status-badge status-pending">{% if site_language == 'en' %}Hidden{% else %}Скрит{% endif %}</span>
+                                {% endif %}
+                            </div>
+                            <h3>{{ pl.full_name }}</h3>
+                            {% if pl.bio %}<p class="small">{{ pl.bio }}</p>{% endif %}
+                            <div class="admin-actions-row">
+                                <form method="post" class="inline-form">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="toggle_player">
+                                    <input type="hidden" name="active_tab" value="players">
+                                    <input type="hidden" name="player_id" value="{{ pl.pk }}">
+                                    <button type="submit" class="mini-btn">{% if pl.is_active %}{% if site_language == 'en' %}Hide{% else %}Скрий{% endif %}{% else %}{% if site_language == 'en' %}Show{% else %}Покажи{% endif %}{% endif %}</button>
+                                </form>
+                                <details class="inline-reset">
+                                    <summary>{% if site_language == 'en' %}Edit{% else %}Редактирай{% endif %}</summary>
+                                    <form method="post" enctype="multipart/form-data" class="inline-edit-form inline-edit-news" autocomplete="off">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="edit_player">
+                                        <input type="hidden" name="active_tab" value="players">
+                                        <input type="hidden" name="player_id" value="{{ pl.pk }}">
+                                        <input type="text" name="full_name" value="{{ pl.full_name }}" maxlength="120" required>
+                                        <input type="number" name="jersey_number" value="{{ pl.jersey_number|default_if_none:'' }}" min="0" max="99" placeholder="#">
+                                        <select name="age_group">
+                                            {% for g_val, g_label in player_groups %}
+                                            <option value="{{ g_val }}" {% if pl.age_group == g_val %}selected{% endif %}>{{ g_label }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <select name="position">
+                                            {% for pos in player_positions %}
+                                            <option value="{{ pos }}" {% if pl.position == pos %}selected{% endif %}>{{ pos }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <input type="text" name="bio" value="{{ pl.bio }}" maxlength="240" placeholder="{% if site_language == 'en' %}Note{% else %}Описание{% endif %}">
+                                        <input type="file" name="photo_file" accept="image/png,image/jpeg,image/webp,image/gif">
+                                        <input type="url" name="external_image_url" value="{{ pl.external_image_url }}" placeholder="https://...">
+                                        {% if pl.has_uploaded_photo %}
+                                        <label class="small"><input type="checkbox" name="clear_image"> {% if site_language == 'en' %}Remove uploaded photo{% else %}Премахни качената снимка{% endif %}</label>
+                                        {% endif %}
+                                        <button type="submit" class="mini-btn mini-btn-save">{% if site_language == 'en' %}Save{% else %}Запази{% endif %}</button>
+                                    </form>
+                                </details>
+                                <form method="post" class="inline-form" onsubmit="return confirm('{% if site_language == 'en' %}Delete player{% else %}Изтриване на играч{% endif %} {{ pl.full_name|escapejs }}?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_player">
+                                    <input type="hidden" name="active_tab" value="players">
+                                    <input type="hidden" name="player_id" value="{{ pl.pk }}">
+                                    <button type="submit" class="mini-btn mini-btn-danger">{% if site_language == 'en' %}Delete{% else %}Изтрий{% endif %}</button>
+                                </form>
+                            </div>
+                        </div>
+                    </article>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state-box">
+                    <p class="small">{% if site_language == 'en' %}No players added yet. Use the form on the left to add your first player card.{% else %}Все още няма добавени играчи. Ползвайте формата вляво, за да добавите първия играч.{% endif %}</p>
+                </div>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+</section>
+
 <section id="tab-panel-news" role="tabpanel" aria-labelledby="tab-btn-news" class="admin-tab-panel" {% if active_tab != 'news' %}hidden{% endif %}>
     <div class="admin-workspace">
-        <aside class="portal-box portal-box-luxe portal-box-gold admin-sticky-side" aria-labelledby="create-news-title">
-            <div class="portal-card-head">
-                <div class="portal-icon-box" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M19 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h10l6 6v8a2 2 0 0 1-2 2z"/><polyline points="15 4 15 10 21 10"/><line x1="7" y1="13" x2="15" y2="13"/><line x1="7" y1="17" x2="13" y2="17"/></svg>
-                </div>
-                <div class="portal-card-head-text">
-                    <h2 id="create-news-title">{% if site_language == 'en' %}+ Publish news{% else %}+ Нова публикация{% endif %}</h2>
-                </div>
+        <aside class="club-surface club-surface-gold admin-sticky-side" aria-labelledby="create-news-title">
+            <div class="club-surface-head">
+                <h2 id="create-news-title">{% if site_language == 'en' %}+ Publish news{% else %}+ Нова публикация{% endif %}</h2>
             </div>
             <form method="post" enctype="multipart/form-data" class="club-form compact-form" autocomplete="off">
                 {% csrf_token %}
@@ -385,19 +535,12 @@
         </aside>
 
         <div class="news-right-stack">
-        <section class="portal-box portal-box-luxe news-preview-box" aria-labelledby="news-preview-title">
-            <div class="portal-card-head">
-                <div class="portal-icon-box" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                </div>
-                <div class="portal-card-head-text">
-                    <div class="box-title-row">
-                        <h2 id="news-preview-title">{% if site_language == 'en' %}Live preview before posting{% else %}Преглед преди публикуване{% endif %}</h2>
-                        <div class="news-preview-badges">
-                            <span id="news-preview-mode-pill" class="preview-mode-badge is-sample">{% if site_language == 'en' %}SAMPLE · NOT SAVED{% else %}ПРИМЕР · НЕ Е ПУБЛИКУВАНО{% endif %}</span>
-                            <span id="news-preview-status" class="status-badge status-paid">{% if site_language == 'en' %}Will publish live{% else %}Ще се публикува веднага{% endif %}</span>
-                        </div>
-                    </div>
+        <section class="club-surface news-preview-box" aria-labelledby="news-preview-title">
+            <div class="club-surface-head">
+                <h2 id="news-preview-title">{% if site_language == 'en' %}Live preview before posting{% else %}Преглед преди публикуване{% endif %}</h2>
+                <div class="news-preview-badges">
+                    <span id="news-preview-mode-pill" class="preview-mode-badge is-sample">{% if site_language == 'en' %}SAMPLE · NOT SAVED{% else %}ПРИМЕР · НЕ Е ПУБЛИКУВАНО{% endif %}</span>
+                    <span id="news-preview-status" class="status-badge status-paid">{% if site_language == 'en' %}Will publish live{% else %}Ще се публикува веднага{% endif %}</span>
                 </div>
             </div>
             <p class="small news-preview-hint">{% if site_language == 'en' %}This is only a sample layout - it updates live as you write or upload a photo on the left, before anything is posted.{% else %}Това е само примерен изглед - обновява се на живо докато попълвате формата вляво, преди нищо да бъде публикувано.{% endif %}</p>
@@ -423,17 +566,10 @@
             </div>
         </section>
 
-        <section class="portal-box portal-box-luxe" aria-labelledby="news-manage-title">
-            <div class="portal-card-head">
-                <div class="portal-icon-box" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                </div>
-                <div class="portal-card-head-text">
-                    <div class="box-title-row">
-                        <h2 id="news-manage-title">{% if site_language == 'en' %}Club news &amp; stories{% else %}Публикации в сайта{% endif %}</h2>
-                        <a class="receipt-link-pill" href="{% url 'team:news' %}" target="_blank" rel="noopener noreferrer">{% if site_language == 'en' %}Open News page ↗{% else %}Отвори Новини ↗{% endif %}</a>
-                    </div>
-                </div>
+        <section class="club-surface" aria-labelledby="news-manage-title">
+            <div class="club-surface-head">
+                <h2 id="news-manage-title">{% if site_language == 'en' %}Club news &amp; stories{% else %}Публикации в сайта{% endif %}</h2>
+                <a class="receipt-link-pill" href="{% url 'team:news' %}" target="_blank" rel="noopener noreferrer">{% if site_language == 'en' %}Open News page ↗{% else %}Отвори Новини ↗{% endif %}</a>
             </div>
 
             {% if news_posts %}
@@ -515,17 +651,10 @@
 </section>
 
 <section id="tab-panel-promos" role="tabpanel" aria-labelledby="tab-btn-promos" class="admin-tab-panel" {% if active_tab != 'promos' %}hidden{% endif %}>
-    <section class="portal-box portal-box-luxe portal-box-blue" aria-labelledby="promo-codes-title">
-        <div class="portal-card-head">
-            <div class="portal-icon-box" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-            </div>
-            <div class="portal-card-head-text">
-                <div class="box-title-row">
-                    <h2 id="promo-codes-title">{% if site_language == 'en' %}Promo codes{% else %}Промо кодове за отстъпка{% endif %}</h2>
-                    <span class="sheet-pill">{{ promo_codes|length }} {% if site_language == 'en' %}codes{% else %}кода{% endif %}</span>
-                </div>
-            </div>
+    <section class="club-surface" aria-labelledby="promo-codes-title">
+        <div class="club-surface-head">
+            <h2 id="promo-codes-title">{% if site_language == 'en' %}Promo codes{% else %}Промо кодове за отстъпка{% endif %}</h2>
+            <span class="small">{{ promo_codes|length }} {% if site_language == 'en' %}codes{% else %}кода{% endif %}</span>
         </div>
         <form method="post" class="promo-create-grid club-form compact-form" autocomplete="off">
             {% csrf_token %}
@@ -608,17 +737,10 @@
 </section>
 
 <section id="tab-panel-support" role="tabpanel" aria-labelledby="tab-btn-support" class="admin-tab-panel" {% if active_tab != 'support' %}hidden{% endif %}>
-    <section class="portal-box portal-box-luxe portal-box-gold" aria-labelledby="admin-support-title">
-        <div class="portal-card-head">
-            <div class="portal-icon-box" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-            </div>
-            <div class="portal-card-head-text">
-                <div class="box-title-row">
-                    <h2 id="admin-support-title">{% if site_language == 'en' %}Support Email Inbox (support@marevstars.com){% else %}Имейл запитвания (support@marevstars.com){% endif %}</h2>
-                    <span class="sheet-pill">{{ support_open_count }} {% if site_language == 'en' %}open{% else %}отворени{% endif %}</span>
-                </div>
-            </div>
+    <section class="club-surface club-surface-gold" aria-labelledby="admin-support-title">
+        <div class="club-surface-head">
+            <h2 id="admin-support-title">{% if site_language == 'en' %}Support Email Inbox (support@marevstars.com){% else %}Имейл запитвания (support@marevstars.com){% endif %}</h2>
+            <span class="small">{{ support_open_count }} {% if site_language == 'en' %}open{% else %}отворени{% endif %}</span>
         </div>
         <p class="small support-admin-lead">
             {% if site_language == 'en' %}
@@ -887,6 +1009,90 @@ document.addEventListener('DOMContentLoaded', () => {
             if (prevImg.src !== fallbackSrc) prevImg.src = fallbackSrc;
         });
         updatePreview();
+    }
+
+    // Live Player 3-Card Row Preview
+    const plName = document.getElementById('pl_name');
+    const plNum = document.getElementById('pl_num');
+    const plGroup = document.getElementById('pl_group');
+    const plPos = document.getElementById('pl_pos');
+    const plFile = document.getElementById('pl_image');
+    const plUrl = document.getElementById('pl_ext_img');
+    const plBio = document.getElementById('pl_bio');
+    const plActive = document.getElementById('pl_active');
+
+    const pvCard = document.getElementById('player-preview-card');
+    const pvPill = document.getElementById('player-preview-mode-pill');
+    const pvImg = document.getElementById('player-preview-img');
+    const pvPh = document.getElementById('player-preview-placeholder');
+    const pvNum = document.getElementById('player-preview-num');
+    const pvPos = document.getElementById('player-preview-pos');
+    const pvGroup = document.getElementById('player-preview-group');
+    const pvName = document.getElementById('player-preview-name');
+    const pvBio = document.getElementById('player-preview-bio');
+    const pvStatus = document.getElementById('player-preview-status');
+
+    if (plName && pvName && pvImg) {
+        const isEn = document.documentElement.lang === 'en';
+        const fallbackName = isEn ? 'Player Name…' : 'Име на играч…';
+        const fallbackBio = isEn ? 'Player note preview' : 'Описание на играча';
+        const fallbackSrc = pvImg.getAttribute('data-fallback');
+        let plObjectUrl = null;
+
+        const updatePlayerPreview = () => {
+            const nm = (plName.value || '').trim();
+            const num = (plNum ? plNum.value : '').trim();
+            const bioTxt = (plBio ? plBio.value : '').trim();
+            const ext = (plUrl ? plUrl.value : '').trim();
+            const hasFile = Boolean(plFile && plFile.files && plFile.files[0]);
+            const hasInput = Boolean(nm || num || bioTxt || ext || hasFile);
+
+            if (pvCard) pvCard.classList.toggle('is-sample', !hasInput);
+            if (pvPill) {
+                pvPill.classList.toggle('is-sample', !hasInput);
+                pvPill.textContent = hasInput
+                    ? (isEn ? 'LIVE PREVIEW' : 'НА ЖИВО · ПРЕГЛЕД')
+                    : (isEn ? 'SAMPLE · NOT SAVED' : 'ПРИМЕР · НЕ Е ЗАПАЗЕН');
+            }
+            pvName.textContent = nm || fallbackName;
+            if (pvNum) pvNum.textContent = num ? `#${num}` : '#10';
+            if (pvPos && plPos) pvPos.textContent = plPos.value || 'Полузащитник';
+            if (pvGroup && plGroup) pvGroup.textContent = `${plGroup.value || '7-12'} г.`;
+            if (pvBio) pvBio.textContent = bioTxt || fallbackBio;
+
+            if (plActive && pvStatus) {
+                const vis = plActive.checked;
+                pvStatus.className = vis ? 'status-badge status-paid' : 'status-badge status-pending';
+                pvStatus.textContent = vis ? (isEn ? 'Visible' : 'Видим в сайта') : (isEn ? 'Hidden' : 'Скрит');
+            }
+
+            if (hasFile) {
+                if (plObjectUrl) URL.revokeObjectURL(plObjectUrl);
+                plObjectUrl = URL.createObjectURL(plFile.files[0]);
+                pvImg.src = plObjectUrl;
+                pvImg.hidden = false;
+                if (pvPh) pvPh.hidden = true;
+            } else if (ext) {
+                pvImg.src = ext;
+                pvImg.hidden = false;
+                if (pvPh) pvPh.hidden = true;
+            } else {
+                pvImg.hidden = true;
+                if (pvPh) pvPh.hidden = false;
+            }
+        };
+
+        [plName, plNum, plGroup, plPos, plUrl, plBio, plActive].forEach((el) => {
+            if (el) {
+                el.addEventListener('input', updatePlayerPreview);
+                el.addEventListener('change', updatePlayerPreview);
+            }
+        });
+        if (plFile) plFile.addEventListener('change', updatePlayerPreview);
+        pvImg.addEventListener('error', () => {
+            if (pvImg.src !== fallbackSrc) pvImg.src = fallbackSrc;
+        });
+        updatePlayerPreview();
     }
 });
 </script>

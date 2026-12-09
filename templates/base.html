@@ -35,28 +35,37 @@
         <div class="nav-controls">
             {% if not user.is_authenticated %}
                 <a class="nav-login-btn" href="{% url 'team:login' %}">{% if site_language == 'en' %}Login{% else %}Вход{% endif %}</a>
+            {% elif user.is_superuser or user.role == 'owner' or user.role == 'head_coach' or user.role == 'coach' %}
+                <a class="nav-login-btn" href="{% url 'team:staff_dashboard' %}">{% if site_language == 'en' %}Admin{% else %}Админ{% endif %}</a>
+            {% else %}
+                <a class="nav-login-btn" href="{% url 'team:account' %}">{% if site_language == 'en' %}Profile{% else %}Профил{% endif %}</a>
             {% endif %}
             <div class="language-switcher" aria-label="{% if site_language == 'en' %}Choose language{% else %}Избор на език{% endif %}">
                 <a{% if site_language == 'bg' %} class="is-current"{% endif %} href="?lang=bg" hreflang="bg" lang="bg">BG</a>
                 <a{% if site_language == 'en' %} class="is-current"{% endif %} href="?lang=en" hreflang="en" lang="en">EN</a>
             </div>
-            <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav-links" aria-label="{% if site_language == 'en' %}Toggle navigation{% else %}Отвори менюто{% endif %}">
-                <span></span><span></span><span></span>
+            <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav-links" aria-label="{% if site_language == 'en' %}Open menu{% else %}Отвори менюто{% endif %}">
+                <span class="nav-toggle-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+                <span class="nav-toggle-label">{% if site_language == 'en' %}Menu{% else %}Меню{% endif %}</span>
             </button>
         </div>
         <div class="nav-links" id="main-nav-links">
             {% with current=request.resolver_match.url_name %}
             <a href="{% url 'team:home' %}" {% if current == 'home' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Home{% else %}Начало{% endif %}</a>
             <a href="{% url 'team:schedule' %}" {% if current == 'schedule' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Training{% else %}Тренировки{% endif %}</a>
+            <a href="{% url 'team:players' %}" {% if current == 'players' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Players{% else %}Играчи{% endif %}</a>
             <a href="{% url 'team:coaches' %}" {% if current == 'coaches' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Coaches{% else %}Треньори{% endif %}</a>
+            <a href="{% url 'team:fixtures' %}" {% if current == 'fixtures' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}U15 Fixtures{% else %}Програма U15{% endif %}</a>
             <a href="{% url 'team:news' %}" {% if current == 'news' or current == 'news_detail' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}News{% else %}Новини{% endif %}</a>
             <a href="{% url 'team:contact' %}" {% if current == 'contact' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Contact{% else %}Контакти{% endif %}</a>
             {% if user.is_authenticated %}
-                <a href="{% url 'team:account' %}" {% if current == 'account' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Pay / Profile{% else %}Профил и такса{% endif %}</a>
+                <a href="{% url 'team:account' %}" {% if current == 'account' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Profile &amp; Fees{% else %}Профил и такса{% endif %}</a>
                 {% if user.is_superuser or user.role == 'owner' or user.role == 'head_coach' or user.role == 'coach' %}
                 <a href="{% url 'team:staff_dashboard' %}" {% if current == 'staff_dashboard' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Admin Panel{% else %}Админ панел{% endif %}</a>
                 {% endif %}
                 <a href="{% url 'team:logout' %}">{% if site_language == 'en' %}Logout{% else %}Изход{% endif %}</a>
+            {% else %}
+                <a href="{% url 'team:login' %}" {% if current == 'login' %}aria-current="page"{% endif %}>{% if site_language == 'en' %}Member Login{% else %}Вход в профил{% endif %}</a>
             {% endif %}
             {% endwith %}
         </div>
@@ -89,6 +98,7 @@
         <nav class="footer-legal" aria-label="{% if site_language == 'en' %}Club &amp; legal links{% else %}Навигация и правна информация{% endif %}">
             <strong>{% if site_language == 'en' %}Club{% else %}Клуб{% endif %}</strong>
             <a href="{% url 'team:schedule' %}">{% if site_language == 'en' %}Training{% else %}Тренировки{% endif %}</a>
+            <a href="{% url 'team:players' %}">{% if site_language == 'en' %}Players{% else %}Играчи{% endif %}</a>
             <a href="{% url 'team:coaches' %}">{% if site_language == 'en' %}Coaches{% else %}Треньори{% endif %}</a>
             <a href="{% url 'team:news' %}">{% if site_language == 'en' %}News{% else %}Новини{% endif %}</a>
             <a href="{% url 'team:contact' %}">{% if site_language == 'en' %}Contact{% else %}Контакти{% endif %}</a>
@@ -119,10 +129,25 @@ document.addEventListener('DOMContentLoaded', () => {
     const toggle = document.querySelector('.nav-toggle');
     const nav = document.getElementById('main-nav-links');
     if (toggle && nav) {
-        toggle.addEventListener('click', () => {
+        const closeNav = () => {
+            toggle.setAttribute('aria-expanded', 'false');
+            nav.classList.remove('is-open');
+        };
+        toggle.addEventListener('click', (event) => {
+            event.stopPropagation();
             const expanded = toggle.getAttribute('aria-expanded') === 'true';
             toggle.setAttribute('aria-expanded', String(!expanded));
             nav.classList.toggle('is-open', !expanded);
+        });
+        document.addEventListener('click', (event) => {
+            if (nav.classList.contains('is-open') && !nav.contains(event.target) && !toggle.contains(event.target)) {
+                closeNav();
+            }
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && nav.classList.contains('is-open')) {
+                closeNav();
+            }
         });
     }
 

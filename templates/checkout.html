@@ -34,10 +34,25 @@
         {% endif %}
 
         {% if mypos_ready and payment.status == 'pending' and payment.amount_eur > 0 %}
+            {% if mypos_autosubmit %}
             <form id="mypos-redirect-form" method="post" action="{{ mypos_url }}" class="club-form">
                 {% for key, val in mypos_fields %}
                 <input type="hidden" name="{{ key }}" value="{{ val }}">
                 {% endfor %}
+                <p class="auth-note">{% if site_language == 'en' %}Redirecting securely to myPOS...{% else %}Пренасочване към защитения портал на myPOS...{% endif %}</p>
+                <button class="mypos-pay-btn" type="submit">
+                    <span class="mypos-btn-left">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
+                        <span>{% if site_language == 'en' %}Continue to myPOS ({{ payment.amount_eur }} €){% else %}Продължи към myPOS ({{ payment.amount_eur }} €){% endif %}</span>
+                    </span>
+                    <span class="mypos-btn-badge">myPOS →</span>
+                </button>
+            </form>
+            <script>document.getElementById('mypos-redirect-form').submit();</script>
+            {% else %}
+            <form method="post" class="club-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="confirm_mypos">
                 <label class="remember-row terms-check-row">
                     <input type="checkbox" name="accept_terms" value="on" required>
                     <span>
@@ -48,6 +63,11 @@
                         {% endif %}
                     </span>
                 </label>
+                {% if turnstile_sitekey %}
+                <div class="turnstile-box">
+                    <div class="cf-turnstile" data-sitekey="{{ turnstile_sitekey }}" data-action="checkout" data-theme="dark"></div>
+                </div>
+                {% endif %}
                 <button class="mypos-pay-btn" type="submit">
                     <span class="mypos-btn-left">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
@@ -56,6 +76,7 @@
                     <span class="mypos-btn-badge">myPOS →</span>
                 </button>
             </form>
+            {% endif %}
             <div class="card-schemes-row" aria-label="{% if site_language == 'en' %}Accepted payment methods{% else %}Приемани методи за плащане{% endif %}">
                 <span class="card-scheme-badge scheme-visa"><span>VISA</span></span>
                 <span class="card-scheme-badge scheme-mc"><span class="mc-dots" aria-hidden="true"><i></i><i></i></span><span>Mastercard</span></span>
@@ -87,6 +108,11 @@
                         {% endif %}
                     </span>
                 </label>
+                {% if turnstile_sitekey %}
+                <div class="turnstile-box">
+                    <div class="cf-turnstile" data-sitekey="{{ turnstile_sitekey }}" data-action="checkout" data-theme="dark"></div>
+                </div>
+                {% endif %}
                 <button class="mypos-pay-btn" type="submit" name="action" value="simulate_paid">
                     <span class="mypos-btn-left">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
@@ -119,4 +145,7 @@
         {% endif %}
     </div>
 </section>
+{% if turnstile_sitekey %}
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+{% endif %}
 {% endblock %}
