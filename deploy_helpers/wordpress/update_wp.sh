@@ -7,16 +7,22 @@ ENV_FILE="${REPO_DIR}/.env"
 THEME_SRC="${REPO_DIR}/deploy_helpers/wordpress/themes/marevstars"
 THEME_DST="${WP_DIR}/wp-content/themes/marevstars"
 
-echo "==> 1. Syncing theme files (including WooCommerce overrides)..."
-mkdir -p "${THEME_DST}" "${THEME_DST}/woocommerce/myaccount"
+echo "==> 1. Syncing theme files (including WooCommerce overrides & Admin Portal)..."
+mkdir -p "${THEME_DST}" "${THEME_DST}/woocommerce/myaccount" "${THEME_DST}/inc"
 cp -rf "${THEME_SRC}/"* "${THEME_DST}/"
 
-echo "==> 2. Reading /opt/marevstars/.env safely and configuring WP Mail SMTP..."
+echo "==> 2. Reading /opt/marevstars/.env safely and configuring WP Mail SMTP + Support Webhook..."
 if [[ -f "${ENV_FILE}" ]]; then
   set -a
   # Strip any Windows CR before sourcing
   source <(tr -d '\r' < "${ENV_FILE}")
   set +a
+fi
+
+echo "    SUPPORT_WEBHOOK_SECRET_SET=$([ -n "${SUPPORT_WEBHOOK_SECRET:-}" ] && echo YES || echo NO)"
+
+if [[ -n "${SUPPORT_WEBHOOK_SECRET:-}" ]]; then
+  wp config set SUPPORT_WEBHOOK_SECRET "${SUPPORT_WEBHOOK_SECRET}" --path="${WP_DIR}" --allow-root
 fi
 
 echo "    EMAIL_HOST=${EMAIL_HOST:-<EMPTY>}"
@@ -60,9 +66,6 @@ if [[ -n "${PHP_FPM_SERVICE}" ]]; then
   systemctl restart "${PHP_FPM_SERVICE}"
 fi
 
-echo "==> 5. Testing live WP Mail SMTP email delivery..."
-wp eval '
-add_action("wp_mail_failed", function($err){ echo "WP_MAIL_ERROR: " . $err->get_error_message() . PHP_EOL; });
-$res = wp_mail("martin.dimitrov1020@gmail.com", "Marev Stars SMTP Test", "Test email via WP Mail SMTP.");
-echo "wp_mail result: " . ($res ? "TRUE (SENT)" : "FALSE (FAILED)") . PHP_EOL;
-' --path="${WP_DIR}" --allow-root
+echo "==> 5. Done! Portal URLs:"
+echo "    Staff Admin Portal: https://marevstars.com/admin-portal/"
+echo "    Inbound Email Webhook: https://marevstars.com/support/inbound-email/"

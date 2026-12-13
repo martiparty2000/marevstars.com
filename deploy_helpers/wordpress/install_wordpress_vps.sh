@@ -161,7 +161,10 @@ for slug in "${PLUGINS[@]}"; do
   wp plugin install "${slug}" --activate --path="${WP_DIR}" --allow-root
 done
 
-echo "==> 7. Configuring WP Mail SMTP constants & seeding site..."
+echo "==> 7. Configuring WP Mail SMTP + Support Webhook & seeding site..."
+if [[ -n "${SUPPORT_WEBHOOK_SECRET:-}" ]]; then
+  wp config set SUPPORT_WEBHOOK_SECRET "${SUPPORT_WEBHOOK_SECRET}" --path="${WP_DIR}" --allow-root
+fi
 SMTP_FROM="${DEFAULT_FROM_EMAIL:-support@marevstars.com}"
 SMTP_FROM="${SMTP_FROM##*<}"
 SMTP_FROM="${SMTP_FROM%%>*}"

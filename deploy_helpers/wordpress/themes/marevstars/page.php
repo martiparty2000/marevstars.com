@@ -12,6 +12,7 @@ $en = (function_exists('marevstars_lang') && marevstars_lang() === 'en');
             $is_account_guest = (strpos($raw, '[woocommerce_my_account]') !== false && !is_user_logged_in());
             $is_full_club_page = (
                 $is_account_guest ||
+                strpos($raw, '[marevstars_admin_portal]') !== false ||
                 strpos($raw, '[marevstars_schedule]') !== false ||
                 strpos($raw, '[marevstars_coaches]') !== false ||
                 strpos($raw, '[marevstars_contact]') !== false

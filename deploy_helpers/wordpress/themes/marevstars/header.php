@@ -40,6 +40,11 @@ $account_url = function_exists('wc_get_page_permalink') ? wc_get_page_permalink(
             <a class="header-pill-btn" href="<?php echo esc_url($account_url); ?>">
                 <?php echo is_user_logged_in() ? ($en ? 'Profile' : 'Профил') : ($en ? 'Login' : 'Вход'); ?>
             </a>
+            <?php if (function_exists('ms_user_is_staff') && ms_user_is_staff()) : ?>
+                <a class="header-pill-btn" href="<?php echo esc_url($en ? home_url('/en/admin-panel/') : home_url('/admin-portal/')); ?>">
+                    <?php echo $en ? 'Admin' : 'Админ панел'; ?>
+                </a>
+            <?php endif; ?>
             <?php if (function_exists('pll_the_languages')) : ?>
                 <div class="lang-switch" aria-label="Language">
                     <?php

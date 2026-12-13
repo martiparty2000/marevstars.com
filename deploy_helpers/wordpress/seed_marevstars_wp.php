@@ -179,6 +179,10 @@ $account_bg  = ms_upsert_page('moyat-profil', 'Моят профил', '[woocomm
 $account_en  = ms_upsert_page('my-account', 'My Account', '[woocommerce_my_account]', 'en');
 ms_link_translations($account_bg, $account_en);
 
+$admin_bg    = ms_upsert_page('admin-portal', 'Админ панел', '[marevstars_admin_portal]', 'bg');
+$admin_en    = ms_upsert_page('admin-panel', 'Admin Panel', '[marevstars_admin_portal]', 'en');
+ms_link_translations($admin_bg, $admin_en);
+
 update_option('show_on_front', 'page');
 update_option('page_on_front', $created_ids['home']['bg']);
 update_option('page_for_posts', $created_ids['news']['bg']);
@@ -208,15 +212,22 @@ update_option('woocommerce_cod_settings', [
     'enable_for_virtual' => 'yes',
 ]);
 
-// Email Branding: White card, Club Navy/Gold accents (zero WooCommerce purple), Marev Stars FC, support@marevstars.com
+// Email Branding: Plain white card, NO header logo/blue box, NO WooCommerce congrats/app promos
 update_option('woocommerce_email_from_name', 'Marev Stars FC');
 update_option('woocommerce_email_from_address', 'support@marevstars.com');
-update_option('woocommerce_email_header_image', 'https://marevstars.com/wp-content/themes/marevstars/assets/logo.png');
-update_option('woocommerce_email_footer_text', 'Marev Stars FC · Varna, Bulgaria · Need help? support@marevstars.com · +359 899 173 417');
-update_option('woocommerce_email_base_color', '#0b2033');
-update_option('woocommerce_email_background_color', '#f2f5f9');
+update_option('woocommerce_email_header_image', '');
+update_option('woocommerce_email_footer_text', 'Marev Stars FC · Varna, Bulgaria · support@marevstars.com · +359 899 173 417');
+update_option('woocommerce_email_base_color', '#144d7e');
+update_option('woocommerce_email_background_color', '#f4f6f9');
 update_option('woocommerce_email_body_background_color', '#ffffff');
-update_option('woocommerce_email_text_color', '#102b42');
+update_option('woocommerce_email_text_color', '#1a2836');
+
+foreach (['woocommerce_new_order_settings', 'woocommerce_customer_processing_order_settings', 'woocommerce_customer_completed_order_settings', 'woocommerce_customer_on_hold_order_settings'] as $em_opt_key) {
+    $em_opt = get_option($em_opt_key, []);
+    if (!is_array($em_opt)) $em_opt = [];
+    $em_opt['additional_content'] = '';
+    update_option($em_opt_key, $em_opt);
+}
 
 // Helper to sideload club asset image into Media Library once
 function ms_attach_theme_image($filename) {
@@ -383,6 +394,7 @@ $bg_primary_menu = ms_build_menu('Primary BG', [
     ['title' => 'Новини', 'page_id' => $created_ids['news']['bg']],
     ['title' => 'Контакти', 'page_id' => $created_ids['contact']['bg']],
     ['title' => 'Профил и такса', 'page_id' => $account_bg],
+    ['title' => 'Админ панел', 'page_id' => $admin_bg],
 ]);
 
 $en_primary_menu = ms_build_menu('Primary EN', [
@@ -394,6 +406,7 @@ $en_primary_menu = ms_build_menu('Primary EN', [
     ['title' => 'News', 'page_id' => $created_ids['news']['en']],
     ['title' => 'Contact', 'page_id' => $created_ids['contact']['en']],
     ['title' => 'Profile & Fee', 'page_id' => $account_en],
+    ['title' => 'Admin Panel', 'page_id' => $admin_en],
 ]);
 
 $bg_footer_menu = ms_build_menu('Footer BG', [
