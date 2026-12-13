@@ -17,6 +17,8 @@ $en = (function_exists('marevstars_lang') && marevstars_lang() === 'en');
                 strpos($raw, '[marevstars_coaches]') !== false ||
                 strpos($raw, '[marevstars_contact]') !== false
             );
+            $slug = get_post_field('post_name', get_the_ID());
+            $is_legal_page = in_array($slug, ['obshti-usloviya', 'terms', 'poveritelnost', 'privacy', 'biskvitki', 'cookies'], true);
             $is_open_layout_page = (
                 strpos($raw, '[marevstars_players]') !== false ||
                 strpos($raw, '[marevstars_fixtures]') !== false ||
@@ -27,6 +29,14 @@ $en = (function_exists('marevstars_lang') && marevstars_lang() === 'en');
         ?>
             <?php if ($is_full_club_page) : ?>
                 <?php the_content(); ?>
+            <?php elseif ($is_legal_page) : ?>
+                <header class="page-heading legal-heading">
+                    <p class="eyebrow"><?php echo $en ? 'Legal information' : 'Правна информация'; ?></p>
+                    <h1><?php the_title(); ?></h1>
+                </header>
+                <article class="legal-copy">
+                    <?php the_content(); ?>
+                </article>
             <?php elseif ($is_open_layout_page) : ?>
                 <header class="page-heading">
                     <p class="eyebrow"><?php echo $en ? 'Marev Stars FC · Varna' : 'ФК Марев Старс · Варна'; ?></p>
