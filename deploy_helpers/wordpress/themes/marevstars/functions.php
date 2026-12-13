@@ -643,6 +643,8 @@ add_filter('gettext', function ($translated, $text, $domain) {
         'Lost your password?'                       => 'Забравена парола?',
         'Billing address'                           => 'Данни за платец / контакт',
         'You have not set up this type of address yet.' => 'Все още няма попълнени данни.',
+        'The following addresses will be used on the checkout page by default.' => 'Посочените данни се използват автоматично при плащане на месечната такса.',
+        'Edit %s'                                   => 'Редактирай',
         'Edit'                                      => 'Редактирай',
         'Add'                                       => 'Добави',
         'Order'                                     => 'Поръчка',
@@ -775,12 +777,172 @@ add_filter('woocommerce_checkout_fields', function ($fields) {
     if (isset($fields['billing']['billing_postcode']) && empty($fields['billing']['billing_postcode']['default'])) {
         $fields['billing']['billing_postcode']['default'] = '9000';
     }
+    $en = (marevstars_lang() === 'en');
+    $fields['billing']['ms_player_name'] = [
+        'type'        => 'text',
+        'label'       => $en ? 'Player full name' : 'Име и фамилия на детето',
+        'placeholder' => $en ? 'e.g. Ivan Ivanov' : 'напр. Иван Иванов',
+        'required'    => true,
+        'class'       => ['form-row-first'],
+        'priority'    => 25,
+    ];
+    $fields['billing']['ms_age_group'] = [
+        'type'     => 'select',
+        'label'    => $en ? 'Training group' : 'Възрастова група',
+        'required' => true,
+        'class'    => ['form-row-last'],
+        'options'  => [
+            '7-12'  => $en ? '7-12 years (Mon, Wed, Thu)' : '7-12 г. (Пон, Сря, Четв)',
+            '13-16' => $en ? '13-16 years (Mon, Wed, Fri)' : '13-16 г. (Пон, Сря, Пет)',
+        ],
+        'priority' => 26,
+    ];
     if (isset($fields['order']['order_comments'])) {
-        $en = (marevstars_lang() === 'en');
-        $fields['order']['order_comments']['label'] = $en ? 'Player name, age group & month' : 'Име на детето, група и месец';
-        $fields['order']['order_comments']['placeholder'] = $en ? 'e.g. Ivan Ivanov, 7-12 yrs, December' : 'напр. Иван Иванов, 7-12 г., Декември';
+        $fields['order']['order_comments']['label'] = $en ? 'Additional notes (optional)' : 'Допълнителна бележка (по избор)';
+        $fields['order']['order_comments']['placeholder'] = $en ? 'Optional note for the coach' : 'По избор бележка към треньора';
     }
     return $fields;
+});
+
+/* Render Month Selector Tabs (December, January, etc.) at top of Checkout */
+add_action('woocommerce_before_checkout_billing_form', function () {
+    $en = (marevstars_lang() === 'en');
+    $months_bg = [1 => 'Януари', 2 => 'Февруари', 3 => 'Март', 4 => 'Април', 5 => 'Май', 6 => 'Юни', 7 => 'Юли', 8 => 'Август', 9 => 'Септември', 10 => 'Октомври', 11 => 'Ноември', 12 => 'Декември'];
+    $months = [];
+    $base_ts = strtotime(date('Y-m-01'));
+    for ($i = 0; $i < 6; $i++) {
+        $ts = strtotime("+$i months", $base_ts);
+        $m_num = (int) date('n', $ts);
+        $yr    = date('Y', $ts);
+        $months[] = $en ? (date('F', $ts) . ' ' . $yr) : ($months_bg[$m_num] . ' ' . $yr);
+    }
+    $selected = $months[0];
+    ?>
+    <div class="ms-checkout-months" id="ms-month-selector">
+        <p class="eyebrow"><?php echo $en ? 'Step 1 · Select Fee Month' : 'Стъпка 1 · Изберете месец за таксата'; ?></p>
+        <input type="hidden" name="ms_billing_month" id="ms_billing_month" value="<?php echo esc_attr($selected); ?>">
+        <div class="ms-month-tabs" role="radiogroup" aria-label="<?php echo $en ? 'Billing month' : 'Месец за плащане'; ?>">
+            <?php foreach ($months as $idx => $m_lbl) : ?>
+                <button type="button" class="ms-month-tab <?php echo ($idx === 0) ? 'is-active' : ''; ?>" data-month="<?php echo esc_attr($m_lbl); ?>">
+                    <?php echo esc_html($m_lbl); ?>
+                </button>
+            <?php endforeach; ?>
+        </div>
+    </div>
+    <script>
+    (function(){
+      var wrap = document.getElementById('ms-month-selector');
+      if (!wrap) return;
+      var input = document.getElementById('ms_billing_month');
+      wrap.querySelectorAll('.ms-month-tab').forEach(function(btn){
+        btn.addEventListener('click', function(){
+          wrap.querySelectorAll('.ms-month-tab').forEach(function(b){ b.classList.remove('is-active'); });
+          btn.classList.add('is-active');
+          input.value = btn.getAttribute('data-month');
+        });
+      });
+    })();
+    </script>
+    <?php
+});
+
+/* Save Month + Player + Age Group onto WooCommerce Order & Customer Note */
+add_action('woocommerce_checkout_create_order', function ($order, $data) {
+    $month  = sanitize_text_field($_POST['ms_billing_month'] ?? '');
+    $player = sanitize_text_field($_POST['ms_player_name'] ?? '');
+    $group  = sanitize_text_field($_POST['ms_age_group'] ?? '');
+    if ($month !== '')  $order->update_meta_data('_ms_billing_month', $month);
+    if ($player !== '') $order->update_meta_data('_ms_player_name', $player);
+    if ($group !== '')  $order->update_meta_data('_ms_age_group', $group);
+
+    $summary_parts = [];
+    if ($month !== '')  $summary_parts[] = 'Месец: ' . $month;
+    if ($player !== '') $summary_parts[] = 'Дете: ' . $player . ($group ? ' (' . $group . ' г.)' : '');
+    $existing_note = trim((string) $order->get_customer_note());
+    if (!empty($summary_parts)) {
+        $prefix = implode(' · ', $summary_parts);
+        $order->set_customer_note($existing_note !== '' ? ($prefix . ' — ' . $existing_note) : $prefix);
+    }
+}, 10, 2);
+
+/* Show Month + Player summary neatly on Thank You / Order View & Emails */
+add_action('woocommerce_order_details_before_order_table', function ($order) {
+    $month  = $order->get_meta('_ms_billing_month');
+    $player = $order->get_meta('_ms_player_name');
+    $group  = $order->get_meta('_ms_age_group');
+    if (!$month && !$player) return;
+    $en = (marevstars_lang() === 'en');
+    echo '<div class="ms-order-meta-box">';
+    if ($month)  echo '<div><span>' . ($en ? 'Month' : 'Месец') . '</span><strong>' . esc_html($month) . '</strong></div>';
+    if ($player) echo '<div><span>' . ($en ? 'Player' : 'Състезател') . '</span><strong>' . esc_html($player) . '</strong></div>';
+    if ($group)  echo '<div><span>' . ($en ? 'Group' : 'Група') . '</span><strong>' . esc_html($group) . ' ' . ($en ? 'yrs' : 'г.') . '</strong></div>';
+    echo '</div>';
+});
+
+/* WooCommerce & WordPress Email Styling: White card, Navy/Blue/Gold branding, Club Logo, Support Email */
+add_filter('woocommerce_placeholder_img_src', function () {
+    return get_template_directory_uri() . '/assets/logo.png';
+});
+
+add_filter('woocommerce_email_order_items_args', function ($args) {
+    $args['show_image'] = true;
+    $args['image_size'] = [44, 44];
+    return $args;
+});
+
+add_filter('woocommerce_order_item_thumbnail', function ($img_html) {
+    $logo = get_template_directory_uri() . '/assets/logo.png';
+    return '<img src="' . esc_url($logo) . '" width="44" height="44" alt="Marev Stars FC" style="width:44px;height:44px;object-fit:contain;vertical-align:middle;margin-right:10px;border-radius:6px;display:inline-block;">';
+}, 20);
+
+add_filter('woocommerce_email_from_name', function () {
+    return 'Marev Stars FC';
+});
+
+add_filter('woocommerce_email_from_address', function () {
+    return 'support@marevstars.com';
+});
+
+add_filter('woocommerce_email_footer_text', function ($text) {
+    return 'Marev Stars FC · Varna, Bulgaria · Need help? <a href="mailto:support@marevstars.com" style="color:#144d7e;font-weight:700;">support@marevstars.com</a> · +359 899 173 417';
+});
+
+add_filter('woocommerce_email_styles', function ($css) {
+    return $css . '
+        #wrapper { background-color: #f2f5f9 !important; padding: 36px 0 !important; }
+        #template_container { border: 1px solid #d7e0ea !important; border-radius: 10px !important; overflow: hidden !important; background-color: #ffffff !important; box-shadow: 0 8px 24px rgba(11,32,51,0.08) !important; }
+        #template_header { background-color: #0b2033 !important; border-bottom: 3px solid #e7bd53 !important; color: #ffffff !important; }
+        #template_header h1 { color: #ffffff !important; font-family: "Segoe UI", Arial, sans-serif !important; font-weight: 800 !important; }
+        #body_content { background-color: #ffffff !important; }
+        #body_content_inner, #body_content_inner p, #body_content_inner td, #body_content_inner th { color: #102b42 !important; font-family: "Segoe UI", Arial, sans-serif !important; line-height: 1.6 !important; }
+        #body_content_inner a, .link { color: #144d7e !important; font-weight: 700 !important; }
+        #template_footer td { color: #5b7287 !important; font-size: 12px !important; }
+    ';
+});
+
+add_filter('wp_mail', function ($args) {
+    if (!empty($args['message']) && is_string($args['message'])) {
+        $logo_url = get_template_directory_uri() . '/assets/logo.png';
+        // Replace any WooCommerce default purple (#7f54b3 / #96588a / #720eec / #852be2) with club Blue/Navy + Gold accents
+        $args['message'] = str_ireplace(
+            ['#7f54b3', '#96588a', '#720eec', '#852be2', '#6e479c'],
+            ['#144d7e', '#144d7e', '#144d7e', '#144d7e', '#0b2033'],
+            $args['message']
+        );
+        // Never leak personal Gmail inside support footer sentences
+        $args['message'] = preg_replace(
+            '/(contact us at[^<\n]*)(?:<a[^>]*>)?martin\.dimitrov1020@gmail\.com(?:<\/a>)?/i',
+            '$1<a href="mailto:support@marevstars.com" style="color:#144d7e;font-weight:700;">support@marevstars.com</a>',
+            $args['message']
+        );
+        // Ensure clean Marev Stars club badge/logo appears at top of plain/WP confirmation HTML emails if no header img
+        if (strpos($args['message'], '<body') !== false && strpos($args['message'], 'logo.png') === false) {
+            $header_badge = '<div style="margin-bottom:18px;padding:14px 18px;background:#0b2033;border-bottom:3px solid #e7bd53;border-radius:8px;display:inline-block;"><img src="' . esc_url($logo_url) . '" width="36" height="36" alt="Marev Stars FC" style="vertical-align:middle;margin-right:10px;"><span style="color:#ffffff;font-weight:800;font-size:16px;vertical-align:middle;">Marev Stars FC</span></div><br>';
+            $args['message'] = preg_replace('/(<body[^>]*>)/i', '$1<div style="background:#f2f5f9;padding:24px;"><div style="max-width:580px;margin:0 auto;background:#ffffff;padding:28px;border:1px solid #dce4ed;border-radius:10px;">' . $header_badge, $args['message'], 1);
+            $args['message'] = preg_replace('/(<\/body>)/i', '</div></div>$1', $args['message'], 1);
+        }
+    }
+    return $args;
 });
 
 /* Auto-hide Players (when empty) & Shop/Cart links (for guests), and toggle Account link text */

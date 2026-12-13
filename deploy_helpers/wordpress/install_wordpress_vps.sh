@@ -178,7 +178,7 @@ if [[ -n "${EMAIL_HOST:-}" && -n "${EMAIL_HOST_PASSWORD:-}" ]]; then
   wp config set WPMS_SMTP_USER "${EMAIL_HOST_USER:-resend}" --path="${WP_DIR}" --allow-root
   wp config set WPMS_SMTP_PASS "${EMAIL_HOST_PASSWORD}" --path="${WP_DIR}" --allow-root
   wp config set WPMS_MAIL_FROM "${SMTP_FROM}" --path="${WP_DIR}" --allow-root
-  wp config set WPMS_MAIL_FROM_NAME "ФК Марев Старс" --path="${WP_DIR}" --allow-root
+  wp config set WPMS_MAIL_FROM_NAME "Marev Stars FC" --path="${WP_DIR}" --allow-root
   wp config set WPMS_MAIL_FROM_FORCE true --raw --path="${WP_DIR}" --allow-root
   wp config set WPMS_MAIL_FROM_NAME_FORCE true --raw --path="${WP_DIR}" --allow-root
 fi

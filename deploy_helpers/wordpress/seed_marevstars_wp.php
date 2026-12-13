@@ -197,16 +197,26 @@ update_option('woocommerce_currency_pos', 'right_space');
 update_option('woocommerce_price_thousand_sep', ' ');
 update_option('woocommerce_price_decimal_sep', ',');
 update_option('woocommerce_default_country', 'BG');
-update_option('woocommerce_enable_myaccount_registration', 'yes');
-update_option('woocommerce_enable_signup_and_login_from_checkout', 'yes');
+update_option('woocommerce_enable_myaccount_registration', 'no');
+update_option('woocommerce_enable_signup_and_login_from_checkout', 'no');
 update_option('woocommerce_cod_settings', [
     'enabled'            => 'yes',
     'title'              => 'Плащане в брой на терена',
-    'description'        => 'Заплащане директно на треньора на терена (65 € за месечна такса или при получаване на екип).',
+    'description'        => 'Заплащане директно на треньора на терена (65,00 € месечна тренировъчна такса).',
     'instructions'       => 'Таксата се отчита в брой на Благовест Марев преди тренировка.',
     'enable_for_methods' => [],
     'enable_for_virtual' => 'yes',
 ]);
+
+// Email Branding: White card, Club Navy/Gold accents (zero WooCommerce purple), Marev Stars FC, support@marevstars.com
+update_option('woocommerce_email_from_name', 'Marev Stars FC');
+update_option('woocommerce_email_from_address', 'support@marevstars.com');
+update_option('woocommerce_email_header_image', 'https://marevstars.com/wp-content/themes/marevstars/assets/logo.png');
+update_option('woocommerce_email_footer_text', 'Marev Stars FC · Varna, Bulgaria · Need help? support@marevstars.com · +359 899 173 417');
+update_option('woocommerce_email_base_color', '#0b2033');
+update_option('woocommerce_email_background_color', '#f2f5f9');
+update_option('woocommerce_email_body_background_color', '#ffffff');
+update_option('woocommerce_email_text_color', '#102b42');
 
 // Helper to sideload club asset image into Media Library once
 function ms_attach_theme_image($filename) {
@@ -431,8 +441,8 @@ if (preg_match('/<([^>]+)>/', $from_email, $m)) {
 if ($email_host !== '' && $email_pass !== '') {
     update_option('wp_mail_smtp', [
         'mail' => [
-            'from_email'       => $from_email,
-            'from_name'        => 'ФК Марев Старс',
+            'from_email'       => 'support@marevstars.com',
+            'from_name'        => 'Marev Stars FC',
             'mailer'           => 'smtp',
             'from_email_force' => true,
             'from_name_force'  => true,
