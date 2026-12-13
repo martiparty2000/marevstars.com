@@ -1163,7 +1163,14 @@ add_filter('option_woocommerce_coming_soon', function () {
 });
 add_filter('woocommerce_coming_soon_exclude', '__return_true');
 
-/* Stylish "Осигурено с myPOS" Security & Card Trust Strip under Place Order button */
+/* Clean "Осигурено с myPOS" Trust & Card Strip under Place Order + strip raw myPOS gateway icon clutter */
+add_filter('woocommerce_gateway_icon', function ($icon, $id) {
+    if (stripos((string) $id, 'mypos') !== false) {
+        return '';
+    }
+    return $icon;
+}, 999, 2);
+
 add_action('woocommerce_review_order_after_submit', function () {
     $en = (marevstars_lang() === 'en');
     ?>
@@ -1172,13 +1179,14 @@ add_action('woocommerce_review_order_after_submit', function () {
             <span class="ms-mypos-lock" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             </span>
-            <span class="ms-mypos-label"><?php echo $en ? 'Secured with' : 'Осигурено с'; ?></span>
-            <span class="ms-mypos-logo" aria-label="myPOS">
-                <svg class="ms-mypos-mark" viewBox="0 0 28 24" width="28" height="24" aria-hidden="true">
-                    <rect x="1" y="2" width="26" height="20" rx="5" fill="#00A9E0"/>
-                    <path d="M6.5 16V8l3.5 4.4L13.5 8v8m4-4h4.5" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <span class="ms-mypos-label"><?php echo $en ? 'Secured &amp; powered by' : 'Осигурено с'; ?></span>
+            <span class="ms-mypos-terminal-badge" aria-label="myPOS">
+                <svg class="ms-mypos-terminal-svg" viewBox="0 0 42 46" width="32" height="35" aria-hidden="true">
+                    <path d="M12 10H8C5.8 10 4 11.8 4 14v24c0 2.2 1.8 4 4 4h24c2.2 0 4-1.8 4-4V16" fill="rgba(0,169,224,0.08)" stroke="#4f6f8a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <text x="15" y="14" fill="#ffffff" font-family="Manrope, Arial, sans-serif" font-size="11.5" font-weight="800" letter-spacing="0.4">POS</text>
+                    <text x="13" y="34" fill="#2cc2ff" font-family="Manrope, Arial, sans-serif" font-size="11.5" font-weight="800" transform="rotate(-90 13 34)">my</text>
                 </svg>
-                <b>my</b><strong>POS</strong>
+                <span class="ms-mypos-word"><b>my</b><strong>POS</strong></span>
             </span>
         </div>
         <div class="ms-mypos-cards">
@@ -1408,44 +1416,6 @@ add_filter('woocommerce_email_enabled_customer_on_hold_order', function ($enable
     return $enabled;
 }, 10, 2);
 
-/* Admin/Coach-Only Test Online Card Gateway (to test card receipt emails before myPOS live keys) */
-add_filter('woocommerce_payment_gateways', function ($gateways) {
-    if (!class_exists('WC_Payment_Gateway')) {
-        return $gateways;
-    }
-    if (!class_exists('WC_Gateway_MS_Card_Test')) {
-        class WC_Gateway_MS_Card_Test extends WC_Payment_Gateway {
-            public function __construct() {
-                $this->id                 = 'ms_card_test';
-                $this->method_title       = 'Тестово картово плащане (myPOS Test)';
-                $this->method_description = 'Видимо само за администратор/треньор за тест на онлайн имейли преди активиране на myPOS.';
-                $this->has_fields         = false;
-                $this->title              = 'Тестово картово плащане (само за тест)';
-                $this->description        = 'Симулира успешно онлайн плащане с карта и изпраща имейл потвърждение (видимо само за админ/треньор).';
-                $this->enabled            = 'yes';
-                $this->init_settings();
-            }
-            public function is_available() {
-                return function_exists('ms_user_is_staff') && ms_user_is_staff();
-            }
-            public function process_payment($order_id) {
-                $order = wc_get_order($order_id);
-                if ($order) {
-                    $order->payment_complete('TEST-CARD-' . $order_id);
-                    if (function_exists('WC') && WC()->cart) {
-                        WC()->cart->empty_cart();
-                    }
-                }
-                return [
-                    'result'   => 'success',
-                    'redirect' => $this->get_return_url($order),
-                ];
-            }
-        }
-    }
-    $gateways[] = 'WC_Gateway_MS_Card_Test';
-    return $gateways;
-});
 
 add_filter('woocommerce_email_from_name', function () {
     return 'Marev Stars FC';

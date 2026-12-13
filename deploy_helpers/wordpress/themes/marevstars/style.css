@@ -715,7 +715,17 @@ input[type="checkbox"], input[type="radio"] { width: auto !important; accent-col
   border-bottom: 1px solid #2b4963 !important;
   padding: 18px 20px !important;
 }
-.woocommerce-checkout #payment ul.payment_methods li label { color: #ffffff; font-weight: 700; cursor: pointer; }
+.woocommerce-checkout #payment ul.payment_methods li { margin: 0 0 12px !important; }
+.woocommerce-checkout #payment ul.payment_methods li:last-child { margin-bottom: 0 !important; }
+.woocommerce-checkout #payment ul.payment_methods li label { color: #ffffff; font-weight: 700; cursor: pointer; display: inline; line-height: 1.4; }
+.woocommerce-checkout #payment ul.payment_methods li[class*="mypos"] label img,
+.woocommerce-checkout #payment ul.payment_methods li[class*="mypos"] label svg,
+.woocommerce-checkout #payment ul.payment_methods li[class*="mypos"] .payment_box img,
+.woocommerce-checkout #payment ul.payment_methods li[class*="mypos"] .payment_box svg,
+.woocommerce-checkout #payment ul.payment_methods li[class*="mypos"] [class*="powered"],
+.woocommerce-checkout #payment ul.payment_methods li[class*="mypos"] [class*="card-icons"] {
+  display: none !important;
+}
 .woocommerce-checkout #payment div.payment_box, #add_payment_method #payment div.payment_box {
   background: #0d263d !important;
   color: var(--muted) !important;
@@ -730,14 +740,15 @@ input[type="checkbox"], input[type="radio"] { width: auto !important; accent-col
 }
 .woocommerce-checkout #payment .place-order { padding: 18px 20px !important; }
 .woocommerce-checkout #payment #place_order { float: none !important; width: 100% !important; justify-content: center; margin-top: 4px; }
-.ms-mypos-trust { margin-top: 16px; padding: 14px 16px; border: 1px solid #1f3e5a; border-radius: 8px; background: linear-gradient(170deg, #0b2236 0%, #071625 100%); text-align: center; }
-.ms-mypos-top { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.ms-mypos-trust { margin-top: 16px; padding: 15px 16px; border: 1px solid #1f3e5a; border-radius: 8px; background: linear-gradient(170deg, #0b2236 0%, #071625 100%); text-align: center; }
+.ms-mypos-top { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
 .ms-mypos-lock { display: inline-grid; place-items: center; color: #5ee69c; }
 .ms-mypos-label { font-size: .84rem; font-weight: 600; color: #c8d8e6; }
-.ms-mypos-logo { display: inline-flex; align-items: center; gap: 8px; padding: 5px 13px; border: 1px solid rgba(0, 169, 224, .45); border-radius: 7px; background: rgba(0, 169, 224, .09); font-family: 'Manrope', sans-serif; font-size: 1.06rem; letter-spacing: -.01em; line-height: 1; }
-.ms-mypos-mark { width: 28px; height: 24px; flex-shrink: 0; display: block; }
-.ms-mypos-logo b { color: #ffffff; font-weight: 700; }
-.ms-mypos-logo strong { color: #2cc2ff; font-weight: 800; }
+.ms-mypos-terminal-badge { display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px 5px 10px; border: 1px solid rgba(44, 194, 255, .38); border-radius: 8px; background: rgba(0, 169, 224, .08); line-height: 1; }
+.ms-mypos-terminal-svg { width: 30px; height: 33px; flex-shrink: 0; display: block; }
+.ms-mypos-word { font-family: 'Manrope', sans-serif; font-size: 1.06rem; letter-spacing: -.01em; display: inline-flex; align-items: baseline; }
+.ms-mypos-word b { color: #ffffff; font-weight: 700; }
+.ms-mypos-word strong { color: #2cc2ff; font-weight: 800; }
 .ms-mypos-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
 .ms-mypos-cards .card-scheme-badge { padding: 4px 8px; font-size: .7rem; }
 .ms-mypos-sub { margin: 8px 0 0; font-size: .74rem; color: #8da9c2; line-height: 1.4; }
