@@ -51,7 +51,7 @@ $account_url = function_exists('wc_get_page_permalink') ? wc_get_page_permalink(
                     ?>
                 </div>
             <?php endif; ?>
-            <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="ms-nav-drawer">
+            <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="ms-nav-drawer" aria-label="<?php echo $en ? 'Menu' : 'Меню'; ?>">
                 <span class="nav-toggle-bars" aria-hidden="true"><span></span><span></span><span></span></span>
                 <span class="nav-toggle-label"><?php echo $en ? 'Menu' : 'Меню'; ?></span>
             </button>

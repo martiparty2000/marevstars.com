@@ -93,52 +93,28 @@ $pages = [
         'en' => ['home', 'Home', '<!-- Front page rendered via front-page.php -->'],
     ],
     'training' => [
-        'bg' => [
-            'trenirovki',
-            'Тренировки и график',
-            '<h2>Възрастови групи</h2><p>ФК Марев Старс приема деца и юноши от <strong>7 до 16 години</strong>, разделени в две основни групи - <strong>7-12 г.</strong> и <strong>13-16 г.</strong></p><h2>Локации във Варна</h2><ul><li><strong>СК „Студентска“</strong> - игрище „Жечка Карамфилова“ (група 7-12 г.)</li><li><strong>Спортпалас / ул. „Фернандо Магелан“</strong> (група 13-16 г.)</li></ul><h2>Месечна такса</h2><p>Месечната тренировъчна такса е <strong>65 €</strong> (с карта през myPOS или в брой на терена). Първата пробна тренировка е безплатна - обадете се на <strong>089 917 3417</strong>.</p>',
-        ],
-        'en' => [
-            'training',
-            'Training & Schedule',
-            '<h2>Age Groups</h2><p>Marev Stars FC welcomes boys and youth players aged <strong>7 to 16</strong> in two structured groups: <strong>7-12</strong> and <strong>13-16</strong>.</p><h2>Varna Pitches</h2><ul><li><strong>Studentska Sports Complex</strong> - Zhechka Karamfilova Pitch (Ages 7-12)</li><li><strong>Sportpalace / Fernando Magellan St.</strong> (Ages 13-16)</li></ul><h2>Monthly Fee</h2><p>The monthly training fee is <strong>65 &euro;</strong> (card via myPOS or cash on the pitch). First trial session is free - call <strong>+359 899 173 417</strong>.</p>',
-        ],
+        'bg' => ['trenirovki', 'Тренировки и график', '[marevstars_schedule]'],
+        'en' => ['training', 'Training & Schedule', '[marevstars_schedule]'],
     ],
     'players' => [
-        'bg' => ['igrachi', 'Играчи', '<p>Картотека на състезателите на ФК Марев Старс.</p>[marevstars_players]'],
-        'en' => ['players', 'Players', '<p>Marev Stars FC squad roster.</p>[marevstars_players]'],
+        'bg' => ['igrachi', 'Играчи', '[marevstars_players]'],
+        'en' => ['players', 'Players', '[marevstars_players]'],
     ],
     'coaches' => [
-        'bg' => [
-            'trenyori',
-            'Треньори',
-            '<div class="card-grid-3"><div class="club-card"><h3>Тодор Марев</h3><p><strong>Методист и почетен треньор</strong></p><p>Рекордьор по изиграни мачове за „Черно море“ (над 420 двубоя), отговарящ за методическата подготовка.</p></div><div class="club-card"><h3>Благовест Марев</h3><p><strong>Главен треньор</strong></p><p>Води ежедневните тренировки и приема нови деца на тел. 089 917 3417.</p></div><div class="club-card"><h3>Йордан Радев</h3><p><strong>Треньор ДЮШ</strong></p><p>Отговаря за техниката с топка, координацията и играта в преход.</p></div></div>',
-        ],
-        'en' => [
-            'coaches',
-            'Coaches',
-            '<div class="card-grid-3"><div class="club-card"><h3>Todor Marev</h3><p><strong>Methodist &amp; Club Legend</strong></p><p>Cherno More Varna record appearance holder (420+ matches), overseeing youth methodology.</p></div><div class="club-card"><h3>Blagovest Marev</h3><p><strong>Head Coach</strong></p><p>Leads daily training sessions and welcomes trial players on +359 899 173 417.</p></div><div class="club-card"><h3>Yordan Radev</h3><p><strong>Youth Academy Coach</strong></p><p>Focuses on ball mastery, movement, and tactical positioning.</p></div></div>',
-        ],
+        'bg' => ['trenyori', 'Треньори', '[marevstars_coaches]'],
+        'en' => ['coaches', 'Coaches', '[marevstars_coaches]'],
     ],
     'fixtures' => [
-        'bg' => ['programa-u15', 'Програма U15', '<p>Мачове на ФК Марев Старс U15 в първенството на БФС.</p>[marevstars_fixtures]'],
-        'en' => ['u15-fixtures', 'U15 Fixtures', '<p>Marev Stars FC U15 BFU Championship schedule and results.</p>[marevstars_fixtures]'],
+        'bg' => ['programa-u15', 'Програма U15', '[marevstars_fixtures]'],
+        'en' => ['u15-fixtures', 'U15 Fixtures', '[marevstars_fixtures]'],
     ],
     'news' => [
         'bg' => ['novini', 'Новини', ''],
         'en' => ['news', 'News', ''],
     ],
     'contact' => [
-        'bg' => [
-            'kontakti',
-            'Контакти',
-            '<div class="card-grid-2"><div class="club-card"><h3>Директна връзка</h3><p><strong>Благовест Марев</strong> - Главен треньор</p><p>Телефон: <a href="tel:+359899173417">089 917 3417</a></p><p>Имейл: <a href="mailto:support@marevstars.com">support@marevstars.com</a></p></div><div class="club-card"><h3>Тренировъчна база</h3><p>СК „Студентска“ (игрище „Жечка Карамфилова“)</p><p>Спортпалас / ул. „Фернандо Магелан“, гр. Варна</p></div></div>',
-        ],
-        'en' => [
-            'contact',
-            'Contact',
-            '<div class="card-grid-2"><div class="club-card"><h3>Direct Contact</h3><p><strong>Blagovest Marev</strong> - Head Coach</p><p>Phone: <a href="tel:+359899173417">+359 899 173 417</a></p><p>Email: <a href="mailto:support@marevstars.com">support@marevstars.com</a></p></div><div class="club-card"><h3>Training Pitches</h3><p>Studentska Complex (Zhechka Karamfilova Pitch)</p><p>Sportpalace / Fernando Magellan St., Varna</p></div></div>',
-        ],
+        'bg' => ['kontakti', 'Контакти', '[marevstars_contact]'],
+        'en' => ['contact', 'Contact', '[marevstars_contact]'],
     ],
     'terms' => [
         'bg' => [
@@ -275,9 +251,10 @@ if (class_exists('WC_Product_Simple') && class_exists('WC_Product_Variable')) {
     $logo_img_id = ms_attach_theme_image('logo.png');
 
     // Product 1: Monthly Training Fee 65 EUR (virtual)
-    if (!wc_get_product_id_by_sku('MS-FEE-65')) {
+    $existing_fee_id = wc_get_product_id_by_sku('MS-FEE-65');
+    if (!$existing_fee_id) {
         $fee = new WC_Product_Simple();
-        $fee->set_name('Месечна тренировъчна такса - 65 €');
+        $fee->set_name('Месечна тренировъчна такса');
         $fee->set_slug('mesechna-taksa-65');
         $fee->set_sku('MS-FEE-65');
         $fee->set_regular_price('65');
@@ -293,6 +270,28 @@ if (class_exists('WC_Product_Simple') && class_exists('WC_Product_Variable')) {
         $fee_id = $fee->save();
         if (function_exists('pll_set_post_language')) {
             pll_set_post_language($fee_id, 'bg');
+        }
+    } else {
+        wp_update_post([
+            'ID'         => $existing_fee_id,
+            'post_title' => 'Месечна тренировъчна такса',
+        ]);
+    }
+
+    // Ensure at least one Bulgaria shipping/pickup method exists for Kits & Tracksuits
+    if (class_exists('WC_Shipping_Zones') && class_exists('WC_Shipping_Zone') && empty(WC_Shipping_Zones::get_zones())) {
+        $zone = new WC_Shipping_Zone();
+        $zone->set_zone_name('България');
+        $zone->set_zone_order(1);
+        $zone->add_location('BG', 'country');
+        $zone->save();
+        $instance_id = $zone->add_shipping_method('local_pickup');
+        if ($instance_id) {
+            update_option('woocommerce_local_pickup_' . $instance_id . '_settings', [
+                'title'      => 'Взимане от терена при тренировка',
+                'tax_status' => 'none',
+                'cost'       => '0',
+            ]);
         }
     }
 

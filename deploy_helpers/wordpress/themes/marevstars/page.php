@@ -1,18 +1,40 @@
 <?php
 /**
- * Standard static / WooCommerce shortcode page template.
+ * Standard / Club Showcase / WooCommerce Shortcode Page Template.
  */
 get_header();
+$en = (function_exists('marevstars_lang') && marevstars_lang() === 'en');
 ?>
-<main class="club-band">
+<main class="site-main">
     <div class="wrap">
-        <?php while (have_posts()) : the_post(); ?>
-            <article class="entry-card">
-                <h1 class="page-title"><?php the_title(); ?></h1>
-                <div class="page-body">
-                    <?php the_content(); ?>
-                </div>
-            </article>
+        <?php while (have_posts()) : the_post();
+            $raw = get_the_content();
+            $is_full_club_page = (
+                strpos($raw, '[marevstars_schedule]') !== false ||
+                strpos($raw, '[marevstars_coaches]') !== false ||
+                strpos($raw, '[marevstars_contact]') !== false
+            );
+            $is_grid_page = (
+                strpos($raw, '[marevstars_players]') !== false ||
+                strpos($raw, '[marevstars_fixtures]') !== false
+            );
+        ?>
+            <?php if ($is_full_club_page) : ?>
+                <?php the_content(); ?>
+            <?php elseif ($is_grid_page) : ?>
+                <header class="page-heading">
+                    <p class="eyebrow"><?php echo $en ? 'Marev Stars FC · Varna' : 'ФК Марев Старс · Варна'; ?></p>
+                    <h1><?php the_title(); ?></h1>
+                </header>
+                <?php the_content(); ?>
+            <?php else : ?>
+                <article class="entry-card">
+                    <h1 class="page-title"><?php the_title(); ?></h1>
+                    <div class="page-body">
+                        <?php the_content(); ?>
+                    </div>
+                </article>
+            <?php endif; ?>
         <?php endwhile; ?>
     </div>
 </main>

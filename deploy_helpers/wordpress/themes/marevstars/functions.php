@@ -174,11 +174,12 @@ add_shortcode('marevstars_players', function ($atts) {
     return ob_get_clean();
 });
 
-/* Shortcode: U15 Fixtures [marevstars_fixtures] */
-add_shortcode('marevstars_fixtures', function () {
+/* Shared helper: render BFU U15 Match Strip cards */
+function marevstars_render_fixture_cards($limit = 30) {
+    $en = (marevstars_lang() === 'en');
     $q = new WP_Query([
         'post_type'      => 'club_fixture',
-        'posts_per_page' => 30,
+        'posts_per_page' => (int) $limit,
         'post_status'    => 'publish',
         'orderby'        => 'meta_value_num',
         'meta_key'       => '_ms_round',
@@ -186,26 +187,412 @@ add_shortcode('marevstars_fixtures', function () {
     ]);
     ob_start();
     if ($q->have_posts()) {
-        echo '<div class="card-grid-2">';
+        echo '<div class="match-strip-grid">';
         while ($q->have_posts()) {
             $q->the_post();
             $id    = get_the_ID();
             $round = get_post_meta($id, '_ms_round', true);
             $date  = get_post_meta($id, '_ms_date', true);
             $venue = get_post_meta($id, '_ms_venue', true);
-            $score = get_post_meta($id, '_ms_score', true);
+            $score = trim((string) get_post_meta($id, '_ms_score', true));
+            $title = get_the_title();
+            $parts = preg_split('/\s+[-–]\s+/', $title, 2);
+            $home_team = $parts[0] ?? $title;
+            $away_team = $parts[1] ?? '';
+            $is_home   = (mb_stripos($home_team, 'Марев') !== false || stripos($home_team, 'Marev') !== false);
+            $score_lbl = $score !== '' ? $score : ($en ? 'Upcoming' : 'Предстои');
             ?>
-            <article class="fixture-card">
-                <span class="eyebrow">Кръг <?php echo esc_html($round); ?></span>
-                <div class="fixture-teams"><?php the_title(); ?><?php if ($score) : ?> · <span style="color:var(--gold);"><?php echo esc_html($score); ?></span><?php endif; ?></div>
-                <div class="fixture-meta"><?php echo esc_html($date); ?><?php if ($venue) : ?> · <?php echo esc_html($venue); ?><?php endif; ?></div>
+            <article class="match-strip-card <?php echo $is_home ? 'is-home' : 'is-away'; ?>">
+                <div class="match-card-top">
+                    <span class="match-round-badge"><?php echo ($en ? 'Round ' : 'Кръг ') . esc_html($round ?: '-'); ?></span>
+                    <span class="match-venue-pill <?php echo $is_home ? 'venue-home' : 'venue-away'; ?>">
+                        <?php echo $is_home ? ($en ? 'Home' : 'Домакин') : ($en ? 'Away' : 'Гост'); ?>
+                    </span>
+                </div>
+                <div class="match-card-teams">
+                    <div class="match-team <?php echo (mb_stripos($home_team, 'Марев') !== false) ? 'is-club' : ''; ?>"><?php echo esc_html($home_team); ?></div>
+                    <div class="match-score-pill"><?php echo esc_html($score_lbl); ?></div>
+                    <?php if ($away_team !== '') : ?>
+                        <div class="match-team <?php echo (mb_stripos($away_team, 'Марев') !== false) ? 'is-club' : ''; ?>"><?php echo esc_html($away_team); ?></div>
+                    <?php endif; ?>
+                </div>
+                <div class="match-card-foot">
+                    <span><?php echo esc_html($date); ?></span>
+                    <span><?php echo esc_html($is_home ? ($venue ?: 'Спортпалас') : ($en ? 'Away' : 'Гостуване')); ?></span>
+                </div>
             </article>
             <?php
         }
         echo '</div>';
         wp_reset_postdata();
     } else {
-        echo '<p>Няма добавени мачове в момента.</p>';
+        echo '<p>' . ($en ? 'No matches scheduled yet.' : 'Няма добавени мачове в момента.') . '</p>';
     }
     return ob_get_clean();
+}
+
+/* Shortcode: U15 Fixtures [marevstars_fixtures] */
+add_shortcode('marevstars_fixtures', function ($atts) {
+    $a = shortcode_atts(['limit' => 30], $atts);
+    return marevstars_render_fixture_cards((int) $a['limit']);
 });
+
+/* Shortcode: Training Schedule Page [marevstars_schedule] */
+add_shortcode('marevstars_schedule', function () {
+    $en     = (marevstars_lang() === 'en');
+    $assets = get_template_directory_uri() . '/assets';
+    $map_studentska = 'https://www.google.com/maps/search/?api=1&query=%D0%A1%D0%BF%D0%BE%D1%80%D1%82%D0%BD%D0%B0+%D0%BF%D0%BB%D0%BE%D1%89%D0%B0%D0%B4%D0%BA%D0%B0+%D0%A1%D1%82%D1%83%D0%B4%D0%B5%D0%BD%D1%82%D1%81%D0%BA%D0%B0+%D0%92%D0%B0%D1%80%D0%BD%D0%B0';
+    $map_magellan   = 'https://www.google.com/maps/search/?api=1&query=%D1%83%D0%BB.+%D0%A4%D0%B5%D1%80%D0%BD%D0%B0%D0%BD%D0%B4%D0%BE+%D0%9C%D0%B0%D0%B3%D0%B5%D0%BB%D0%B0%D0%BD+%D0%92%D0%B0%D1%80%D0%BD%D0%B0';
+    ob_start();
+    ?>
+    <header class="page-heading">
+        <p class="eyebrow"><?php echo $en ? 'Weekly schedule · Varna' : 'Седмичен график · Варна'; ?></p>
+        <h1><?php echo $en ? 'Training &amp; groups' : 'Тренировки и групи'; ?></h1>
+        <p class="lead">
+            <?php echo $en
+                ? 'Structured group sessions for ages 7-12 and 13-16, goalkeeper preparation and individual 1-on-1 training.'
+                : 'Групови тренировки за възрастови групи 7-12 и 13-16 години, вратарска подготовка и индивидуални занимания.'; ?>
+        </p>
+    </header>
+
+    <section class="schedule-grid">
+        <article class="schedule-club-card">
+            <div class="schedule-card-head">
+                <span class="club-tag"><?php echo $en ? 'CHILDREN’S GROUP' : 'ДЕТСКА ГРУПА'; ?></span>
+                <span class="schedule-gk-tag"><?php echo $en ? 'Goalkeepers included' : 'Вкл. вратари'; ?></span>
+            </div>
+            <h2>7-12 <span><?php echo $en ? 'years' : 'години'; ?></span></h2>
+            <p class="schedule-time">18:00 - 19:00</p>
+            <div class="day-pills">
+                <span><?php echo $en ? 'Monday' : 'Понеделник'; ?></span>
+                <span><?php echo $en ? 'Wednesday' : 'Сряда'; ?></span>
+                <span><?php echo $en ? 'Thursday' : 'Четвъртък'; ?></span>
+            </div>
+            <p class="schedule-desc">
+                <?php echo $en
+                    ? 'Ball control, first touch, coordination, passing and small-sided games. Goalkeeper training is part of every session.'
+                    : 'Работа с топка, първо докосване, координация, подаване и отборни игри. Вратарската работа е включена в заниманията.'; ?>
+            </p>
+            <div class="schedule-venue-row">
+                <div>
+                    <strong><?php echo $en ? 'Studentska Sports Ground' : 'СК „Студентска“'; ?></strong>
+                    <span><?php echo $en ? 'Zhechka Karamfilova Football Pitch, Varna' : 'Футболно игрище „Жечка Карамфилова“, Варна'; ?></span>
+                </div>
+                <a class="text-link" href="<?php echo esc_url($map_studentska); ?>" target="_blank" rel="noopener noreferrer"><?php echo $en ? 'Map' : 'Карта'; ?> ↗</a>
+            </div>
+        </article>
+
+        <article class="schedule-club-card schedule-club-card-blue">
+            <div class="schedule-card-head">
+                <span class="club-tag"><?php echo $en ? 'YOUTH GROUP' : 'ЮНОШЕСКА ГРУПА'; ?></span>
+                <span class="schedule-gk-tag"><?php echo $en ? 'Goalkeepers included' : 'Вкл. вратари'; ?></span>
+            </div>
+            <h2>13-16 <span><?php echo $en ? 'years' : 'години'; ?></span></h2>
+            <p class="schedule-time">20:00 - 21:00</p>
+            <div class="day-pills">
+                <span><?php echo $en ? 'Monday' : 'Понеделник'; ?></span>
+                <span><?php echo $en ? 'Wednesday' : 'Сряда'; ?></span>
+                <span><?php echo $en ? 'Friday' : 'Петък'; ?></span>
+            </div>
+            <p class="schedule-desc">
+                <?php echo $en
+                    ? 'Higher-tempo sessions focused on tactical discipline, 1v1 duels, positioning and match conditioning.'
+                    : 'По-интензивни тренировки за тактическа дисциплина, игра 1 на 1, позициониране и игрова издръжливост.'; ?>
+            </p>
+            <div class="schedule-venue-row">
+                <div>
+                    <strong><?php echo $en ? 'Studentska Sports Ground' : 'СК „Студентска“'; ?></strong>
+                    <span><?php echo $en ? 'Zhechka Karamfilova Football Pitch, Varna' : 'Футболно игрище „Жечка Карамфилова“, Варна'; ?></span>
+                </div>
+                <a class="text-link" href="<?php echo esc_url($map_studentska); ?>" target="_blank" rel="noopener noreferrer"><?php echo $en ? 'Map' : 'Карта'; ?> ↗</a>
+            </div>
+        </article>
+    </section>
+
+    <section class="private-panel">
+        <div class="private-panel-media">
+            <img src="<?php echo esc_url($assets . '/privateteren.png'); ?>" alt="Игрище на ул. Фернандо Магелан" loading="lazy">
+        </div>
+        <div class="private-panel-body">
+            <p class="eyebrow"><?php echo $en ? '1-on-1 · By appointment' : '1 на 1 · По предварителна уговорка'; ?></p>
+            <h2><?php echo $en ? 'Individual training' : 'Индивидуални тренировки'; ?></h2>
+            <p><?php echo $en
+                ? 'Targeted technical and physical work on ul. "Fernando Magellan", Varna. Day and time are arranged individually with the Head Coach.'
+                : 'Допълнителна техническа и физическа подготовка на ул. „Фернандо Магелан“, Варна. Денят и часът се уговарят индивидуално с главния треньор.'; ?></p>
+            <div class="private-panel-actions">
+                <a class="button" href="tel:+359899173417">089 917 3417 ↗</a>
+                <a class="text-link" href="<?php echo esc_url($map_magellan); ?>" target="_blank" rel="noopener noreferrer"><?php echo $en ? 'Pitch map' : 'Карта на терена'; ?> ↗</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="schedule-info-section">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow"><?php echo $en ? 'Before you start' : 'Преди първата тренировка'; ?></p>
+                <h2><?php echo $en ? 'Practical information' : 'Условия и екипировка'; ?></h2>
+            </div>
+        </div>
+        <div class="info-cards-grid">
+            <article class="info-card">
+                <div class="offer-badge-icon info-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M12 2l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17l-5.9 3 1.2-6.5L2.5 8.9l6.6-.9L12 2z"/></svg>
+                </div>
+                <h3><?php echo $en ? 'First session is on us' : 'Първата тренировка е подарък'; ?></h3>
+                <p><?php echo $en ? 'Come see the pitch, meet the coaches, and train once with zero obligation before joining.' : 'Елате на терена, запознайте се с треньорите и опитайте без никакъв ангажимент.'; ?></p>
+            </article>
+            <article class="info-card">
+                <div class="offer-badge-icon info-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
+                </div>
+                <h3><?php echo $en ? '65 € monthly fee' : 'Точно 65 € месечно'; ?></h3>
+                <p><?php echo $en ? 'One clear monthly fee with no hidden extras. Pay online by card (myPOS) or cash on the pitch.' : 'Една ясна месечна цена без скрити доплащания. Плащане с карта (myPOS) или в брой на терена.'; ?></p>
+            </article>
+            <article class="info-card">
+                <div class="offer-badge-icon info-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>
+                </div>
+                <h3><?php echo $en ? 'What to pack' : 'Какво да сложите в раницата'; ?></h3>
+                <p><?php echo $en ? 'Sportswear, football socks, water bottle, and goalkeeper gloves (only if playing in goal).' : 'Спортно облекло, калци, вода и вратарски ръкавици (само ако ще пази). Предишен опит не се иска.'; ?></p>
+            </article>
+        </div>
+    </section>
+
+    <section class="training-faq">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow"><?php echo $en ? 'Questions &amp; answers' : 'Чести въпроси'; ?></p>
+                <h2><?php echo $en ? 'Frequently asked questions' : 'Често задавани въпроси'; ?></h2>
+            </div>
+        </div>
+        <div class="faq-grid">
+            <details>
+                <summary><?php echo $en ? 'Do you offer goalkeeper training?' : 'Има ли вратарски тренировки?'; ?></summary>
+                <p><?php echo $en ? 'Yes - goalkeeper work is built right into both the 7-12 and 13-16 groups.' : 'Да - вратарската подготовка върви директно в двете групи (7-12 и 13-16 г.), за да усещат вратарите истински удари и игрови ситуации.'; ?></p>
+            </details>
+            <details>
+                <summary><?php echo $en ? 'Can a child join mid-season or mid-month?' : 'Може ли дете да се запише по средата на месеца?'; ?></summary>
+                <p><?php echo $en ? 'Yes - children can join at any time during the month or season. Call us to pick a group.' : 'Да - детето може да се включи по всяко време на месеца или сезона.'; ?></p>
+            </details>
+            <details>
+                <summary><?php echo $en ? 'Is previous football experience required?' : 'Ами ако детето никога не е тренирало футбол?'; ?></summary>
+                <p><?php echo $en ? 'No prior experience is required - coaches work step by step with beginners and advanced kids alike.' : 'Не е нужен предишен опит - треньорите работят постепенно както с начинаещи, така и с по-опитни деца.'; ?></p>
+            </details>
+            <details>
+                <summary><?php echo $en ? 'Do sessions change during school holidays or bad weather?' : 'Променя ли се графикът през ваканциите или при лошо време?'; ?></summary>
+                <p><?php echo $en ? 'If holidays or heavy rain force a schedule adjustment, coaches notify parents in advance.' : 'При празници, ваканция или силен дъжд треньорите уведомяват родителите предварително за промяна в часа.'; ?></p>
+            </details>
+        </div>
+    </section>
+    <?php
+    return ob_get_clean();
+});
+
+/* Shortcode: Coaches Page [marevstars_coaches] */
+add_shortcode('marevstars_coaches', function () {
+    $en     = (marevstars_lang() === 'en');
+    $assets = get_template_directory_uri() . '/assets';
+    $coaches = [
+        [
+            'img'  => 'todor.png',
+            'name' => $en ? 'Todor Marev' : 'Тодор Марев',
+            'role' => $en ? 'Senior Coach' : 'Старши треньор',
+            'hi'   => $en ? '530 appearances for Cherno More · Club all-time record' : '530 мача за ПФК „Черно море“ · №1 в историята на клуба',
+            'tags' => $en ? ['530 Cherno More apps', '16 Bulgaria senior caps', '3× Varna Player of the Year'] : ['530 мача за „Черно море“', '16 мача за България „А“', '3× Футболист на Варна'],
+            'sum'  => $en ? 'Former defender and long-serving Cherno More player, with deep experience in youth development and women’s football.' : 'Бивш защитник и дългогодишен капитан на „Черно море“, с богат опит в клубната школа и женския футбол.',
+            'bio'  => $en ? 'Todor Boychev Marev holds Cherno More Varna’s top-flight appearance record (422 A-group matches, 530 total official matches) and earned 16 senior caps for Bulgaria.' : 'Тодор Бойчев Марев е легендарен български защитник, рекордьор по участия за ПФК „Черно море“ в А група (422 мача, общо 530 официални срещи) и трикратен „Футболист на Варна“.',
+        ],
+        [
+            'img'  => 'marev.png',
+            'name' => $en ? 'Blagovest Marev' : 'Благовест Марев',
+            'role' => $en ? 'Head Coach' : 'Главен треньор',
+            'hi'   => $en ? 'Maltese champion & Bulgaria futsal international' : 'Шампион на Малта и национал по футзал · Юноша на „Черно море“',
+            'tags' => $en ? ['Maltese Champion', 'Bulgaria Futsal Int.', 'Cherno More Academy'] : ['Шампион на Малта', 'Национал по футзал', 'Юноша на „Черно море“'],
+            'sum'  => $en ? 'Cherno More academy graduate with an accomplished career in football and futsal in Bulgaria and abroad.' : 'Юноша на „Черно море“ с дългогодишна кариера във футбола и футзала в България и чужбина.',
+            'bio'  => $en ? 'Born in Varna, Blagovest Marev played for Cherno More, Dobrudzha, Kaliakra, MFC Varna, Bitumina (Croatia), and Hibernians (Malta champion), plus the Bulgaria national futsal team.' : 'Роден във Варна, Благовест Марев играе за „Черно море“, „Добруджа“, „Калиакра“, МФК „Варна“, хърватския „Битумина“ и малтийския шампион „Хибърниънс“, както и за националния отбор по футзал.',
+        ],
+        [
+            'img'  => 'radev.png',
+            'name' => $en ? 'Yordan Radev' : 'Йордан Радев',
+            'role' => $en ? 'Coach' : 'Треньор',
+            'hi'   => $en ? 'Bulgarian U19 Champion & Cherno More Captain (2018)' : 'Шампион на България U19 и капитан на „Черно море“ (2018)',
+            'tags' => $en ? ['Cherno More U19 Champion', 'Dobrudzha & Spartak Pleven', 'Chernomorets Balchik'] : ['Шампион U19 с „Черно море“', '„Добруджа“ и „Спартак“ (Пл)', '„Черноморец“ (Балчик)'],
+            'sum'  => $en ? 'Central defender, Cherno More U19 national champion, with senior experience in Bulgaria’s Second and Third Leagues.' : 'Централен защитник, юноша и шампион на България с „Черно море“ U19, с опит във Втора и Трета лига.',
+            'bio'  => $en ? 'Born in 2000 in Varna, Yordan Radev captained Cherno More U19 to the 2018 national title and played senior football for Spartak Pleven, Dobrudzha, and Chernomorets Balchik.' : 'Йордан Ангелов Радев е юноша на „Черно море“, капитан на шампионския отбор до 19 г. (2018), играл за „Спартак“ (Плевен), „Добруджа“ и „Черноморец“ (Балчик).',
+        ],
+    ];
+    ob_start();
+    ?>
+    <header class="page-heading">
+        <p class="eyebrow"><?php echo $en ? 'Coaching staff · Varna' : 'Треньорски щаб · Варна'; ?></p>
+        <h1><?php echo $en ? 'Our coaches' : 'Нашите треньори'; ?></h1>
+        <p class="lead">
+            <?php echo $en
+                ? 'Children work with coaches who have actually played senior football for Cherno More, national teams, and pro leagues.'
+                : 'Децата работят с хора, играли истински футбол в „Черно море“, националните отбори и професионалните лиги.'; ?>
+        </p>
+    </header>
+
+    <section class="coach-grid coach-grid-club">
+        <?php foreach ($coaches as $c) : ?>
+        <article class="coach-card coach-club-card">
+            <img class="coach-image" src="<?php echo esc_url($assets . '/' . $c['img']); ?>" alt="<?php echo esc_attr($c['name']); ?>" loading="lazy">
+            <div class="coach-copy">
+                <span class="club-tag"><?php echo esc_html($c['role']); ?></span>
+                <h2><?php echo esc_html($c['name']); ?></h2>
+                <p class="coach-highlight"><?php echo esc_html($c['hi']); ?></p>
+                <div class="coach-tags">
+                    <?php foreach ($c['tags'] as $t) : ?><span><?php echo esc_html($t); ?></span><?php endforeach; ?>
+                </div>
+                <p><?php echo esc_html($c['sum']); ?></p>
+                <details class="coach-bio">
+                    <summary><?php echo $en ? 'Full football biography' : 'Пълна футболна биография'; ?></summary>
+                    <p><?php echo esc_html($c['bio']); ?></p>
+                </details>
+            </div>
+        </article>
+        <?php endforeach; ?>
+    </section>
+
+    <section class="contact-banner-pitch">
+        <div>
+            <p class="eyebrow eyebrow-pitch"><?php echo $en ? 'Book a trial session' : 'Записване за тренировка'; ?></p>
+            <h2><?php echo $en ? 'Talk directly to Head Coach Blagovest Marev' : 'Говорите направо с Благовест Марев'; ?></h2>
+            <p><?php echo $en ? 'Call to book your child’s free first session.' : 'Обадете се да уговорим безплатната първа тренировка.'; ?></p>
+        </div>
+        <div class="actions" style="margin-top:0;">
+            <a class="button" href="tel:+359899173417">089 917 3417 ↗</a>
+            <a class="button button-outline" href="<?php echo esc_url($en ? home_url('/en/training/') : home_url('/trenirovki/')); ?>"><?php echo $en ? 'Schedule' : 'График'; ?></a>
+        </div>
+    </section>
+    <?php
+    return ob_get_clean();
+});
+
+/* Shortcode: Contact Page [marevstars_contact] */
+add_shortcode('marevstars_contact', function () {
+    $en     = (marevstars_lang() === 'en');
+    $assets = get_template_directory_uri() . '/assets';
+    $map_studentska = 'https://www.google.com/maps/search/?api=1&query=%D0%A1%D0%BF%D0%BE%D1%80%D1%82%D0%BD%D0%B0+%D0%BF%D0%BB%D0%BE%D1%89%D0%B0%D0%B4%D0%BA%D0%B0+%D0%A1%D1%82%D1%83%D0%B4%D0%B5%D0%BD%D1%82%D1%81%D0%BA%D0%B0+%D0%92%D0%B0%D1%80%D0%BD%D0%B0';
+    $map_magellan   = 'https://www.google.com/maps/search/?api=1&query=%D1%83%D0%BB.+%D0%A4%D0%B5%D1%80%D0%BD%D0%B0%D0%BD%D0%B4%D0%BE+%D0%9C%D0%B0%D0%B3%D0%B5%D0%BB%D0%B0%D0%BD+%D0%92%D0%B0%D1%80%D0%BD%D0%B0';
+    ob_start();
+    ?>
+    <header class="page-heading">
+        <p class="eyebrow"><?php echo $en ? 'Club contact · Varna' : 'Контакти · Варна'; ?></p>
+        <h1><?php echo $en ? 'Contact Marev Stars FC' : 'Свържете се с нас'; ?></h1>
+        <p class="lead">
+            <?php echo $en
+                ? 'For trial session booking, group placement or individual training, contact Head Coach Blagovest Marev directly.'
+                : 'За записване за пробна тренировка, въпроси за групите или индивидуални занимания, свържете се директно с главния треньор Благовест Марев.'; ?>
+        </p>
+    </header>
+
+    <section class="contact-club-grid">
+        <article class="contact-panel contact-panel-call">
+            <div class="contact-coach-head">
+                <img src="<?php echo esc_url($assets . '/logo.png'); ?>" alt="ФК Марев Старс" width="56" height="56">
+                <div>
+                    <p class="eyebrow"><?php echo $en ? 'Direct line' : 'Директна връзка'; ?></p>
+                    <h2><?php echo $en ? 'Blagovest Marev' : 'Благовест Марев'; ?></h2>
+                    <span><?php echo $en ? 'Head Coach · Marev Stars FC' : 'Главен треньор · ФК Марев Старс'; ?></span>
+                </div>
+            </div>
+            <p class="contact-copy">
+                <?php echo $en
+                    ? 'Call directly to choose the right age group (7-12 or 13-16) and book a free trial session.'
+                    : 'Обадете се директно, за да изберем групата (7-12 или 13-16 г.) и да уговорим безплатна първа тренировка.'; ?>
+            </p>
+            <div class="contact-cta-row">
+                <a class="button" href="tel:+359899173417">089 917 3417 ↗</a>
+                <a class="button button-outline" href="mailto:support@marevstars.com">support@marevstars.com ↗</a>
+            </div>
+            <dl class="contact-info-list">
+                <div>
+                    <dt><?php echo $en ? 'First session' : 'Първа тренировка'; ?></dt>
+                    <dd><?php echo $en ? 'Free of charge' : 'Безплатна'; ?></dd>
+                </div>
+                <div>
+                    <dt><?php echo $en ? 'Monthly fee' : 'Месечна такса'; ?></dt>
+                    <dd>65 €</dd>
+                </div>
+                <div>
+                    <dt><?php echo $en ? 'Age groups' : 'Възрастови групи'; ?></dt>
+                    <dd>7-12 &amp; 13-16 <?php echo $en ? 'yrs' : 'г.'; ?></dd>
+                </div>
+                <div>
+                    <dt><?php echo $en ? 'Email' : 'Имейл'; ?></dt>
+                    <dd><a href="mailto:support@marevstars.com">support@marevstars.com</a></dd>
+                </div>
+            </dl>
+            <div class="contact-social-row">
+                <a class="social-pill" href="https://www.facebook.com/marevstars/?locale=bg_BG" target="_blank" rel="noopener noreferrer">Facebook ↗</a>
+                <a class="social-pill" href="https://www.youtube.com/@marevstars" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
+            </div>
+        </article>
+
+        <article class="contact-panel contact-panel-pitches">
+            <div class="contact-pitch-media">
+                <img src="<?php echo esc_url($assets . '/privateteren.png'); ?>" alt="Футболно игрище във Варна" loading="lazy">
+            </div>
+            <div class="contact-pitches-body">
+                <p class="eyebrow"><?php echo $en ? 'Training locations' : 'Тренировъчни бази'; ?></p>
+                <h2><?php echo $en ? 'Where we train in Varna' : 'Къде тренираме във Варна'; ?></h2>
+                <div class="venue-list">
+                    <div class="venue-item">
+                        <div>
+                            <strong><?php echo $en ? 'Studentska Sports Ground - Zhechka Karamfilova Pitch' : 'СК „Студентска“ - игрище „Жечка Карамфилова“'; ?></strong>
+                            <p><?php echo $en ? 'Group training: 7-12 yrs (Mon, Wed, Thu · 18:00–19:00) & 13-16 yrs (Mon, Wed, Fri · 20:00–21:00).' : 'Групови тренировки: 7-12 г. (Пон, Сря, Четв · 18:00-19:00) и 13-16 г. (Пон, Сря, Пет · 20:00-21:00).'; ?></p>
+                        </div>
+                        <a class="text-link" href="<?php echo esc_url($map_studentska); ?>" target="_blank" rel="noopener noreferrer"><?php echo $en ? 'Map' : 'Карта'; ?> ↗</a>
+                    </div>
+                    <div class="venue-item">
+                        <div>
+                            <strong><?php echo $en ? 'ul. “Fernando Magellan”, Varna' : 'ул. „Фернандо Магелан“, Варна'; ?></strong>
+                            <p><?php echo $en ? 'Individual 1-on-1 training sessions arranged by appointment.' : 'Индивидуални тренировки по предварителна уговорка.'; ?></p>
+                        </div>
+                        <a class="text-link" href="<?php echo esc_url($map_magellan); ?>" target="_blank" rel="noopener noreferrer"><?php echo $en ? 'Map' : 'Карта'; ?> ↗</a>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </section>
+    <?php
+    return ob_get_clean();
+});
+
+/* Clean Bulgarian UI labels for WooCommerce shop cards & sorting */
+add_filter('woocommerce_product_add_to_cart_text', function ($text, $product) {
+    if (marevstars_lang() === 'en') {
+        return $product->is_type('variable') ? 'Select size' : 'Pay / Order';
+    }
+    return $product->is_type('variable') ? 'Избери размер' : 'Поръчай / Плати';
+}, 10, 2);
+
+add_filter('woocommerce_product_single_add_to_cart_text', function ($text) {
+    return (marevstars_lang() === 'en') ? 'Add to cart' : 'Добави в количката';
+});
+
+add_filter('woocommerce_catalog_orderby', function ($options) {
+    if (marevstars_lang() === 'en') {
+        return $options;
+    }
+    return [
+        'menu_order' => 'Подредба по подразбиране',
+        'popularity' => 'Най-поръчвани',
+        'date'       => 'Най-нови',
+        'price'      => 'Цена: ниска към висока',
+        'price-desc' => 'Цена: висока към ниска',
+    ];
+});
+
+add_filter('gettext', function ($translated, $text, $domain) {
+    if ($domain !== 'woocommerce' || marevstars_lang() === 'en') {
+        return $translated;
+    }
+    $map = [
+        'Showing all %d results'    => 'Показани са всички %d продукта',
+        'Showing the single result' => 'Показан е 1 продукт',
+        'Default sorting'           => 'Подредба по подразбиране',
+    ];
+    return $map[$text] ?? $translated;
+}, 10, 3);
