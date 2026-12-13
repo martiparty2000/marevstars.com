@@ -29,7 +29,7 @@ add_action('wp_enqueue_scripts', function () {
         [],
         null
     );
-    wp_enqueue_style('marevstars-style', get_stylesheet_uri(), ['marevstars-fonts'], '1.0.0');
+    wp_enqueue_style('marevstars-style', get_stylesheet_uri(), ['marevstars-fonts'], (string) filemtime(get_stylesheet_directory() . '/style.css'));
 });
 
 /* Custom Post Type: Players (Играчи) with # / Position / Age Group */
