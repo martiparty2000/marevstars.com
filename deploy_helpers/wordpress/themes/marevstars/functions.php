@@ -132,6 +132,17 @@ function marevstars_lang() {
     return 'bg';
 }
 
+add_filter('document_title_parts', function ($parts) {
+    if (marevstars_lang() === 'en') {
+        $parts['site'] = 'Marev Stars FC - Youth Football Academy Varna';
+        if (is_front_page()) {
+            $parts['title']   = 'Marev Stars FC - Football Academy for Ages 7-16 in Varna';
+            $parts['tagline'] = '';
+        }
+    }
+    return $parts;
+}, 20);
+
 /* Shortcode: 3-column Players grid [marevstars_players] */
 add_shortcode('marevstars_players', function ($atts) {
     $q = new WP_Query([

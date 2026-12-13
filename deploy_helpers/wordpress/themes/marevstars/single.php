@@ -4,7 +4,7 @@
  */
 get_header();
 ?>
-<main class="club-band">
+<main class="site-main">
     <div class="wrap">
         <?php while (have_posts()) : the_post(); ?>
             <article class="entry-card">

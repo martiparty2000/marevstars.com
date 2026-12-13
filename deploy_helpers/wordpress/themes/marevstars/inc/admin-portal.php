@@ -392,12 +392,22 @@ add_action('template_redirect', function () {
 
     if ($act === 'edit_account') {
         $uid   = (int) ($_POST['user_id'] ?? 0);
+        $name  = sanitize_text_field(wp_unslash($_POST['new_name'] ?? ''));
         $email = sanitize_email(wp_unslash($_POST['new_email'] ?? ''));
         $phone = sanitize_text_field(wp_unslash($_POST['new_phone'] ?? ''));
         $child = sanitize_text_field(wp_unslash($_POST['new_child'] ?? ''));
+        $grp   = sanitize_text_field(wp_unslash($_POST['new_group'] ?? ''));
         $pass  = (string) wp_unslash($_POST['new_password'] ?? '');
         if ($uid > 0 && get_userdata($uid)) {
             $upd = ['ID' => $uid];
+            if ($name !== '') {
+                $parts = preg_split('/\s+/', trim($name), 2);
+                $upd['display_name'] = $name;
+                $upd['first_name']   = $parts[0] ?? $name;
+                $upd['last_name']    = $parts[1] ?? '';
+                update_user_meta($uid, 'billing_first_name', $parts[0] ?? $name);
+                update_user_meta($uid, 'billing_last_name', $parts[1] ?? '');
+            }
             if ($email && !email_exists($email)) {
                 $upd['user_email'] = $email;
                 update_user_meta($uid, 'billing_email', $email);
@@ -408,6 +418,7 @@ add_action('template_redirect', function () {
             wp_update_user($upd);
             if ($phone !== '') update_user_meta($uid, 'billing_phone', $phone);
             update_user_meta($uid, '_ms_child_name', $child);
+            update_user_meta($uid, '_ms_training_group', $grp);
         }
         wp_safe_redirect($redir . '?tab=profiles&notice=user_updated');
         exit;
@@ -881,7 +892,13 @@ add_shortcode('marevstars_admin_portal', function () {
                                                 <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
                                                 <input type="hidden" name="ms_portal_action" value="edit_account">
                                                 <input type="hidden" name="user_id" value="<?php echo (int) $u->ID; ?>">
+                                                <input type="text" name="new_name" value="<?php echo esc_attr($u->display_name); ?>" placeholder="Родител / име">
                                                 <input type="text" name="new_child" value="<?php echo esc_attr($child); ?>" placeholder="Дете">
+                                                <select name="new_group" style="padding:7px 10px;border:1px solid #486883;border-radius:4px;background:#071726;color:var(--text);font-size:.8rem;">
+                                                    <option value="7-12" <?php selected($grp, '7-12'); ?>>7-12 г.</option>
+                                                    <option value="13-16" <?php selected($grp, '13-16'); ?>>13-16 г.</option>
+                                                    <option value="" <?php selected($grp, ''); ?>>Треньор / Без</option>
+                                                </select>
                                                 <input type="email" name="new_email" value="<?php echo esc_attr($u->user_email); ?>" placeholder="Имейл">
                                                 <input type="tel" name="new_phone" value="<?php echo esc_attr($phone); ?>" placeholder="Телефон">
                                                 <input type="password" name="new_password" minlength="8" autocomplete="new-password" placeholder="Нова парола (8+)">

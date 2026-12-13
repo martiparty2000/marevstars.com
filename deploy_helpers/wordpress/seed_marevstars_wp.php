@@ -144,12 +144,12 @@ $pages = [
         'bg' => [
             'biskvitki',
             'Политика за бисквитките',
-            '<p>Последна актуализация: 6 декември 2026 г.</p><h2>1. Какво използва сайтът</h2><p>Използват се единствено строго необходими технически бисквитки за избрания език (BG/EN), количката в магазина и сигурността на потребителската сесия.</p>',
+            '<p>Последна актуализация: 13 декември 2026 г.</p><h2>1. Какво използва сайтът</h2><p>Използват се единствено строго необходими технически бисквитки за избрания език (BG/EN), избрания месец за такса и сигурността на потребителската сесия.</p>',
         ],
         'en' => [
             'cookies',
             'Cookies Policy',
-            '<p>Last updated: December 6, 2026</p><h2>1. Cookies Used</h2><p>Only strictly necessary technical cookies are used for language preference (BG/EN), shopping cart state, and account session security.</p>',
+            '<p>Last updated: December 13, 2026</p><h2>1. Cookies Used</h2><p>Only strictly necessary technical cookies are used for language preference (BG/EN), selected training fee month, and account session security.</p>',
         ],
     ],
 ];

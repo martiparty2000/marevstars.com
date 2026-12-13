@@ -4,7 +4,7 @@
  */
 get_header();
 ?>
-<main class="club-band">
+<main class="site-main">
     <div class="wrap">
         <div class="entry-card">
             <?php woocommerce_content(); ?>

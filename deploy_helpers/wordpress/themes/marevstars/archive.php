@@ -5,7 +5,7 @@
 get_header();
 $is_en = (function_exists('marevstars_lang') && marevstars_lang() === 'en');
 ?>
-<main class="club-band">
+<main class="site-main">
     <div class="wrap">
         <h1 class="page-title"><?php post_type_archive_title() ?: single_cat_title(); ?></h1>
         <?php if (have_posts()) : ?>

@@ -5,7 +5,7 @@
 get_header();
 $is_en = (function_exists('marevstars_lang') && marevstars_lang() === 'en');
 ?>
-<main class="club-band">
+<main class="site-main">
     <div class="wrap">
         <h1 class="page-title"><?php echo $is_en ? 'Club News' : 'Клубни новини'; ?></h1>
         <?php if (have_posts()) : ?>
