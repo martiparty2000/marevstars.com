@@ -722,6 +722,24 @@ function ms_set_user_2fa($user_id, $enabled) {
     }
 }
 
+function ms_send_2fa_email($to_email, $code, $is_resend = false) {
+    $en      = (marevstars_lang() === 'en');
+    $subject = $en ? 'Verification Code - Marev Stars FC' : ($is_resend ? 'Нов код за потвърждение - ФК Марев Старс' : 'Код за вход в профила - ФК Марев Старс');
+    $heading = $en ? 'Confirm your sign-in' : 'Потвърдете входа си';
+    $intro   = $en ? 'Use the 6-digit security code below to finish signing in to the club portal:' : 'Използвайте 6-цифрения код по-долу, за да завършите входа си в клубния портал:';
+    $note    = $en ? 'This code expires in 10 minutes. If you did not attempt to sign in, ignore this email.' : 'Кодът е валиден 10 минути. Ако не сте правили опит за вход, игнорирайте това писмо.';
+    $html = '<!DOCTYPE html><html><body style="margin:0;padding:0;background-color:#f3f5f8;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Arial,sans-serif;">'
+          . '<table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color:#f3f5f8;padding:28px 14px;"><tr><td align="center">'
+          . '<table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:520px;background-color:#ffffff;border:1px solid #dfe6ee;border-top:4px solid #0b2033;border-radius:10px;overflow:hidden;">'
+          . '<tr><td style="padding:24px 30px 16px;border-bottom:1px solid #eef2f6;"><div style="font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#144d7e;margin:0 0 6px;">' . ($en ? 'MAREV STARS FC · VARNA' : 'ФК МАРЕВ СТАРС · ВАРНА') . '</div><h1 style="margin:0;font-size:20px;font-weight:700;color:#0f172a;">' . esc_html($heading) . '</h1></td></tr>'
+          . '<tr><td style="padding:24px 30px;color:#1e293b;font-size:15px;line-height:1.6;"><p style="margin:0 0 18px;">' . esc_html($intro) . '</p>'
+          . '<div style="margin:0 0 18px;padding:16px 20px;text-align:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;font-family:Consolas,Monaco,monospace;font-size:30px;font-weight:800;letter-spacing:10px;color:#0b2033;">' . esc_html($code) . '</div>'
+          . '<p style="margin:0;font-size:13px;color:#64748b;">' . esc_html($note) . '</p></td></tr>'
+          . '<tr><td style="padding:14px 30px;background:#f8fafc;border-top:1px solid #eef2f6;font-size:12px;color:#64748b;">support@marevstars.com · 089 917 3417 · marevstars.com</td></tr>'
+          . '</table></td></tr></table></body></html>';
+    return wp_mail($to_email, $subject, $html, ['Content-Type: text/html; charset=UTF-8']);
+}
+
 add_action('wp_loaded', function () {
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' || !function_exists('wc_get_page_permalink')) {
         return;
@@ -781,11 +799,7 @@ add_action('wp_loaded', function () {
                 $state['code_hash'] = wp_hash_password($new_code);
                 $state['attempts']  = 0;
                 set_transient('ms_2fa_' . $token, $state, 600);
-                wp_mail(
-                    $u->user_email,
-                    'Код за потвърждение - ФК Марев Старс',
-                    "Здравейте,\n\nВашият нов 6-цифрен код за вход в клубния портал е:\n\n{$new_code}\n\nКодът е валиден 10 минути. Ако не сте правили опит за вход, сменете паролата си.\n\nПоздрави,\nФК Марев Старс · Варна"
-                );
+                ms_send_2fa_email($u->user_email, $new_code, true);
                 wp_safe_redirect(add_query_arg(['ms_2fa' => $token, 'ms_2fa_resent' => '1'], $acct_url));
                 exit;
             }
@@ -829,11 +843,7 @@ add_action('wp_loaded', function () {
                 'remember'  => !empty($creds['remember']),
                 'attempts'  => 0,
             ], 600);
-            wp_mail(
-                $user->user_email,
-                'Код за вход в профила - ФК Марев Старс',
-                "Здравейте,\n\nВашият 6-цифрен код за потвърждение при вход е:\n\n{$code}\n\nКодът е валиден 10 минути.\n\nПоздрави,\nФК Марев Старс · Варна"
-            );
+            ms_send_2fa_email($user->user_email, $code, false);
             wp_safe_redirect(add_query_arg('ms_2fa', $token, $acct_url));
             exit;
         }
@@ -846,6 +856,24 @@ add_action('wp_loaded', function () {
         exit;
     }
 }, 15);
+
+function ms_send_2fa_email($to_email, $code, $is_resend = false) {
+    $en      = (marevstars_lang() === 'en');
+    $subject = $en ? 'Verification Code - Marev Stars FC' : ($is_resend ? 'Нов код за потвърждение - ФК Марев Старс' : 'Код за вход в профила - ФК Марев Старс');
+    $heading = $en ? 'Confirm your sign-in' : 'Потвърдете входа си';
+    $intro   = $en ? 'Use the 6-digit security code below to finish signing in to the club portal:' : 'Използвайте 6-цифрения код по-долу, за да завършите входа си в клубния портал:';
+    $note    = $en ? 'This code expires in 10 minutes. If you did not attempt to sign in, ignore this email.' : 'Кодът е валиден 10 минути. Ако не сте правили опит за вход, игнорирайте това писмо.';
+    $html = '<!DOCTYPE html><html><body style="margin:0;padding:0;background-color:#f3f5f8;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Arial,sans-serif;">'
+          . '<table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color:#f3f5f8;padding:28px 14px;"><tr><td align="center">'
+          . '<table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:520px;background-color:#ffffff;border:1px solid #dfe6ee;border-top:4px solid #0b2033;border-radius:10px;overflow:hidden;">'
+          . '<tr><td style="padding:24px 30px 16px;border-bottom:1px solid #eef2f6;"><div style="font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#144d7e;margin:0 0 6px;">' . ($en ? 'MAREV STARS FC · VARNA' : 'ФК МАРЕВ СТАРС · ВАРНА') . '</div><h1 style="margin:0;font-size:20px;font-weight:700;color:#0f172a;">' . esc_html($heading) . '</h1></td></tr>'
+          . '<tr><td style="padding:24px 30px;color:#1e293b;font-size:15px;line-height:1.6;"><p style="margin:0 0 18px;">' . esc_html($intro) . '</p>'
+          . '<div style="margin:0 0 18px;padding:16px 20px;text-align:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;font-family:Consolas,Monaco,monospace;font-size:30px;font-weight:800;letter-spacing:10px;color:#0b2033;">' . esc_html($code) . '</div>'
+          . '<p style="margin:0;font-size:13px;color:#64748b;">' . esc_html($note) . '</p></td></tr>'
+          . '<tr><td style="padding:14px 30px;background:#f8fafc;border-top:1px solid #eef2f6;font-size:12px;color:#64748b;">support@marevstars.com · 089 917 3417 · marevstars.com</td></tr>'
+          . '</table></td></tr></table></body></html>';
+    return wp_mail($to_email, $subject, $html, ['Content-Type: text/html; charset=UTF-8']);
+}
 
 add_action('wp_loaded', function () {
     if (isset($_POST['action']) && $_POST['action'] === 'save_account_details') {
@@ -1244,6 +1272,84 @@ add_filter('woocommerce_order_item_permalink', function ($link, $item, $order) {
     return $link;
 }, 999, 3);
 
+/* Unified sleek receipt-card HTML for Processing / Completed / On-Hold / Cancelled / Failed emails */
+function ms_render_receipt_email_card($order, $type, $en = false) {
+    if (!$order || !is_object($order)) {
+        return '';
+    }
+    $num    = $order->get_order_number();
+    $name   = $order->get_billing_first_name() ?: ($order->get_formatted_billing_full_name() ?: ($en ? 'Member' : 'родител'));
+    $month  = $order->get_meta('_ms_billing_month');
+    $player = $order->get_meta('_ms_player_name');
+    $group  = $order->get_meta('_ms_age_group');
+    $total  = wp_strip_all_tags($order->get_formatted_order_total());
+    $method = $order->get_payment_method_title();
+    $orders_url = function_exists('wc_get_account_endpoint_url') ? wc_get_account_endpoint_url('orders') : home_url('/moyat-profil/');
+
+    $cfg = [
+        'completed'  => [
+            'pill' => $en ? 'Completed' : 'Приключена',
+            'p_bg' => '#dcfce7', 'p_fg' => '#15803d',
+            'msg'  => $en ? "Your monthly training fee (#{$num}) has been verified and marked as completed." : "Плащането ви за месечна тренировъчна такса (№{$num}) беше проверено и приключено успешно.",
+            'foot' => $en ? 'This payment is recorded in your account. No further action is required.' : 'Плащането е отчетено и записано в профила ви. Не е нужно да предприемате нищо повече.',
+        ],
+        'processing' => [
+            'pill' => $en ? 'In progress' : 'Обработва се',
+            'p_bg' => '#e0f2fe', 'p_fg' => '#0369a1',
+            'msg'  => $en ? "Your monthly training fee payment (#{$num}) has been received and is now being processed." : "Плащането ви за месечна тренировъчна такса (№{$num}) беше получено и се обработва.",
+            'foot' => $en ? 'You will receive a final email once the club completes the entry.' : 'Ще получите финален имейл за потвърждение веднага след приключване от клуба.',
+        ],
+        'on-hold'    => [
+            'pill' => $en ? 'On hold' : 'Задържана',
+            'p_bg' => '#fef3c7', 'p_fg' => '#b45309',
+            'msg'  => $en ? "Your monthly training fee request (#{$num}) is currently on hold pending confirmation." : "Заявката ви за месечна такса (№{$num}) е временно задържана и очаква потвърждение.",
+            'foot' => $en ? 'We will notify you as soon as there is an update.' : 'Ще ви уведомим веднага щом статусът бъде обновен.',
+        ],
+        'cancelled'  => [
+            'pill' => $en ? 'Cancelled' : 'Отказана',
+            'p_bg' => '#fee2e2', 'p_fg' => '#b91c1c',
+            'msg'  => $en ? "Your monthly training fee order (#{$num}) has been cancelled. No payment is due." : "Поръчката за месечна такса (№{$num}) беше отказана. Не се дължи плащане по нея.",
+            'foot' => $en ? 'If this was unexpected, reply to support@marevstars.com or call 089 917 3417.' : 'Ако имате въпроси, пишете на support@marevstars.com или се обадете на 089 917 3417.',
+        ],
+        'failed'     => [
+            'pill' => $en ? 'Failed' : 'Провалена',
+            'p_bg' => '#fee2e2', 'p_fg' => '#b91c1c',
+            'msg'  => $en ? "The card payment for order (#{$num}) failed or was declined." : "Плащането по поръчка №{$num} се провали или беше отхвърлено.",
+            'foot' => $en ? 'You can try again from your member profile or pay in cash at the pitch.' : 'Можете да опитате отново през профила си или да заплатите в брой на терена.',
+        ],
+    ];
+    $c = $cfg[$type] ?? $cfg['processing'];
+
+    $kv_rows = '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:10px 0;color:#64748b;font-size:13px;">' . ($en ? 'Order' : 'Поръчка') . '</td><td style="padding:10px 0;color:#0f172a;font-size:13px;font-weight:700;text-align:right;">#' . esc_html($num) . '</td></tr>';
+    if ($month) {
+        $kv_rows .= '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:10px 0;color:#64748b;font-size:13px;">' . ($en ? 'Month' : 'Месец') . '</td><td style="padding:10px 0;color:#0f172a;font-size:13px;font-weight:700;text-align:right;">' . esc_html($month) . '</td></tr>';
+    }
+    if ($player) {
+        $p_disp = $player . ($group ? ' (' . $group . ($en ? ' yrs' : ' г.') . ')' : '');
+        $kv_rows .= '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:10px 0;color:#64748b;font-size:13px;">' . ($en ? 'Player' : 'Състезател') . '</td><td style="padding:10px 0;color:#0f172a;font-size:13px;font-weight:700;text-align:right;">' . esc_html($p_disp) . '</td></tr>';
+    }
+    if ($method) {
+        $kv_rows .= '<tr><td style="padding:10px 0;color:#64748b;font-size:13px;">' . ($en ? 'Method' : 'Метод') . '</td><td style="padding:10px 0;color:#0f172a;font-size:13px;font-weight:600;text-align:right;">' . esc_html($method) . '</td></tr>';
+    }
+
+    $html  = '<p style="margin:0 0 10px;color:#0f172a;font-weight:600;">' . esc_html(($en ? 'Hello ' : 'Здравейте, ') . $name . ',') . '</p>';
+    $html .= '<p style="margin:0 0 20px;color:#334155;">' . esc_html($c['msg']) . '</p>';
+    $html .= '<table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin:0 0 20px;">'
+           . '<tr><td style="padding:16px 18px 14px;border-bottom:1px solid #e2e8f0;">'
+           . '<table border="0" cellpadding="0" cellspacing="0" width="100%"><tr>'
+           . '<td style="font-size:22px;font-weight:800;color:#0f172a;letter-spacing:-.02em;">' . esc_html($total) . '</td>'
+           . '<td align="right"><span style="display:inline-block;padding:5px 12px;border-radius:999px;background-color:' . $c['p_bg'] . ';color:' . $c['p_fg'] . ';font-size:12px;font-weight:700;">' . esc_html($c['pill']) . '</span></td>'
+           . '</tr></table></td></tr>'
+           . '<tr><td style="padding:6px 18px 10px;"><table border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;">' . $kv_rows . '</table></td></tr>'
+           . '</table>';
+    $html .= '<p style="margin:0 0 20px;color:#475569;font-size:14px;">' . esc_html($c['foot']) . '</p>';
+    $html .= '<table border="0" cellpadding="0" cellspacing="0"><tr><td>'
+           . '<a href="' . esc_url($orders_url) . '" style="display:inline-block;padding:11px 20px;background-color:#0b2033;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;border-radius:7px;">'
+           . ($en ? 'View in Member Portal' : 'Виж в профила') . ' →</a>'
+           . '</td></tr></table>';
+    return $html;
+}
+
 /* Send clean concise customer status emails for Cancelled (Отказана) and Failed (Провалена) orders */
 function ms_send_customer_status_notice($order_id, $type) {
     if (!function_exists('wc_get_order') || !function_exists('WC')) {
@@ -1257,7 +1363,6 @@ function ms_send_customer_status_notice($order_id, $type) {
     if (!$to || !is_email($to)) {
         return;
     }
-    // Avoid sending duplicate if triggered in same request
     $guard_key = '_ms_sent_notice_' . $type;
     if ($order->get_meta($guard_key) === 'yes') {
         return;
@@ -1265,48 +1370,18 @@ function ms_send_customer_status_notice($order_id, $type) {
     $order->update_meta_data($guard_key, 'yes');
     $order->save();
 
-    $en     = (marevstars_lang() === 'en');
-    $num    = $order->get_order_number();
-    $name   = $order->get_billing_first_name() ?: ($order->get_formatted_billing_full_name() ?: ($en ? 'Member' : 'родител'));
-    $month  = $order->get_meta('_ms_billing_month');
-    $player = $order->get_meta('_ms_player_name');
-    $total  = wp_strip_all_tags($order->get_formatted_order_total());
-
+    $en  = (marevstars_lang() === 'en');
+    $num = $order->get_order_number();
     if ($type === 'cancelled') {
         $subject = $en ? "Marev Stars FC - Order Cancelled #{$num}" : "ФК Марев Старс - Отказана поръчка #{$num}";
         $heading = $en ? 'Training Fee Order Cancelled' : 'Поръчката за месечна такса е отказана';
-        $intro   = $en
-            ? "Your monthly training fee order (#{$num}) has been cancelled. No further payment or action is required."
-            : "Вашата поръчка за месечна тренировъчна такса (№{$num}) беше отказана. Не се изисква плащане по нея.";
-        $st_lbl  = $en ? 'Cancelled' : 'Отказана';
-        $st_col  = '#b91c1c';
     } else {
         $subject = $en ? "Marev Stars FC - Payment Failed #{$num}" : "ФК Марев Старс - Провалено плащане #{$num}";
         $heading = $en ? 'Monthly Fee Payment Failed' : 'Плащането за месечна такса не беше успешно';
-        $intro   = $en
-            ? "The payment attempt for order (#{$num}) failed or was declined. Please try again from your profile or pay on the pitch."
-            : "Плащането по поръчка №{$num} се провали или беше отхвърлено. Можете да опитате отново през профила си на marevstars.com или в брой на терена.";
-        $st_lbl  = $en ? 'Failed' : 'Провалена';
-        $st_col  = '#b91c1c';
     }
-
-    $rows  = '<tr><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:13px;width:42%;">' . ($en ? 'Order' : 'Поръчка') . '</td><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#111827;font-weight:700;">#' . esc_html($num) . '</td></tr>';
-    if ($month) {
-        $rows .= '<tr><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:13px;">' . ($en ? 'Month' : 'Месец') . '</td><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#111827;font-weight:700;">' . esc_html($month) . '</td></tr>';
-    }
-    if ($player) {
-        $rows .= '<tr><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:13px;">' . ($en ? 'Player' : 'Състезател') . '</td><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#111827;font-weight:700;">' . esc_html($player) . '</td></tr>';
-    }
-    $rows .= '<tr><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:13px;">' . ($en ? 'Amount' : 'Сума') . '</td><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#111827;font-weight:700;">' . esc_html($total) . '</td></tr>';
-    $rows .= '<tr><td style="padding:10px 14px;color:#475569;font-size:13px;">' . ($en ? 'Status' : 'Статус') . '</td><td style="padding:10px 14px;color:' . $st_col . ';font-weight:700;">' . esc_html($st_lbl) . '</td></tr>';
-
-    $body = '<p>' . esc_html(($en ? 'Hello ' : 'Здравейте, ') . $name . ',') . '</p>'
-          . '<p>' . esc_html($intro) . '</p>'
-          . '<table cellspacing="0" cellpadding="0" border="0" style="width:100%;margin:16px 0 18px;border:1px solid #e2e8f0;border-radius:6px;background-color:#f8fafc;"><tbody>' . $rows . '</tbody></table>'
-          . '<p>' . ($en ? 'If you need help, write to support@marevstars.com or call 089 917 3417.' : 'При въпроси пишете на support@marevstars.com или се обадете на 089 917 3417.') . '</p>';
 
     $mailer  = WC()->mailer();
-    $wrapped = $mailer->wrap_message($heading, $body);
+    $wrapped = $mailer->wrap_message($heading, ms_render_receipt_email_card($order, $type, $en));
     $mailer->send($to, $subject, $wrapped, "Content-Type: text/html; charset=UTF-8\r\n", []);
 }
 
