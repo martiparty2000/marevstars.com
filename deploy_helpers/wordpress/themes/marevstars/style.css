@@ -1,0 +1,242 @@
+/*
+Theme Name: Marev Stars FC
+Theme URI: https://marevstars.com
+Description: Custom football academy & WooCommerce theme for Marev Stars FC (Varna).
+Author: Marev Stars FC
+Version: 1.0.0
+Text Domain: marevstars
+*/
+
+:root {
+  --navy: #0b2033;
+  --navy-dark: #071726;
+  --surface: #0f2539;
+  --surface-alt: #132d45;
+  --gold: #e7bd53;
+  --gold-soft: #f3d787;
+  --pitch: #27a967;
+  --text: #f7f5ef;
+  --muted: #b8cadb;
+  --line: #23405a;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--navy);
+  color: var(--text);
+  font-family: 'Manrope', 'Segoe UI', Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+}
+a { color: var(--gold); text-underline-offset: .25em; }
+a:hover { color: var(--gold-soft); }
+img { display: block; max-width: 100%; height: auto; }
+h1, h2, h3, .logo-text { font-family: 'Barlow Condensed', 'Segoe UI', Arial, sans-serif; margin: 0; line-height: 1.08; }
+h1 { font-size: clamp(2.3rem, 4.8vw, 4.1rem); font-weight: 800; }
+h2 { font-size: clamp(1.7rem, 3vw, 2.45rem); font-weight: 800; }
+h3 { font-size: 1.3rem; font-weight: 700; }
+
+.wrap { max-width: 1220px; margin: 0 auto; padding-left: 28px; padding-right: 28px; }
+
+/* Header & Phone-style Hamburger Menu */
+.site-header { position: relative; background: #081a2a; border-bottom: 1px solid var(--line); z-index: 30; }
+.club-topbar { background: #06131f; border-bottom: 1px solid #1b3449; font-size: .78rem; color: var(--muted); }
+.club-topbar-inner { max-width: 1220px; margin: 0 auto; padding: 7px 28px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.club-topbar-inner a { color: var(--gold); font-weight: 700; text-decoration: none; white-space: nowrap; }
+
+.site-nav { position: relative; max-width: 1220px; margin: 0 auto; padding: 12px 28px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.logo-wrap { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--text); }
+.logo-img { width: 46px; height: 46px; object-fit: contain; flex-shrink: 0; }
+.logo-text { font-size: 1.15rem; font-weight: 800; letter-spacing: .05em; color: var(--text); }
+.logo-text small { display: block; margin-top: 2px; font-size: .6rem; font-weight: 600; letter-spacing: .14em; color: var(--muted); }
+
+.nav-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.header-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 13px;
+  border: 1px solid rgba(231, 189, 83, .55);
+  border-radius: 5px;
+  color: var(--gold);
+  font-size: .82rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.header-pill-btn:hover { background: rgba(231, 189, 83, .14); color: var(--gold-soft); }
+.lang-switch { display: inline-flex; border: 1px solid #2e4e6b; border-radius: 5px; overflow: hidden; }
+.lang-switch a { padding: 7px 10px; font-size: .74rem; font-weight: 700; color: var(--text); text-decoration: none; }
+.lang-switch a.is-current { background: var(--gold); color: var(--navy-dark); }
+
+.nav-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid #2e4e6b;
+  border-radius: 5px;
+  background: #0d2336;
+  color: var(--text);
+  font-size: .82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.nav-toggle:hover { border-color: var(--gold); color: var(--gold); }
+.nav-toggle-bars { display: flex; flex-direction: column; gap: 4px; width: 17px; }
+.nav-toggle-bars span { display: block; height: 2px; background: currentColor; border-radius: 2px; }
+
+.nav-drawer {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 28px;
+  width: min(320px, calc(100vw - 24px));
+  padding: 10px;
+  border: 1px solid #2b4d6d;
+  border-radius: 6px;
+  background: #091d2f;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .55);
+  z-index: 60;
+}
+.nav-drawer.is-open { display: block; }
+.nav-drawer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.nav-drawer a {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 4px;
+  color: var(--text);
+  font-size: .92rem;
+  font-weight: 600;
+  text-decoration: none;
+  border-left: 3px solid transparent;
+}
+.nav-drawer a:hover, .nav-drawer li.current-menu-item > a {
+  background: rgba(231, 189, 83, .1);
+  color: var(--gold);
+  border-left-color: var(--gold);
+}
+
+/* Buttons & Sections */
+.button, .wp-block-button__link, .woocommerce a.button, .woocommerce button.button, .woocommerce input.button, .woocommerce #respond input#submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 11px 20px;
+  border-radius: 5px;
+  border: 1px solid var(--gold) !important;
+  background: var(--gold) !important;
+  color: var(--navy-dark) !important;
+  font-weight: 700 !important;
+  font-size: .9rem !important;
+  text-decoration: none !important;
+  cursor: pointer;
+}
+.button:hover, .woocommerce a.button:hover, .woocommerce button.button:hover { background: var(--gold-soft) !important; border-color: var(--gold-soft) !important; }
+.button-outline { background: transparent !important; color: var(--gold) !important; }
+.button-outline:hover { background: rgba(231, 189, 83, .14) !important; color: var(--gold-soft) !important; }
+.eyebrow { margin: 0 0 8px; color: var(--gold); font-size: .74rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+
+/* Home Sections */
+.hero-band { background: linear-gradient(120deg, #071726 0%, #0b2237 64%, #0d2b45 100%); border-bottom: 1px solid #1b3851; padding: 52px 0 0; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(220px, .7fr); gap: 36px; align-items: center; padding-bottom: 48px; }
+.hero-copy p.hero-lead { max-width: 580px; margin: 16px 0 24px; color: #dce6ef; font-size: 1.05rem; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.hero-crest-box { padding: 18px; border: 1px solid rgba(231, 189, 83, .3); border-radius: 8px; background: rgba(10, 29, 46, .6); display: inline-flex; margin: 0 auto; }
+.hero-crest-box img { width: 190px; height: 190px; object-fit: contain; }
+.hero-strip { background: #05111c; border-top: 1px solid #1a3348; }
+.hero-strip-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.hero-strip-grid > div { padding: 16px 18px; border-right: 1px solid #1a3348; }
+.hero-strip-grid > div:last-child { border-right: 0; }
+.hero-strip-grid span { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: #8da9c2; font-weight: 700; }
+.hero-strip-grid strong { display: block; font-size: 1.05rem; color: #ffffff; margin-top: 2px; }
+
+.club-band { padding: 54px 0; border-bottom: 1px solid #1b364e; }
+.club-band-alt { background: #091a2a; }
+.section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+
+.card-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.card-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.club-card { padding: 22px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.club-card h3 { margin: 8px 0; color: #ffffff; }
+.club-card p { margin: 0; color: var(--muted); font-size: .94rem; }
+
+/* Players 3-column grid */
+.player-card { border: 1px solid var(--line); border-radius: 6px; background: #0b1e2f; overflow: hidden; display: flex; flex-direction: column; }
+.player-card-media { position: relative; height: 220px; background: #071624; border-bottom: 1px solid var(--line); overflow: hidden; }
+.player-card-media img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.player-number-badge { position: absolute; top: 10px; left: 10px; padding: 3px 9px; border-radius: 4px; background: rgba(7, 22, 36, .9); border: 1px solid var(--gold); color: var(--gold); font-weight: 800; font-family: 'Barlow Condensed', sans-serif; font-size: 1.1rem; }
+.player-card-body { padding: 14px 16px; }
+.player-meta-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .8rem; color: var(--gold); font-weight: 700; margin-bottom: 6px; }
+
+/* Fixtures & Coaches */
+.fixture-card { padding: 16px; border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: 6px; background: var(--surface); }
+.fixture-teams { font-weight: 700; font-size: 1.05rem; margin: 6px 0; color: #ffffff; }
+.fixture-meta { font-size: .82rem; color: var(--muted); }
+.coach-card { display: grid; grid-template-columns: 110px 1fr; gap: 16px; padding: 18px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); align-items: start; }
+.coach-card img { width: 110px; height: 110px; object-fit: cover; object-position: top; border-radius: 5px; }
+
+/* Main Content & WooCommerce */
+.site-main { padding: 40px 0 70px; min-height: 60vh; }
+.entry-card { padding: 28px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.page-title { margin-bottom: 18px; }
+
+.woocommerce ul.products { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 20px !important; margin: 20px 0 !important; }
+.woocommerce ul.products::before, .woocommerce ul.products::after { display: none !important; }
+.woocommerce ul.products li.product {
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 16px !important;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.woocommerce ul.products li.product .woocommerce-loop-product__title { color: #ffffff !important; font-size: 1.2rem !important; font-family: 'Barlow Condensed', sans-serif; }
+.woocommerce ul.products li.product .price { color: var(--gold) !important; font-size: 1.1rem !important; font-weight: 800 !important; }
+.woocommerce div.product p.price, .woocommerce div.product span.price { color: var(--gold) !important; font-weight: 800; }
+.woocommerce table.shop_table { background: var(--surface); border-color: var(--line) !important; color: var(--text); }
+.woocommerce table.shop_table td, .woocommerce table.shop_table th { border-color: var(--line) !important; color: var(--text); }
+.woocommerce form .form-row input.input-text, .woocommerce form .form-row textarea, .woocommerce form .form-row select, input[type="text"], input[type="email"], input[type="password"], input[type="tel"], select, textarea {
+  padding: 10px 12px;
+  border: 1px solid #355877;
+  border-radius: 4px;
+  background: #081827;
+  color: #ffffff;
+  width: 100%;
+}
+.woocommerce-info, .woocommerce-message { background: #102a42 !important; color: #ffffff !important; border-top-color: var(--gold) !important; }
+.woocommerce-MyAccount-navigation ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.woocommerce-MyAccount-navigation li a { display: block; padding: 11px 14px; border-bottom: 1px solid var(--line); color: var(--text); text-decoration: none; font-weight: 600; }
+.woocommerce-MyAccount-navigation li.is-active a, .woocommerce-MyAccount-navigation li a:hover { background: rgba(231, 189, 83, .14); color: var(--gold); }
+
+/* Footer */
+.site-footer { background: #06131f; border-top: 1px solid var(--line); padding: 40px 0 28px; color: var(--muted); font-size: .88rem; }
+.footer-grid { display: grid; grid-template-columns: 1.3fr .8fr .9fr; gap: 28px; }
+.footer-links { display: flex; flex-direction: column; gap: 6px; }
+.footer-links a { color: var(--muted); text-decoration: none; }
+.footer-links a:hover { color: var(--gold); }
+
+@media (max-width: 960px) {
+  .hero-grid, .footer-grid { grid-template-columns: 1fr; }
+  .hero-crest-box { display: none; }
+  .hero-strip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card-grid-3, .woocommerce ul.products { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 640px) {
+  .wrap, .club-topbar-inner, .site-nav { padding-left: 16px; padding-right: 16px; }
+  .nav-drawer { right: 16px; width: calc(100vw - 32px); }
+  .hero-strip-grid, .card-grid-2, .card-grid-3, .coach-card, .woocommerce ul.products { grid-template-columns: 1fr !important; }
+  .hero-strip-grid > div { border-right: 0; border-bottom: 1px solid #1a3348; }
+  .logo-text small, .nav-toggle-label { display: none; }
+}
