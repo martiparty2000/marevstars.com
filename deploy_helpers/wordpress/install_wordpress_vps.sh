@@ -160,7 +160,28 @@ for slug in "${PLUGINS[@]}"; do
   wp plugin install "${slug}" --activate --path="${WP_DIR}" --allow-root
 done
 
-echo "==> 7. Seeding bilingual pages, WooCommerce products, fixtures, SMTP & Turnstile..."
+echo "==> 7. Configuring WP Mail SMTP constants & seeding site..."
+SMTP_FROM="${DEFAULT_FROM_EMAIL:-support@marevstars.com}"
+SMTP_FROM="${SMTP_FROM##*<}"
+SMTP_FROM="${SMTP_FROM%%>*}"
+if [[ -n "${EMAIL_HOST:-}" && -n "${EMAIL_HOST_PASSWORD:-}" ]]; then
+  SMTP_PORT="${EMAIL_PORT:-587}"
+  SMTP_SSL="tls"
+  [[ "${SMTP_PORT}" == "465" ]] && SMTP_SSL="ssl"
+  wp config set WPMS_ON true --raw --path="${WP_DIR}" --allow-root
+  wp config set WPMS_MAILER "smtp" --path="${WP_DIR}" --allow-root
+  wp config set WPMS_SMTP_HOST "${EMAIL_HOST}" --path="${WP_DIR}" --allow-root
+  wp config set WPMS_SMTP_PORT "${SMTP_PORT}" --raw --path="${WP_DIR}" --allow-root
+  wp config set WPMS_SSL "${SMTP_SSL}" --path="${WP_DIR}" --allow-root
+  wp config set WPMS_SMTP_AUTH true --raw --path="${WP_DIR}" --allow-root
+  wp config set WPMS_SMTP_AUTOTLS true --raw --path="${WP_DIR}" --allow-root
+  wp config set WPMS_SMTP_USER "${EMAIL_HOST_USER:-resend}" --path="${WP_DIR}" --allow-root
+  wp config set WPMS_SMTP_PASS "${EMAIL_HOST_PASSWORD}" --path="${WP_DIR}" --allow-root
+  wp config set WPMS_MAIL_FROM "${SMTP_FROM}" --path="${WP_DIR}" --allow-root
+  wp config set WPMS_MAIL_FROM_NAME "ФК Марев Старс" --path="${WP_DIR}" --allow-root
+  wp config set WPMS_MAIL_FROM_FORCE true --raw --path="${WP_DIR}" --allow-root
+  wp config set WPMS_MAIL_FROM_NAME_FORCE true --raw --path="${WP_DIR}" --allow-root
+fi
 wp eval-file "${REPO_DIR}/deploy_helpers/wordpress/seed_marevstars_wp.php" --path="${WP_DIR}" --allow-root
 
 chown -R www-data:www-data "${WP_DIR}"

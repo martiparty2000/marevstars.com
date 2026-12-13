@@ -248,9 +248,7 @@ function ms_attach_theme_image($filename) {
 }
 
 if (class_exists('WC_Product_Simple') && class_exists('WC_Product_Variable')) {
-    $logo_img_id = ms_attach_theme_image('logo.png');
-
-    // Product 1: Monthly Training Fee 65 EUR (virtual)
+    // Product 1: Monthly Training Fee 65 EUR (virtual, NO crest/logo icon)
     $existing_fee_id = wc_get_product_id_by_sku('MS-FEE-65');
     if (!$existing_fee_id) {
         $fee = new WC_Product_Simple();
@@ -263,9 +261,6 @@ if (class_exists('WC_Product_Simple') && class_exists('WC_Product_Variable')) {
         $fee->set_menu_order(1);
         $fee->set_short_description('Месечна такса за тренировки във ФК Марев Старс (групи 7-12 и 13-16 г.).');
         $fee->set_description('Стандартна месечна тренировъчна такса за избрания календарен месец. Моля посочете трите имена на детето и възрастовата група в бележката към поръчката.');
-        if ($logo_img_id) {
-            $fee->set_image_id($logo_img_id);
-        }
         $fee->set_status('publish');
         $fee_id = $fee->save();
         if (function_exists('pll_set_post_language')) {
@@ -276,9 +271,22 @@ if (class_exists('WC_Product_Simple') && class_exists('WC_Product_Variable')) {
             'ID'         => $existing_fee_id,
             'post_title' => 'Месечна тренировъчна такса',
         ]);
+        delete_post_thumbnail($existing_fee_id);
+        delete_post_meta($existing_fee_id, '_thumbnail_id');
     }
 
-    // Ensure at least one Bulgaria shipping/pickup method exists for Kits & Tracksuits
+    // Unpublish Kits & Tracksuits for now (only Monthly Fee is active)
+    foreach (['MS-KIT-HOME', 'MS-TRACK-01'] as $hide_sku) {
+        $pid = wc_get_product_id_by_sku($hide_sku);
+        if ($pid) {
+            wp_update_post([
+                'ID'          => $pid,
+                'post_status' => 'draft',
+            ]);
+        }
+    }
+
+    // Ensure at least one Bulgaria shipping/pickup method exists cleanly in WooCommerce
     if (class_exists('WC_Shipping_Zones') && class_exists('WC_Shipping_Zone') && empty(WC_Shipping_Zones::get_zones())) {
         $zone = new WC_Shipping_Zone();
         $zone->set_zone_name('България');
@@ -294,68 +302,7 @@ if (class_exists('WC_Product_Simple') && class_exists('WC_Product_Variable')) {
             ]);
         }
     }
-
-    // Helper for starter variable apparel products (Kit & Tracksuit)
-    $apparel_specs = [
-        [
-            'sku'   => 'MS-KIT-HOME',
-            'name'  => 'Мачов екип ФК Марев Старс',
-            'slug'  => 'machov-ekip-marev-stars',
-            'price' => '45',
-            'order' => 2,
-            'short' => 'Официален мачов екип на школата (тениска и гащета). Добавете желания размер по-долу.',
-        ],
-        [
-            'sku'   => 'MS-TRACK-01',
-            'name'  => 'Клубен анцуг ФК Марев Старс',
-            'slug'  => 'kluben-ancug-marev-stars',
-            'price' => '75',
-            'order' => 3,
-            'short' => 'Официален тренировъчен и представителен анцуг ФК Марев Старс.',
-        ],
-    ];
-
-    $sizes = ['7-10 г.', '11-13 г.', '14-16 г.', 'S', 'M', 'L'];
-    foreach ($apparel_specs as $spec) {
-        if (wc_get_product_id_by_sku($spec['sku'])) {
-            continue;
-        }
-        $prod = new WC_Product_Variable();
-        $prod->set_name($spec['name']);
-        $prod->set_slug($spec['slug']);
-        $prod->set_sku($spec['sku']);
-        $prod->set_menu_order($spec['order']);
-        $prod->set_short_description($spec['short']);
-        if ($logo_img_id) {
-            $prod->set_image_id($logo_img_id);
-        }
-
-        $attr_name = 'Размер';
-        $attr = new WC_Product_Attribute();
-        $attr->set_name($attr_name);
-        $attr->set_options($sizes);
-        $attr->set_position(0);
-        $attr->set_visible(true);
-        $attr->set_variation(true);
-        $prod->set_attributes([$attr]);
-        $prod->set_status('publish');
-        $parent_id = $prod->save();
-
-        $attr_key = sanitize_title($attr_name);
-        foreach ($sizes as $idx => $sz) {
-            $var = new WC_Product_Variation();
-            $var->set_parent_id($parent_id);
-            $var->set_attributes([$attr_key => $sz]);
-            $var->set_regular_price($spec['price']);
-            $var->set_sku($spec['sku'] . '-' . ($idx + 1));
-            $var->set_status('publish');
-            $var->save();
-        }
-        if (function_exists('pll_set_post_language')) {
-            pll_set_post_language($parent_id, 'bg');
-        }
-    }
-    echo "[seed] WooCommerce settings & starter products created.\n";
+    echo "[seed] WooCommerce fee ready (no kits, no crest icon).\n";
 }
 
 // 5. Seed BFU U15 Fixtures (only if none exist)
@@ -419,35 +366,41 @@ function ms_build_menu($menu_name, $items) {
 
 $bg_primary_menu = ms_build_menu('Primary BG', [
     ['title' => 'Начало', 'page_id' => $created_ids['home']['bg']],
-    ['title' => 'Магазин и такси', 'page_id' => $shop_bg],
     ['title' => 'Тренировки', 'page_id' => $created_ids['training']['bg']],
     ['title' => 'Играчи', 'page_id' => $created_ids['players']['bg']],
     ['title' => 'Треньори', 'page_id' => $created_ids['coaches']['bg']],
     ['title' => 'Мачове U15', 'page_id' => $created_ids['fixtures']['bg']],
     ['title' => 'Новини', 'page_id' => $created_ids['news']['bg']],
     ['title' => 'Контакти', 'page_id' => $created_ids['contact']['bg']],
+    ['title' => 'Профил и такса', 'page_id' => $account_bg],
 ]);
 
 $en_primary_menu = ms_build_menu('Primary EN', [
     ['title' => 'Home', 'page_id' => $created_ids['home']['en']],
-    ['title' => 'Shop & Fees', 'page_id' => $shop_en],
     ['title' => 'Training', 'page_id' => $created_ids['training']['en']],
     ['title' => 'Players', 'page_id' => $created_ids['players']['en']],
     ['title' => 'Coaches', 'page_id' => $created_ids['coaches']['en']],
     ['title' => 'U15 Fixtures', 'page_id' => $created_ids['fixtures']['en']],
     ['title' => 'News', 'page_id' => $created_ids['news']['en']],
     ['title' => 'Contact', 'page_id' => $created_ids['contact']['en']],
+    ['title' => 'Profile & Fee', 'page_id' => $account_en],
 ]);
 
 $bg_footer_menu = ms_build_menu('Footer BG', [
-    ['title' => 'Магазин', 'page_id' => $shop_bg],
+    ['title' => 'Тренировки', 'page_id' => $created_ids['training']['bg']],
+    ['title' => 'Треньори', 'page_id' => $created_ids['coaches']['bg']],
+    ['title' => 'Новини', 'page_id' => $created_ids['news']['bg']],
+    ['title' => 'Контакти', 'page_id' => $created_ids['contact']['bg']],
     ['title' => 'Общи условия', 'page_id' => $created_ids['terms']['bg']],
     ['title' => 'Поверителност', 'page_id' => $created_ids['privacy']['bg']],
     ['title' => 'Бисквитки', 'page_id' => $created_ids['cookies']['bg']],
 ]);
 
 $en_footer_menu = ms_build_menu('Footer EN', [
-    ['title' => 'Shop', 'page_id' => $shop_en],
+    ['title' => 'Training', 'page_id' => $created_ids['training']['en']],
+    ['title' => 'Coaches', 'page_id' => $created_ids['coaches']['en']],
+    ['title' => 'News', 'page_id' => $created_ids['news']['en']],
+    ['title' => 'Contact', 'page_id' => $created_ids['contact']['en']],
     ['title' => 'Terms & Refunds', 'page_id' => $created_ids['terms']['en']],
     ['title' => 'Privacy Policy', 'page_id' => $created_ids['privacy']['en']],
     ['title' => 'Cookies Policy', 'page_id' => $created_ids['cookies']['en']],
@@ -491,7 +444,6 @@ if ($email_host !== '' && $email_pass !== '') {
             'autotls'    => true,
             'auth'       => true,
             'user'       => $email_user,
-            'pass'       => $email_pass,
         ],
     ]);
     echo "[seed] WP Mail SMTP configured (" . $email_host . ":" . $email_port . ").\n";

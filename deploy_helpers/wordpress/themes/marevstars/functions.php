@@ -597,22 +597,151 @@ add_filter('gettext', function ($translated, $text, $domain) {
         return $translated;
     }
     $map = [
-        'Showing all %d results'    => 'Показани са всички %d продукта',
-        'Showing the single result' => 'Показан е 1 продукт',
-        'Default sorting'           => 'Подредба по подразбиране',
+        'Showing all %d results'                    => 'Активен абонамент (%d)',
+        'Showing the single result'                 => 'Активен месечен абонамент',
+        'Default sorting'                           => 'Подредба по подразбиране',
+        'Product'                                   => 'Такса',
+        'Price'                                     => 'Цена',
+        'Quantity'                                  => 'Брой',
+        'Subtotal'                                  => 'Междинна сума',
+        'Total'                                     => 'Общо',
+        'Cart totals'                               => 'Общо за плащане',
+        'Proceed to checkout'                       => 'Продължи към плащане',
+        'Coupon code'                               => 'Промо код',
+        'Coupon:'                                   => 'Промо код:',
+        'Apply coupon'                              => 'Приложи код',
+        'Update cart'                               => 'Обнови',
+        'Your order'                                => 'Вашата поръчка',
+        'Place order'                               => 'Завърши поръчката',
+        'I have read and agree to the website %s'   => 'Прочетох и приемам %s',
+        'terms and conditions'                      => 'общите условия',
+        'Your cart is currently empty.'             => 'Количката е празна в момента.',
+        'Return to shop'                            => 'Към профила и таксата',
+        'Billing details'                           => 'Данни за фактуриране и връзка',
+        'Additional information'                    => 'Информация за състезателя',
+        'Order notes'                               => 'Име на детето, група и месец',
     ];
     return $map[$text] ?? $translated;
 }, 10, 3);
 
-/* Auto-hide Players menu link while 0 published players exist */
-add_filter('wp_nav_menu_objects', function ($items) {
-    $counts = wp_count_posts('player');
-    $published = isset($counts->publish) ? (int) $counts->publish : 0;
-    if ($published > 0) {
-        return $items;
+add_filter('ngettext', function ($translated, $single, $plural, $number, $domain) {
+    if ($domain !== 'woocommerce' || marevstars_lang() === 'en') {
+        return $translated;
     }
-    return array_values(array_filter($items, function ($item) {
+    if ($single === 'Showing the single result') {
+        return ($number === 1) ? 'Активен месечен абонамент' : sprintf('Показани са %d услуги', $number);
+    }
+    return $translated;
+}, 10, 5);
+
+/* Hide sort dropdown & result count when only 1 product exists */
+add_action('woocommerce_before_shop_loop', function () {
+    global $wp_query;
+    if ($wp_query && isset($wp_query->found_posts) && (int) $wp_query->found_posts <= 1) {
+        remove_action('woocommerce_before_shop_loop', 'woocommerce_result_count', 20);
+        remove_action('woocommerce_before_shop_loop', 'woocommerce_catalog_ordering', 30);
+    }
+}, 5);
+
+add_filter('woocommerce_return_to_shop_redirect', function () {
+    return function_exists('wc_get_page_permalink') ? wc_get_page_permalink('myaccount') : home_url('/');
+});
+
+/* Require login for Shop / Cart / Checkout & handle 1-click Pay Monthly Fee (?ms_pay_fee=1) */
+add_action('template_redirect', function () {
+    if (!function_exists('WC') || !function_exists('is_woocommerce')) {
+        return;
+    }
+    if (isset($_GET['ms_pay_fee'])) {
+        if (!is_user_logged_in()) {
+            wp_safe_redirect(wc_get_page_permalink('myaccount'));
+            exit;
+        }
+        $fee_id = function_exists('wc_get_product_id_by_sku') ? wc_get_product_id_by_sku('MS-FEE-65') : 0;
+        if ($fee_id && WC()->cart) {
+            WC()->cart->empty_cart();
+            WC()->cart->add_to_cart($fee_id, 1);
+            wp_safe_redirect(wc_get_checkout_url());
+            exit;
+        }
+    }
+    if (!is_user_logged_in() && (is_shop() || is_product() || is_cart() || is_checkout())) {
+        wp_safe_redirect(wc_get_page_permalink('myaccount'));
+        exit;
+    }
+});
+
+/* Skip Cart screen after clicking Pay / Order -> straight to Checkout */
+add_filter('woocommerce_add_to_cart_redirect', function () {
+    return function_exists('wc_get_checkout_url') ? wc_get_checkout_url() : home_url('/porachka/');
+});
+
+/* Show sleek 65 EUR Monthly Fee Pass directly inside My Account dashboard */
+add_action('woocommerce_account_dashboard', function () {
+    $en      = (marevstars_lang() === 'en');
+    $pay_url = add_query_arg('ms_pay_fee', '1', home_url('/'));
+    ?>
+    <div class="fee-pass-card">
+        <div class="fee-pass-meta">
+            <p class="eyebrow"><?php echo $en ? 'Monthly Academy Pass' : 'Месечен тренировъчен абонамент'; ?></p>
+            <h2><?php echo $en ? 'Monthly Training Fee' : 'Месечна тренировъчна такса'; ?></h2>
+            <p>
+                <?php echo $en
+                    ? 'Covers all scheduled group sessions for the selected month (ages 7-12 or 13-16) at Studentska Sports Ground.'
+                    : 'Покрива всички групови тренировки за избрания месец (група 7-12 г. или 13-16 г.) на СК „Студентска“.'; ?>
+            </p>
+        </div>
+        <div class="fee-pass-action">
+            <div class="fee-pass-price">65,00 &euro; <small>/ <?php echo $en ? 'month' : 'месец'; ?></small></div>
+            <a class="button" href="<?php echo esc_url($pay_url); ?>">
+                <?php echo $en ? 'Pay Monthly Fee' : 'Плати месечна такса'; ?> →
+            </a>
+        </div>
+    </div>
+    <?php
+});
+
+/* Clean product thumbnail / icon clutter when no product photo is uploaded */
+add_filter('woocommerce_cart_item_thumbnail', function ($thumb, $cart_item) {
+    $pid = $cart_item['product_id'] ?? 0;
+    return ($pid && has_post_thumbnail($pid)) ? $thumb : '';
+}, 10, 2);
+
+/* Simplify Checkout fields for quick fee payment without breaking myPOS validation */
+add_filter('woocommerce_checkout_fields', function ($fields) {
+    unset($fields['billing']['billing_company'], $fields['billing']['billing_address_2']);
+    if (isset($fields['billing']['billing_city']) && empty($fields['billing']['billing_city']['default'])) {
+        $fields['billing']['billing_city']['default'] = 'Варна';
+    }
+    if (isset($fields['billing']['billing_postcode']) && empty($fields['billing']['billing_postcode']['default'])) {
+        $fields['billing']['billing_postcode']['default'] = '9000';
+    }
+    if (isset($fields['order']['order_comments'])) {
+        $en = (marevstars_lang() === 'en');
+        $fields['order']['order_comments']['label'] = $en ? 'Player name, age group & month' : 'Име на детето, група и месец';
+        $fields['order']['order_comments']['placeholder'] = $en ? 'e.g. Ivan Ivanov, 7-12 yrs, December' : 'напр. Иван Иванов, 7-12 г., Декември';
+    }
+    return $fields;
+});
+
+/* Auto-hide Players (when empty) & Shop/Cart links (for guests), and toggle Account link text */
+add_filter('wp_nav_menu_objects', function ($items) {
+    $counts    = wp_count_posts('player');
+    $published = isset($counts->publish) ? (int) $counts->publish : 0;
+    $logged_in = is_user_logged_in();
+    $en        = (marevstars_lang() === 'en');
+
+    return array_values(array_filter(array_map(function ($item) use ($published, $logged_in, $en) {
         $url = isset($item->url) ? (string) $item->url : '';
-        return (strpos($url, '/igrachi') === false && strpos($url, '/players') === false);
-    }));
+        if ($published === 0 && (strpos($url, '/igrachi') !== false || strpos($url, '/players') !== false)) {
+            return null;
+        }
+        if (!$logged_in && (strpos($url, '/magazin') !== false || strpos($url, '/shop') !== false || strpos($url, '/kolichka') !== false || strpos($url, '/cart') !== false)) {
+            return null;
+        }
+        if (strpos($url, '/moyat-profil') !== false || strpos($url, '/my-account') !== false) {
+            $item->title = $logged_in ? ($en ? 'Profile & Fee' : 'Профил и такса') : ($en ? 'Member Login' : 'Вход в профил');
+        }
+        return $item;
+    }, $items)));
 });

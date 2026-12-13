@@ -32,9 +32,11 @@ $account_url = function_exists('wc_get_page_permalink') ? wc_get_page_permalink(
             </span>
         </a>
         <div class="nav-controls">
-            <a class="header-pill-btn" href="<?php echo esc_url($cart_url); ?>">
-                <?php echo $en ? 'Cart' : 'Количка'; ?> (<?php echo intval($cart_count); ?>)
-            </a>
+            <?php if (is_user_logged_in() && $cart_count > 0) : ?>
+                <a class="header-pill-btn" href="<?php echo esc_url($cart_url); ?>">
+                    <?php echo $en ? 'Cart' : 'Количка'; ?> (<?php echo intval($cart_count); ?>)
+                </a>
+            <?php endif; ?>
             <a class="header-pill-btn" href="<?php echo esc_url($account_url); ?>">
                 <?php echo is_user_logged_in() ? ($en ? 'Profile' : 'Профил') : ($en ? 'Login' : 'Вход'); ?>
             </a>

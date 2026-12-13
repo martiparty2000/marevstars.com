@@ -31,9 +31,15 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
                 <a class="button" href="tel:+359899173417">
                     <?php echo $is_en ? 'Call to join: 089 917 3417' : 'Записване: 089 917 3417'; ?>
                 </a>
-                <a class="button button-outline" href="<?php echo esc_url($shop_url); ?>">
-                    <?php echo $is_en ? 'Fee & Club Shop' : 'Такса и екипировка'; ?> →
-                </a>
+                <?php if (is_user_logged_in()) : ?>
+                    <a class="button button-outline" href="<?php echo esc_url(add_query_arg('ms_pay_fee', '1', home_url('/'))); ?>">
+                        <?php echo $is_en ? 'Pay Monthly Fee (65 €)' : 'Плати месечна такса (65 €)'; ?> →
+                    </a>
+                <?php else : ?>
+                    <a class="button button-outline" href="<?php echo esc_url($schedule_url); ?>">
+                        <?php echo $is_en ? 'Training schedule' : 'График и групи'; ?> →
+                    </a>
+                <?php endif; ?>
             </div>
         </div>
         <div class="hero-crest-stage" aria-hidden="true">
@@ -134,49 +140,7 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
     </div>
 </section>
 
-<?php if (class_exists('WooCommerce')) :
-    $products = wc_get_products([
-        'status'  => 'publish',
-        'limit'   => 3,
-        'orderby' => 'menu_order',
-        'order'   => 'ASC',
-    ]);
-    if (!empty($products)) : ?>
-<section class="band band-navy" aria-labelledby="home-shop-title">
-    <div class="wrap">
-        <div class="section-heading">
-            <div>
-                <p class="eyebrow"><?php echo $is_en ? 'Academy Payments & Kits' : 'Клубен магазин и такси'; ?></p>
-                <h2 id="home-shop-title"><?php echo $is_en ? 'Monthly Fee &amp; Official Kits' : 'Месечна такса и официална екипировка'; ?></h2>
-            </div>
-            <a class="text-link" href="<?php echo esc_url($shop_url); ?>"><?php echo $is_en ? 'Open full shop' : 'Към магазина'; ?> →</a>
-        </div>
-        <div class="card-grid-3">
-            <?php foreach ($products as $product) :
-                $pid = $product->get_id();
-                $img = wp_get_attachment_image_url($product->get_image_id(), 'medium') ?: ($assets . '/logo.png');
-            ?>
-            <article class="club-card">
-                <a href="<?php echo esc_url(get_permalink($pid)); ?>">
-                    <img src="<?php echo esc_url($img); ?>" alt="<?php echo esc_attr($product->get_name()); ?>" style="width:100%;height:200px;object-fit:contain;border-radius:6px;background:#07131f;margin-bottom:14px;">
-                </a>
-                <h3><?php echo esc_html($product->get_name()); ?></h3>
-                <p style="color:var(--gold);font-weight:800;font-size:1.15rem;margin:6px 0 8px;">
-                    <?php echo wp_kses_post($product->get_price_html()); ?>
-                </p>
-                <div class="club-card-cta">
-                    <a class="button" href="<?php echo esc_url(get_permalink($pid)); ?>" style="width:100%;">
-                        <?php echo $product->is_type('variable')
-                            ? ($is_en ? 'Select size' : 'Избери размер')
-                            : ($is_en ? 'Pay / Order' : 'Поръчай / Плати'); ?>
-                    </a>
-                </div>
-            </article>
-            <?php endforeach; ?>
-        </div>
-    </div>
-</section>
-<?php endif; endif; ?>
+<!-- Shop section moved strictly behind member login (Profile & Checkout) -->
 
 <section class="band" aria-labelledby="pitches-title">
     <div class="wrap pitch-showcase">
