@@ -933,13 +933,97 @@ add_filter('woocommerce_return_to_shop_redirect', function () {
     return function_exists('wc_get_page_permalink') ? wc_get_page_permalink('myaccount') : home_url('/');
 });
 
-/* Disable Shop / Single Product / Cart screens completely -> send logged-in users directly to Checkout (with 65 EUR fee loaded), guests to Login */
+/* Current Calendar Month Helpers & Duplicate / 1st-of-Month Payment Lock */
+function ms_current_billing_month_info() {
+    $now_ts    = (int) current_time('timestamp');
+    $m_num     = (int) date('n', $now_ts);
+    $yr        = date('Y', $now_ts);
+    $cur_ym    = date('Y-m', $now_ts);
+    $months_bg = [1 => 'Януари', 2 => 'Февруари', 3 => 'Март', 4 => 'Април', 5 => 'Май', 6 => 'Юни', 7 => 'Юли', 8 => 'Август', 9 => 'Септември', 10 => 'Октомври', 11 => 'Ноември', 12 => 'Декември'];
+
+    $next_ts   = strtotime('+1 month', strtotime(date('Y-m-01', $now_ts)));
+    $next_m    = (int) date('n', $next_ts);
+    $next_yr   = date('Y', $next_ts);
+    $en        = (function_exists('marevstars_lang') && marevstars_lang() === 'en');
+
+    $bg_lbl      = $months_bg[$m_num] . ' ' . $yr;
+    $en_lbl      = date('F Y', $now_ts);
+    $next_bg_lbl = $months_bg[$next_m] . ' ' . $next_yr;
+    $next_en_lbl = date('F Y', $next_ts);
+
+    return [
+        'bg'          => $bg_lbl,
+        'en'          => $en_lbl,
+        'label'       => $en ? $en_lbl : $bg_lbl,
+        'ym'          => $cur_ym,
+        'next_bg'     => $next_bg_lbl,
+        'next_en'     => $next_en_lbl,
+        'next_label'  => $en ? $next_en_lbl : $next_bg_lbl,
+        'next_date'   => '01.' . date('m.Y', $next_ts),
+    ];
+}
+
+function ms_get_user_current_month_order($user_id = 0) {
+    $info = ms_current_billing_month_info();
+    $uid  = $user_id > 0 ? (int) $user_id : get_current_user_id();
+    $res  = ['state' => 'due', 'order' => null, 'info' => $info, 'paid_count' => 0];
+    if ($uid <= 0 || !function_exists('wc_get_orders')) {
+        return $res;
+    }
+
+    $orders = wc_get_orders([
+        'customer_id' => $uid,
+        'limit'       => 25,
+        'status'      => ['wc-completed', 'wc-processing', 'wc-on-hold'],
+    ]);
+
+    foreach ($orders as $co) {
+        $st = $co->get_status();
+        if ($st === 'completed') {
+            $res['paid_count']++;
+        }
+        $om = trim((string) $co->get_meta('_ms_billing_month'));
+        $is_cur_mo = ($om !== '')
+            ? ($om === $info['bg'] || strcasecmp($om, $info['en']) === 0)
+            : ($co->get_date_created() && $co->get_date_created()->date('Y-m') === $info['ym']);
+        if (!$is_cur_mo) {
+            continue;
+        }
+        if ($st === 'completed') {
+            $res['state'] = 'paid';
+            $res['order'] = $co;
+        } elseif ($st === 'processing' && $res['state'] !== 'paid') {
+            $res['state'] = 'processing';
+            $res['order'] = $co;
+        } elseif ($st === 'on-hold' && !in_array($res['state'], ['paid', 'processing'], true)) {
+            $res['state'] = 'on_hold';
+            $res['order'] = $co;
+        }
+    }
+    return $res;
+}
+
+/* Disable Shop / Single Product / Cart screens completely -> send logged-in users directly to Checkout (with 65 EUR fee loaded), block duplicate monthly checkout */
 add_action('template_redirect', function () {
-    if (!function_exists('WC') || !function_exists('is_woocommerce')) {
+    if (!function_exists('WC') || !function_exists('is_woocommerce') || wp_doing_ajax()) {
         return;
     }
     if (isset($_GET['ms_pay_fee'])) {
         if (!is_user_logged_in()) {
+            wp_safe_redirect(wc_get_page_permalink('myaccount'));
+            exit;
+        }
+        $mo = ms_get_user_current_month_order();
+        if ($mo['state'] !== 'due') {
+            $en = (marevstars_lang() === 'en');
+            if (function_exists('wc_add_notice')) {
+                wc_add_notice(
+                    $en
+                        ? 'Your fee for ' . $mo['info']['en'] . ' is already paid or in progress. Payment for ' . $mo['info']['next_en'] . ' opens on ' . $mo['info']['next_date'] . '.'
+                        : 'Таксата за ' . $mo['info']['bg'] . ' вече е платена или се обработва. Плащането за ' . $mo['info']['next_bg'] . ' се отключва на ' . $mo['info']['next_date'] . ' г.',
+                    'notice'
+                );
+            }
             wp_safe_redirect(wc_get_page_permalink('myaccount'));
             exit;
         }
@@ -956,6 +1040,11 @@ add_action('template_redirect', function () {
             wp_safe_redirect(wc_get_page_permalink('myaccount'));
             exit;
         }
+        $mo = ms_get_user_current_month_order();
+        if ($mo['state'] !== 'due') {
+            wp_safe_redirect(wc_get_page_permalink('myaccount'));
+            exit;
+        }
         $fee_id = function_exists('wc_get_product_id_by_sku') ? wc_get_product_id_by_sku('MS-FEE-65') : 0;
         if ($fee_id && WC()->cart && WC()->cart->is_empty()) {
             WC()->cart->add_to_cart($fee_id, 1);
@@ -963,9 +1052,27 @@ add_action('template_redirect', function () {
         wp_safe_redirect(wc_get_checkout_url());
         exit;
     }
-    if (!is_user_logged_in() && is_checkout()) {
-        wp_safe_redirect(wc_get_page_permalink('myaccount'));
-        exit;
+    if (is_checkout()) {
+        if (!is_user_logged_in()) {
+            wp_safe_redirect(wc_get_page_permalink('myaccount'));
+            exit;
+        }
+        if (!is_wc_endpoint_url('order-received') && !is_wc_endpoint_url('order-pay')) {
+            $mo = ms_get_user_current_month_order();
+            if ($mo['state'] !== 'due') {
+                $en = (marevstars_lang() === 'en');
+                if (function_exists('wc_add_notice')) {
+                    wc_add_notice(
+                        $en
+                            ? 'Your fee for ' . $mo['info']['en'] . ' is already paid or in progress. Payment for ' . $mo['info']['next_en'] . ' opens on ' . $mo['info']['next_date'] . '.'
+                            : 'Таксата за ' . $mo['info']['bg'] . ' вече е платена или се обработва. Плащането за ' . $mo['info']['next_bg'] . ' се отключва на ' . $mo['info']['next_date'] . ' г.',
+                        'notice'
+                    );
+                }
+                wp_safe_redirect(wc_get_page_permalink('myaccount'));
+                exit;
+            }
+        }
     }
 });
 
@@ -1016,54 +1123,47 @@ add_filter('woocommerce_checkout_fields', function ($fields) {
     return $fields;
 });
 
-/* Render Month Selector Tabs (December, January, etc.) at top of Checkout */
+/* Current Month Display (Locked strictly to current calendar month; next month opens on the 1st) */
 add_action('woocommerce_before_checkout_billing_form', function () {
-    $en = (marevstars_lang() === 'en');
-    $months_bg = [1 => 'Януари', 2 => 'Февруари', 3 => 'Март', 4 => 'Април', 5 => 'Май', 6 => 'Юни', 7 => 'Юли', 8 => 'Август', 9 => 'Септември', 10 => 'Октомври', 11 => 'Ноември', 12 => 'Декември'];
-    $months = [];
-    $base_ts = strtotime(date('Y-m-01'));
-    for ($i = 0; $i < 6; $i++) {
-        $ts = strtotime("+$i months", $base_ts);
-        $m_num = (int) date('n', $ts);
-        $yr    = date('Y', $ts);
-        $months[] = $en ? (date('F', $ts) . ' ' . $yr) : ($months_bg[$m_num] . ' ' . $yr);
-    }
-    $selected = $months[0];
+    $en   = (marevstars_lang() === 'en');
+    $info = ms_current_billing_month_info();
     ?>
     <div class="ms-checkout-months" id="ms-month-selector">
-        <p class="eyebrow"><?php echo $en ? 'Step 1 · Select Fee Month' : 'Стъпка 1 · Изберете месец за таксата'; ?></p>
-        <input type="hidden" name="ms_billing_month" id="ms_billing_month" value="<?php echo esc_attr($selected); ?>">
-        <div class="ms-month-tabs" role="radiogroup" aria-label="<?php echo $en ? 'Billing month' : 'Месец за плащане'; ?>">
-            <?php foreach ($months as $idx => $m_lbl) : ?>
-                <button type="button" class="ms-month-tab <?php echo ($idx === 0) ? 'is-active' : ''; ?>" data-month="<?php echo esc_attr($m_lbl); ?>">
-                    <?php echo esc_html($m_lbl); ?>
-                </button>
-            <?php endforeach; ?>
+        <p class="eyebrow"><?php echo $en ? 'Billing Period' : 'Месец за плащане'; ?></p>
+        <input type="hidden" name="ms_billing_month" id="ms_billing_month" value="<?php echo esc_attr($info['label']); ?>">
+        <div class="ms-month-tabs">
+            <span class="ms-month-tab is-active is-locked-current">
+                <?php echo esc_html($info['label']); ?>
+            </span>
+            <span class="ms-month-tab is-locked-next" title="<?php echo esc_attr($en ? 'Opens on ' . $info['next_date'] : 'Отключва се на ' . $info['next_date'] . ' г.'); ?>">
+                &#128274; <?php echo esc_html($info['next_label']); ?> · <?php echo $en ? 'Opens ' . esc_html($info['next_date']) : 'От ' . esc_html($info['next_date']) . ' г.'; ?>
+            </span>
         </div>
     </div>
-    <script>
-    (function(){
-      var wrap = document.getElementById('ms-month-selector');
-      if (!wrap) return;
-      var input = document.getElementById('ms_billing_month');
-      wrap.querySelectorAll('.ms-month-tab').forEach(function(btn){
-        btn.addEventListener('click', function(){
-          wrap.querySelectorAll('.ms-month-tab').forEach(function(b){ b.classList.remove('is-active'); });
-          btn.classList.add('is-active');
-          input.value = btn.getAttribute('data-month');
-        });
-      });
-    })();
-    </script>
     <?php
 });
 
-/* Save Month + Player + Age Group onto WooCommerce Order & Customer Note */
+/* Enforce Current Month only + Prevent Duplicate Payment for Same Month */
+add_action('woocommerce_after_checkout_validation', function ($data, $errors) {
+    $mo = ms_get_user_current_month_order();
+    if ($mo['state'] !== 'due') {
+        $en = (marevstars_lang() === 'en');
+        $errors->add(
+            'ms_duplicate_month',
+            $en
+                ? 'Your fee for ' . $mo['info']['en'] . ' is already paid or in progress. You cannot pay twice for the same month; next month opens on ' . $mo['info']['next_date'] . '.'
+                : 'Таксата за ' . $mo['info']['bg'] . ' вече е платена или се обработва. Не може да платите повторно за същия месец; следващият месец се отваря на ' . $mo['info']['next_date'] . ' г.'
+        );
+    }
+}, 10, 2);
+
+/* Save Current Month + Player + Age Group onto WooCommerce Order & Customer Note */
 add_action('woocommerce_checkout_create_order', function ($order, $data) {
-    $month  = sanitize_text_field($_POST['ms_billing_month'] ?? '');
+    $info   = ms_current_billing_month_info();
+    $month  = $info['label'];
     $player = sanitize_text_field($_POST['ms_player_name'] ?? '');
     $group  = sanitize_text_field($_POST['ms_age_group'] ?? '');
-    if ($month !== '')  $order->update_meta_data('_ms_billing_month', $month);
+    $order->update_meta_data('_ms_billing_month', $month);
     if ($player !== '') $order->update_meta_data('_ms_player_name', $player);
     if ($group !== '')  $order->update_meta_data('_ms_age_group', $group);
 
@@ -1150,7 +1250,7 @@ function ms_render_checkout_steps($active_step = 2) {
     $en = (marevstars_lang() === 'en');
     $acct_url = function_exists('wc_get_page_permalink') ? wc_get_page_permalink('myaccount') : home_url('/moyat-profil/');
     $steps = [
-        1 => ['label' => $en ? 'Select Month' : 'Избор на месец', 'href' => $acct_url],
+        1 => ['label' => $en ? 'Monthly Fee' : 'Месечна такса', 'href' => $acct_url],
         2 => ['label' => $en ? 'Details & Payment' : 'Данни и плащане', 'href' => ''],
         3 => ['label' => $en ? 'Confirmation' : 'Потвърждение', 'href' => ''],
     ];
