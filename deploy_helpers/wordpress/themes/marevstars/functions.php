@@ -169,7 +169,8 @@ add_shortcode('marevstars_players', function ($atts) {
         echo '</div>';
         wp_reset_postdata();
     } else {
-        echo '<p>Добавете играчи от Админ панела → <strong>Играчи → Добави играч</strong>.</p>';
+        $en_p = (marevstars_lang() === 'en');
+        echo '<p>' . ($en_p ? 'The squad roster is currently being updated.' : 'Картотеката на състезателите се обновява скоро.') . '</p>';
     }
     return ob_get_clean();
 });
@@ -195,10 +196,10 @@ function marevstars_render_fixture_cards($limit = 30) {
             $date  = get_post_meta($id, '_ms_date', true);
             $venue = get_post_meta($id, '_ms_venue', true);
             $score = trim((string) get_post_meta($id, '_ms_score', true));
-            $title = get_the_title();
-            $parts = preg_split('/\s+[-–]\s+/', $title, 2);
-            $home_team = $parts[0] ?? $title;
-            $away_team = $parts[1] ?? '';
+            $raw_title = html_entity_decode(get_the_title(), ENT_QUOTES, 'UTF-8');
+            $parts = preg_split('/\s+(?:-|–|—)\s+/u', $raw_title, 2);
+            $home_team = trim($parts[0] ?? $raw_title);
+            $away_team = trim($parts[1] ?? '');
             $is_home   = (mb_stripos($home_team, 'Марев') !== false || stripos($home_team, 'Marev') !== false);
             $score_lbl = $score !== '' ? $score : ($en ? 'Upcoming' : 'Предстои');
             ?>
@@ -210,15 +211,15 @@ function marevstars_render_fixture_cards($limit = 30) {
                     </span>
                 </div>
                 <div class="match-card-teams">
-                    <div class="match-team <?php echo (mb_stripos($home_team, 'Марев') !== false) ? 'is-club' : ''; ?>"><?php echo esc_html($home_team); ?></div>
+                    <div class="match-team <?php echo $is_home ? 'is-club' : ''; ?>"><?php echo esc_html($home_team); ?></div>
                     <div class="match-score-pill"><?php echo esc_html($score_lbl); ?></div>
                     <?php if ($away_team !== '') : ?>
-                        <div class="match-team <?php echo (mb_stripos($away_team, 'Марев') !== false) ? 'is-club' : ''; ?>"><?php echo esc_html($away_team); ?></div>
+                        <div class="match-team <?php echo (mb_stripos($away_team, 'Марев') !== false || stripos($away_team, 'Marev') !== false) ? 'is-club' : ''; ?>"><?php echo esc_html($away_team); ?></div>
                     <?php endif; ?>
                 </div>
                 <div class="match-card-foot">
                     <span><?php echo esc_html($date); ?></span>
-                    <span><?php echo esc_html($is_home ? ($venue ?: 'Спортпалас') : ($en ? 'Away' : 'Гостуване')); ?></span>
+                    <span><?php echo esc_html($venue ?: ($is_home ? 'Спортпалас' : ($en ? 'Away' : 'Гостуване'))); ?></span>
                 </div>
             </article>
             <?php
@@ -400,7 +401,9 @@ add_shortcode('marevstars_coaches', function () {
             'hi'   => $en ? '530 appearances for Cherno More · Club all-time record' : '530 мача за ПФК „Черно море“ · №1 в историята на клуба',
             'tags' => $en ? ['530 Cherno More apps', '16 Bulgaria senior caps', '3× Varna Player of the Year'] : ['530 мача за „Черно море“', '16 мача за България „А“', '3× Футболист на Варна'],
             'sum'  => $en ? 'Former defender and long-serving Cherno More player, with deep experience in youth development and women’s football.' : 'Бивш защитник и дългогодишен капитан на „Черно море“, с богат опит в клубната школа и женския футбол.',
-            'bio'  => $en ? 'Todor Boychev Marev holds Cherno More Varna’s top-flight appearance record (422 A-group matches, 530 total official matches) and earned 16 senior caps for Bulgaria.' : 'Тодор Бойчев Марев е легендарен български защитник, рекордьор по участия за ПФК „Черно море“ в А група (422 мача, общо 530 официални срещи) и трикратен „Футболист на Варна“.',
+            'bio'  => $en
+                ? 'Todor Boychev Marev is a legendary Bulgarian footballer and defender who holds Cherno More Varna’s top-flight appearance record with 422 matches. Born in 1953, he progressed through every youth level of the club before making his senior debut in 1972. He played 530 official matches for Cherno More in total - a national record for appearances with a single club. He earned 16 senior caps for Bulgaria and 36 for the youth national sides, and won Footballer of Varna in three consecutive seasons (1976, 1977, 1978). After retiring, he coached in Cherno More’s academy and led Grand Hotel Varna’s women’s team to two league titles.'
+                : 'Тодор Бойчев Марев е легендарен български футболист и защитник, рекордьор по участия за ПФК „Черно море“ (Варна) в А група с 422 мача. Роден е през 1953 г. и преминава през всички формации на „моряците“, като дебютира за мъжкия отбор през 1972 г. Изиграва общо 530 официални срещи за клуба, което е национален рекорд за мачове с един екип. В националния отбор на България записва 16 участия за „А“ тима и 36 за юношеските и младежки формации. Носител е на наградата „Футболист на Варна“ в три поредни сезона (1976, 1977, 1978). След края на състезателната си кариера се отдава на треньорска дейност в школата на „Черно море“ и успешно води дамския отбор „Грандхотел Варна“ до две шампионски титли.',
         ],
         [
             'img'  => 'marev.png',
@@ -409,7 +412,9 @@ add_shortcode('marevstars_coaches', function () {
             'hi'   => $en ? 'Maltese champion & Bulgaria futsal international' : 'Шампион на Малта и национал по футзал · Юноша на „Черно море“',
             'tags' => $en ? ['Maltese Champion', 'Bulgaria Futsal Int.', 'Cherno More Academy'] : ['Шампион на Малта', 'Национал по футзал', 'Юноша на „Черно море“'],
             'sum'  => $en ? 'Cherno More academy graduate with an accomplished career in football and futsal in Bulgaria and abroad.' : 'Юноша на „Черно море“ с дългогодишна кариера във футбола и футзала в България и чужбина.',
-            'bio'  => $en ? 'Born in Varna, Blagovest Marev played for Cherno More, Dobrudzha, Kaliakra, MFC Varna, Bitumina (Croatia), and Hibernians (Malta champion), plus the Bulgaria national futsal team.' : 'Роден във Варна, Благовест Марев играе за „Черно море“, „Добруджа“, „Калиакра“, МФК „Варна“, хърватския „Битумина“ и малтийския шампион „Хибърниънс“, както и за националния отбор по футзал.',
+            'bio'  => $en
+                ? 'Blagovest Todorov Marev was born on 21 April 1983 in Varna. A Cherno More academy graduate, he later played for Dobrudzha and Kaliakra. From 2007 to 2009 he was part of MFC Varna, one of Bulgaria’s leading futsal sides. In 2009–2010 he played for Bitumina in Croatia before returning to Bulgaria to represent Grand Pro, MFC Varna and Odessos Hidroremont. In 2013 he joined Hibernians in Malta, winning the Maltese championship, and played a key part in the Bulgarian national futsal team’s strongest era.'
+                : 'Благовест Тодоров Марев е роден на 21 април 1983 г. в град Варна. Юноша е на ПФК „Черно море“ (Варна), след което преминава през клубовете „Добруджа“ и „Калиакра“. От 2007 до 2009 г. е част от един от водещите български отбори по футзал - МФК „Варна“. През 2009-2010 г. се състезава за хърватския „Битумина“, а след завръщането си в България играе последователно за „Гранд Про“, МФК „Варна“ и „Одесос Хидроремонт“. През 2013 г. преминава в малтийския „Хибърниънс“, с който става шампион на Малта. С него са свързани и едни от най-големите успехи на националния ни отбор по футзал.',
         ],
         [
             'img'  => 'radev.png',
@@ -418,7 +423,9 @@ add_shortcode('marevstars_coaches', function () {
             'hi'   => $en ? 'Bulgarian U19 Champion & Cherno More Captain (2018)' : 'Шампион на България U19 и капитан на „Черно море“ (2018)',
             'tags' => $en ? ['Cherno More U19 Champion', 'Dobrudzha & Spartak Pleven', 'Chernomorets Balchik'] : ['Шампион U19 с „Черно море“', '„Добруджа“ и „Спартак“ (Пл)', '„Черноморец“ (Балчик)'],
             'sum'  => $en ? 'Central defender, Cherno More U19 national champion, with senior experience in Bulgaria’s Second and Third Leagues.' : 'Централен защитник, юноша и шампион на България с „Черно море“ U19, с опит във Втора и Трета лига.',
-            'bio'  => $en ? 'Born in 2000 in Varna, Yordan Radev captained Cherno More U19 to the 2018 national title and played senior football for Spartak Pleven, Dobrudzha, and Chernomorets Balchik.' : 'Йордан Ангелов Радев е юноша на „Черно море“, капитан на шампионския отбор до 19 г. (2018), играл за „Спартак“ (Плевен), „Добруджа“ и „Черноморец“ (Балчик).',
+            'bio'  => $en
+                ? 'Yordan Angelov Radev was born on 14 June 2000 in Varna and plays as a central defender. A product of Cherno More Varna’s academy, he captained the club’s U19 side to the Bulgarian national championship title in 2018. At senior level he gained experience on loan at Spartak Pleven and Dobrudzha Dobrich before becoming a key defensive regular for FC Chernomorets Balchik in Bulgaria’s Second and Third Leagues.'
+                : 'Йордан Ангелов Радев е роден на 14 юни 2000 г. във Варна и играе като централен защитник. Юноша е на ПФК „Черно море“ (Варна) и като капитан извежда отбора до 19 години до шампионската титла на България през 2018 г. В мъжкия футбол играе под наем за „Спартак“ (Плевен) и „Добруджа“ (Добрич), а след това се утвърждава като основен защитник на ФК „Черноморец“ (Балчик) във Втора и Трета лига.',
         ],
     ];
     ob_start();
@@ -596,3 +603,16 @@ add_filter('gettext', function ($translated, $text, $domain) {
     ];
     return $map[$text] ?? $translated;
 }, 10, 3);
+
+/* Auto-hide Players menu link while 0 published players exist */
+add_filter('wp_nav_menu_objects', function ($items) {
+    $counts = wp_count_posts('player');
+    $published = isset($counts->publish) ? (int) $counts->publish : 0;
+    if ($published > 0) {
+        return $items;
+    }
+    return array_values(array_filter($items, function ($item) {
+        $url = isset($item->url) ? (string) $item->url : '';
+        return (strpos($url, '/igrachi') === false && strpos($url, '/players') === false);
+    }));
+});
