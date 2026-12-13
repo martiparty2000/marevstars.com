@@ -618,9 +618,13 @@ h3 { font-size: 1.35rem; font-weight: 700; }
 .woocommerce .wc-proceed-to-checkout a.checkout-button { width: 100% !important; margin-bottom: 0 !important; }
 
 /* Checkout Dark Styling & Kill White Payment Speech Bubble */
-.woocommerce-checkout .col2-set { margin-bottom: 24px; }
-.woocommerce form .form-row label { color: #dce6ef; font-size: .86rem; font-weight: 600; margin-bottom: 4px; }
-.woocommerce form .form-row input.input-text, .woocommerce form .form-row textarea, .woocommerce form .form-row select, input[type="text"], input[type="email"], input[type="password"], input[type="tel"], select, textarea {
+.woocommerce-checkout .col2-set { margin-bottom: 26px; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.woocommerce-checkout .col2-set .col-1, .woocommerce-checkout .col2-set .col-2 { float: none !important; width: 100% !important; padding: 24px; border: 1px solid #2b4963; border-top: 3px solid var(--gold); border-radius: 10px; background: #0a1f32; }
+.woocommerce-checkout #order_review_heading { margin-top: 8px; margin-bottom: 14px; font-size: 1.75rem; }
+.woocommerce form .form-row { margin-bottom: 14px !important; }
+.woocommerce form .form-row label { display: block; color: #dce6ef; font-size: .86rem; font-weight: 600; margin-bottom: 6px; }
+.woocommerce form .form-row label.checkbox, .woocommerce form .form-row label.woocommerce-form__label-for-checkbox { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.woocommerce form .form-row input.input-text, .woocommerce form .form-row textarea, .woocommerce form .form-row select, input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="number"], select, textarea {
   padding: 11px 12px;
   border: 1px solid #355877;
   border-radius: 5px;
@@ -628,6 +632,21 @@ h3 { font-size: 1.35rem; font-weight: 700; }
   color: #ffffff;
   width: 100%;
 }
+input[type="checkbox"], input[type="radio"] { width: auto !important; accent-color: var(--gold); cursor: pointer; }
+.password-input { position: relative; display: block; width: 100%; }
+.woocommerce-form .show-password-input, .woocommerce form .show-password-input {
+  position: absolute !important;
+  right: 10px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  background: transparent !important;
+  border: 0 !important;
+  color: var(--gold) !important;
+  min-height: auto !important;
+  padding: 4px !important;
+  box-shadow: none !important;
+}
+.woocommerce-form .show-password-input::after, .woocommerce form .show-password-input::after { display: none !important; }
 .select2-container--default .select2-selection--single { background: #081827 !important; border: 1px solid #355877 !important; height: 44px !important; color: #fff !important; }
 .select2-container--default .select2-selection--single .select2-selection__rendered { color: #ffffff !important; line-height: 42px !important; }
 .select2-dropdown { background: #081827 !important; border-color: #355877 !important; color: #fff !important; }
@@ -676,9 +695,90 @@ h3 { font-size: 1.35rem; font-weight: 700; }
   border-top: 3px solid #e05263 !important;
   border-radius: 6px !important;
 }
-.woocommerce-MyAccount-navigation ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #091d2f; }
-.woocommerce-MyAccount-navigation li a { display: block; padding: 12px 15px; border-bottom: 1px solid var(--line); color: var(--text); text-decoration: none; font-weight: 600; }
-.woocommerce-MyAccount-navigation li.is-active a, .woocommerce-MyAccount-navigation li a:hover { background: rgba(231, 189, 83, .14); color: var(--gold); }
+/* Logged-in My Account 2-column Layout, Login/Register, Password, Addresses */
+body.logged-in.woocommerce-account .woocommerce {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.woocommerce-MyAccount-navigation { float: none !important; width: 100% !important; }
+.woocommerce-MyAccount-navigation ul { list-style: none; margin: 0; padding: 0; border: 1px solid #2b4963; border-radius: 8px; overflow: hidden; background: #091d2f; }
+.woocommerce-MyAccount-navigation li a { display: block; padding: 13px 16px; border-bottom: 1px solid #1e3a52; border-left: 3px solid transparent; color: var(--text); text-decoration: none; font-weight: 600; font-size: .92rem; }
+.woocommerce-MyAccount-navigation li:last-child a { border-bottom: 0; }
+.woocommerce-MyAccount-navigation li.is-active a, .woocommerce-MyAccount-navigation li a:hover { background: rgba(231, 189, 83, .12); color: var(--gold); border-left-color: var(--gold); }
+
+.woocommerce-MyAccount-content {
+  float: none !important;
+  width: 100% !important;
+  padding: 28px;
+  border: 1px solid #2b4963;
+  border-radius: 10px;
+  background: #0a1f32;
+}
+.woocommerce-MyAccount-content > p { color: var(--muted); }
+.woocommerce-MyAccount-content > p a { color: var(--gold); font-weight: 600; }
+
+/* Account Details & Password Change Fieldset */
+.woocommerce-EditAccountForm span em { display: block; margin-top: 4px; color: #8fa9bf; font-size: .8rem; font-style: normal; }
+.woocommerce-EditAccountForm fieldset {
+  margin: 26px 0 22px;
+  padding: 22px 24px;
+  border: 1px solid #2b4963;
+  border-top: 2px solid #4b9ac4;
+  border-radius: 8px;
+  background: #081827;
+}
+.woocommerce-EditAccountForm fieldset legend {
+  padding: 0 10px;
+  color: var(--gold);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+/* Billing Info / Addresses Tab */
+.woocommerce-Addresses .u-column1, .woocommerce-Addresses .u-column2 { float: none !important; width: 100% !important; }
+.woocommerce-Address {
+  padding: 22px 24px;
+  border: 1px solid #2b4963;
+  border-top: 3px solid var(--gold);
+  border-radius: 8px;
+  background: #081827;
+  max-width: 560px;
+}
+.woocommerce-Address-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid #1e3a52; }
+.woocommerce-Address-title h2, .woocommerce-Address-title h3 { margin: 0; font-size: 1.35rem; }
+.woocommerce-Address-title a.edit { padding: 6px 14px; border: 1px solid var(--gold); border-radius: 5px; color: var(--gold); font-size: .82rem; font-weight: 700; text-decoration: none; }
+.woocommerce-Address-title a.edit:hover { background: rgba(231, 189, 83, .14); }
+.woocommerce-Address address { font-style: normal; color: var(--muted); line-height: 1.7; }
+
+/* Login & Register Forms */
+.woocommerce-account .u-columns.col2-set {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.woocommerce-account .u-columns.col2-set .u-column1,
+.woocommerce-account .u-columns.col2-set .u-column2 {
+  float: none !important;
+  width: 100% !important;
+  padding: 28px;
+  border: 1px solid #2b4963;
+  border-top: 3px solid var(--gold);
+  border-radius: 10px;
+  background: #0a1f32;
+}
+.woocommerce-account form.login, .woocommerce-account form.register {
+  border: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+}
+.woocommerce-account .u-columns h2 { margin-bottom: 16px; }
+.woocommerce-LostPassword a { color: var(--gold); font-size: .88rem; }
 
 /* Restored Footer + Card Badges (always pinned at bottom) */
 .site-footer { background: #081a2a; border-top: 1px solid var(--line); color: var(--muted); font-size: .86rem; margin-top: auto; }
@@ -709,7 +809,10 @@ h3 { font-size: 1.35rem; font-weight: 700; }
   .match-strip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 960px) {
-  .hero-grid, .pitch-showcase, .schedule-grid, .private-panel, .contact-club-grid, .footer-inner { grid-template-columns: 1fr; }
+  .hero-grid, .pitch-showcase, .schedule-grid, .private-panel, .contact-club-grid, .footer-inner,
+  body.logged-in.woocommerce-account .woocommerce,
+  .woocommerce-checkout .col2-set,
+  .woocommerce-account .u-columns.col2-set { grid-template-columns: 1fr; }
   .hero-crest-stage { display: none; }
   .hero-strip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .offer-grid { grid-template-columns: 1fr; }

@@ -14,14 +14,17 @@ $en = (function_exists('marevstars_lang') && marevstars_lang() === 'en');
                 strpos($raw, '[marevstars_coaches]') !== false ||
                 strpos($raw, '[marevstars_contact]') !== false
             );
-            $is_grid_page = (
+            $is_open_layout_page = (
                 strpos($raw, '[marevstars_players]') !== false ||
-                strpos($raw, '[marevstars_fixtures]') !== false
+                strpos($raw, '[marevstars_fixtures]') !== false ||
+                strpos($raw, '[woocommerce_my_account]') !== false ||
+                strpos($raw, '[woocommerce_cart]') !== false ||
+                strpos($raw, '[woocommerce_checkout]') !== false
             );
         ?>
             <?php if ($is_full_club_page) : ?>
                 <?php the_content(); ?>
-            <?php elseif ($is_grid_page) : ?>
+            <?php elseif ($is_open_layout_page) : ?>
                 <header class="page-heading">
                     <p class="eyebrow"><?php echo $en ? 'Marev Stars FC · Varna' : 'ФК Марев Старс · Варна'; ?></p>
                     <h1><?php the_title(); ?></h1>

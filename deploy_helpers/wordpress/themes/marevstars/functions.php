@@ -620,9 +620,93 @@ add_filter('gettext', function ($translated, $text, $domain) {
         'Billing details'                           => 'Данни за фактуриране и връзка',
         'Additional information'                    => 'Информация за състезателя',
         'Order notes'                               => 'Име на детето, група и месец',
+        'Dashboard'                                 => 'Табло и такса',
+        'Orders'                                    => 'Моите плащания',
+        'Addresses'                                 => 'Данни за контакт',
+        'Account details'                           => 'Настройки на профила',
+        'Log out'                                   => 'Изход',
+        'First name'                                => 'Име',
+        'Last name'                                 => 'Фамилия',
+        'Display name'                              => 'Показвано име',
+        'Email address'                             => 'Имейл адрес',
+        'Password change'                           => 'Смяна на парола',
+        'Current password (leave blank to leave unchanged)' => 'Текуща парола (оставете празно, ако не я сменяте)',
+        'New password (leave blank to leave unchanged)'     => 'Нова парола (оставете празно, ако не я сменяте)',
+        'Confirm new password'                      => 'Потвърдете новата парола',
+        'Save changes'                              => 'Запази промените',
+        'Login'                                     => 'Вход',
+        'Register'                                  => 'Регистрация',
+        'Username or email address'                 => 'Потребител или имейл',
+        'Password'                                  => 'Парола',
+        'Remember me'                               => 'Запомни ме',
+        'Log in'                                    => 'Вход в профила',
+        'Lost your password?'                       => 'Забравена парола?',
+        'Billing address'                           => 'Данни за платец / контакт',
+        'You have not set up this type of address yet.' => 'Все още няма попълнени данни.',
+        'Edit'                                      => 'Редактирай',
+        'Add'                                       => 'Добави',
+        'Order'                                     => 'Поръчка',
+        'Date'                                      => 'Дата',
+        'Status'                                    => 'Статус',
+        'Actions'                                   => 'Действия',
+        'View'                                      => 'Преглед',
+        'No order has been made yet.'               => 'Все още няма направени плащания.',
+        'Browse products'                           => 'Към таксата за тренировки',
     ];
     return $map[$text] ?? $translated;
 }, 10, 3);
+
+/* Clean My Account tabs (remove Downloads, localize tab labels) */
+add_filter('woocommerce_account_menu_items', function ($items) {
+    unset($items['downloads']);
+    $en = (marevstars_lang() === 'en');
+    if (isset($items['dashboard']))    $items['dashboard']    = $en ? 'Dashboard & Fee' : 'Табло и такса';
+    if (isset($items['orders']))       $items['orders']       = $en ? 'My Payments' : 'Моите плащания';
+    if (isset($items['edit-address'])) $items['edit-address'] = $en ? 'Billing Info' : 'Данни за контакт';
+    if (isset($items['edit-account'])) $items['edit-account'] = $en ? 'Account Settings' : 'Настройки на профила';
+    if (isset($items['customer-logout'])) $items['customer-logout'] = $en ? 'Log out' : 'Изход';
+    return $items;
+}, 99);
+
+/* Keep only Billing info on Addresses tab (hide unused Shipping address card) */
+add_filter('woocommerce_my_account_get_addresses', function ($addresses) {
+    $en = (marevstars_lang() === 'en');
+    return ['billing' => $en ? 'Parent / Billing Details' : 'Данни на родител / платец'];
+});
+
+/* Allow saving Display Name / Password in Account Details even if First/Last name are not set yet */
+add_filter('woocommerce_save_account_details_required_fields', function ($required) {
+    unset($required['account_first_name'], $required['account_last_name']);
+    return $required;
+});
+
+/* Admin Orders Table: show Player / Group / Month note directly in WooCommerce -> Orders */
+$ms_add_player_col = function ($columns) {
+    $new = [];
+    foreach ($columns as $k => $v) {
+        $new[$k] = $v;
+        if ($k === 'order_number') {
+            $new['ms_player_note'] = 'Дете / Група / Месец';
+        }
+    }
+    return $new;
+};
+add_filter('manage_edit-shop_order_columns', $ms_add_player_col, 20);
+add_filter('manage_woocommerce_page_wc-orders_columns', $ms_add_player_col, 20);
+
+$ms_render_player_col = function ($col, $order_or_id) {
+    if ($col !== 'ms_player_note') {
+        return;
+    }
+    $order = is_object($order_or_id) ? $order_or_id : wc_get_order($order_or_id);
+    if (!$order) {
+        return;
+    }
+    $note = trim((string) $order->get_customer_note());
+    echo $note !== '' ? esc_html($note) : '<span style="color:#888;">—</span>';
+};
+add_action('manage_shop_order_posts_custom_column', $ms_render_player_col, 20, 2);
+add_action('manage_woocommerce_page_wc-orders_custom_column', $ms_render_player_col, 20, 2);
 
 add_filter('ngettext', function ($translated, $single, $plural, $number, $domain) {
     if ($domain !== 'woocommerce' || marevstars_lang() === 'en') {
