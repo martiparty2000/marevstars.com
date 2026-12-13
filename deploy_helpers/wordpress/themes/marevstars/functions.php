@@ -1270,7 +1270,7 @@ function ms_send_customer_status_notice($order_id, $type) {
 
     $mailer  = WC()->mailer();
     $wrapped = $mailer->wrap_message($heading, $body);
-    $mailer->send($to, $subject, $wrapped, "Content-Type: text/html; charset=UTF-8\r\n", '');
+    $mailer->send($to, $subject, $wrapped, "Content-Type: text/html; charset=UTF-8\r\n", []);
 }
 
 add_action('woocommerce_order_status_cancelled', function ($order_id) {
@@ -1293,7 +1293,7 @@ add_filter('woocommerce_email_enabled_customer_completed_order', $ms_skip_cash_e
 add_filter('woocommerce_email_enabled_customer_invoice', $ms_skip_cash_email, 10, 2);
 add_filter('woocommerce_email_enabled_new_order', $ms_skip_cash_email, 10, 2);
 add_filter('woocommerce_email_enabled_customer_on_hold_order', function ($enabled, $order) {
-    return ($order && is_a($order, 'WC_Order') && $order->get_payment_method() === 'cod' && !is_admin()) ? false : $enabled;
+    return $enabled;
 }, 10, 2);
 
 /* Admin/Coach-Only Test Online Card Gateway (to test card receipt emails before myPOS live keys) */
