@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_DIR="/opt/marevstars"
+WP_DIR="/var/www/marevstars_wp"
+ENV_FILE="${REPO_DIR}/.env"
+THEME_SRC="${REPO_DIR}/deploy_helpers/wordpress/themes/marevstars"
+THEME_DST="${WP_DIR}/wp-content/themes/marevstars"
+
+echo "==> 1. Syncing theme files (including WooCommerce overrides)..."
+mkdir -p "${THEME_DST}" "${THEME_DST}/woocommerce/myaccount"
+cp -rf "${THEME_SRC}/"* "${THEME_DST}/"
+
+echo "==> 2. Reading /opt/marevstars/.env safely and configuring WP Mail SMTP..."
+if [[ -f "${ENV_FILE}" ]]; then
+  set -a
+  # Strip any Windows CR before sourcing
+  source <(tr -d '\r' < "${ENV_FILE}")
+  set +a
+fi
+
+echo "    EMAIL_HOST=${EMAIL_HOST:-<EMPTY>}"
+echo "    EMAIL_PORT=${EMAIL_PORT:-<EMPTY>}"
+echo "    EMAIL_HOST_USER=${EMAIL_HOST_USER:-<EMPTY>}"
+echo "    EMAIL_HOST_PASSWORD_SET=$([ -n "${EMAIL_HOST_PASSWORD:-}" ] && echo YES || echo NO)"
+
+if [[ -n "${EMAIL_HOST:-}" && -n "${EMAIL_HOST_PASSWORD:-}" ]]; then
+  SMTP_PORT="${EMAIL_PORT:-587}"
+  SMTP_SSL="tls"
+  [[ "${SMTP_PORT}" == "465" ]] && SMTP_SSL="ssl"
+
+  wp config set WPMS_ON true --raw --path="${WP_DIR}" --allow-root
+  wp config set WPMS_MAILER "smtp" --path="${WP_DIR}" --allow-root
+  wp config set WPMS_SMTP_HOST "${EMAIL_HOST}" --path="${WP_DIR}" --allow-root
+  wp config set WPMS_SMTP_PORT "${SMTP_PORT}" --raw --path="${WP_DIR}" --allow-root
+  wp config set WPMS_SSL "${SMTP_SSL}" --path="${WP_DIR}" --allow-root
+  wp config set WPMS_SMTP_AUTH true --raw --path="${WP_DIR}" --allow-root
+  wp config set WPMS_SMTP_AUTOTLS true --raw --path="${WP_DIR}" --allow-root
+  wp config set WPMS_SMTP_USER "${EMAIL_HOST_USER:-resend}" --path="${WP_DIR}" --allow-root
+  wp config set WPMS_SMTP_PASS "${EMAIL_HOST_PASSWORD}" --path="${WP_DIR}" --allow-root
+  wp config set WPMS_MAIL_FROM "support@marevstars.com" --path="${WP_DIR}" --allow-root
+  wp config set WPMS_MAIL_FROM_NAME "ФК Марев Старс" --path="${WP_DIR}" --allow-root
+  wp config set WPMS_MAIL_FROM_FORCE true --raw --path="${WP_DIR}" --allow-root
+  wp config set WPMS_MAIL_FROM_NAME_FORCE true --raw --path="${WP_DIR}" --allow-root
+fi
+
+wp plugin is-active wp-mail-smtp --path="${WP_DIR}" --allow-root || wp plugin install wp-mail-smtp --activate --path="${WP_DIR}" --allow-root
+
+echo "==> 3. Running seed & fixing file permissions..."
+wp eval-file "${REPO_DIR}/deploy_helpers/wordpress/seed_marevstars_wp.php" --path="${WP_DIR}" --allow-root
+chown -R www-data:www-data "${WP_DIR}"
+
+echo "==> 4. Restarting PHP-FPM so wp-config.php opcache refreshes immediately..."
+PHP_FPM_SERVICE=$(systemctl list-units --type=service --all 'php*-fpm*' --no-legend | awk '{print $1}' | head -n1 || true)
+if [[ -n "${PHP_FPM_SERVICE}" ]]; then
+  systemctl restart "${PHP_FPM_SERVICE}"
+fi
+
+echo "==> 5. Testing live WP Mail SMTP email delivery..."
+wp eval '
+add_action("wp_mail_failed", function($err){ echo "WP_MAIL_ERROR: " . $err->get_error_message() . PHP_EOL; });
+$res = wp_mail("martin.dimitrov1020@gmail.com", "Marev Stars SMTP Test", "Test email via WP Mail SMTP.");
+echo "wp_mail result: " . ($res ? "TRUE (SENT)" : "FALSE (FAILED)") . PHP_EOL;
+' --path="${WP_DIR}" --allow-root

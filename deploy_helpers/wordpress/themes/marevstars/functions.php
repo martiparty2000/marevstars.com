@@ -760,31 +760,6 @@ add_filter('woocommerce_add_to_cart_redirect', function () {
     return function_exists('wc_get_checkout_url') ? wc_get_checkout_url() : home_url('/porachka/');
 });
 
-/* Show sleek 65 EUR Monthly Fee Pass directly inside My Account dashboard */
-add_action('woocommerce_account_dashboard', function () {
-    $en      = (marevstars_lang() === 'en');
-    $pay_url = add_query_arg('ms_pay_fee', '1', home_url('/'));
-    ?>
-    <div class="fee-pass-card">
-        <div class="fee-pass-meta">
-            <p class="eyebrow"><?php echo $en ? 'Monthly Academy Pass' : 'Месечен тренировъчен абонамент'; ?></p>
-            <h2><?php echo $en ? 'Monthly Training Fee' : 'Месечна тренировъчна такса'; ?></h2>
-            <p>
-                <?php echo $en
-                    ? 'Covers all scheduled group sessions for the selected month (ages 7-12 or 13-16) at Studentska Sports Ground.'
-                    : 'Покрива всички групови тренировки за избрания месец (група 7-12 г. или 13-16 г.) на СК „Студентска“.'; ?>
-            </p>
-        </div>
-        <div class="fee-pass-action">
-            <div class="fee-pass-price">65,00 &euro; <small>/ <?php echo $en ? 'month' : 'месец'; ?></small></div>
-            <a class="button" href="<?php echo esc_url($pay_url); ?>">
-                <?php echo $en ? 'Pay Monthly Fee' : 'Плати месечна такса'; ?> →
-            </a>
-        </div>
-    </div>
-    <?php
-});
-
 /* Clean product thumbnail / icon clutter when no product photo is uploaded */
 add_filter('woocommerce_cart_item_thumbnail', function ($thumb, $cart_item) {
     $pid = $cart_item['product_id'] ?? 0;
