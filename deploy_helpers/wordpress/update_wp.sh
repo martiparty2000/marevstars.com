@@ -58,6 +58,8 @@ fi
 wp plugin is-active wp-mail-smtp --path="${WP_DIR}" --allow-root || wp plugin install wp-mail-smtp --activate --path="${WP_DIR}" --allow-root
 wp plugin is-active two-factor --path="${WP_DIR}" --allow-root && wp plugin deactivate two-factor --path="${WP_DIR}" --allow-root || true
 wp plugin is-active simple-cloudflare-turnstile --path="${WP_DIR}" --allow-root || wp plugin install simple-cloudflare-turnstile --activate --path="${WP_DIR}" --allow-root
+wp plugin is-active nashenski-commerce --path="${WP_DIR}" --allow-root || wp plugin install nashenski-commerce --activate --path="${WP_DIR}" --allow-root || true
+echo "    PHP=$(php -r 'echo PHP_VERSION;') XMLWriter=$(php -r 'echo class_exists("XMLWriter") ? "YES" : "NO";')"
 
 echo "==> 3. Running seed & fixing file permissions..."
 wp eval-file "${REPO_DIR}/deploy_helpers/wordpress/seed_marevstars_wp.php" --path="${WP_DIR}" --allow-root

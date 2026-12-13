@@ -499,7 +499,94 @@ if ($ts_key !== '' && $ts_secret !== '') {
     echo "[seed] WARN: TURNSTILE_SITEKEY / TURNSTILE_SECRET not found in environment.\n";
 }
 
-// 9. General WordPress Polish (Permalinks + Bulgaria timezone)
+// 9. Pre-configure Nashenski Commerce (Bulgarian Ordinance N-18 XML & myPOS mapping, keeping Checkout clean)
+if (class_exists('Nashenski\\Core\\Settings')) {
+    $nc_modules = array_replace((array) get_option('nashenski_modules', []), [
+        'econt'       => 'no',
+        'speedy'      => 'no',
+        'boxnow'      => 'no',
+        'pigeon'      => 'no',
+        'documents'   => 'yes',
+        'quick_order' => 'no',
+        'carts'       => 'no',
+        'coupons'     => 'no',
+        'language'    => 'bg',
+    ]);
+    update_option('nashenski_modules', $nc_modules, true);
+
+    $nc_checks = array_replace((array) get_option('nashenski_checks', []), [
+        'nekorekten'    => 'no',
+        'connectix'     => 'no',
+        'nepostop'      => 'no',
+        'orders_column' => 'no',
+        'at_checkout'   => 'no',
+    ]);
+    update_option('nashenski_checks', $nc_checks, true);
+
+    $nc_checkout = array_replace((array) get_option('nashenski_checkout', []), [
+        'countries'              => 'woocommerce',
+        'latin_addresses'        => 'off',
+        'classic_order_comments' => 'default',
+    ]);
+    update_option('nashenski_checkout', $nc_checkout, true);
+
+    $nc_store_existing = (array) get_option('nashenski_store', []);
+    $nc_store_defaults = [
+        'company_name'     => 'Сдружение „Футболен клуб Марев Старс“',
+        'company_id'       => '177117526',
+        'vat_exempt_113_9' => 'yes',
+        'phone'            => '+359 899 173 417',
+        'town'             => 'Варна',
+        'email'            => 'support@marevstars.com',
+        'domain'           => 'https://marevstars.com',
+    ];
+    foreach ($nc_store_defaults as $k => $v) {
+        if (!isset($nc_store_existing[$k]) || trim((string) $nc_store_existing[$k]) === '') {
+            $nc_store_existing[$k] = $v;
+        }
+    }
+    update_option('nashenski_store', $nc_store_existing, true);
+
+    $nc_docs_existing = (array) get_option('nashenski_documents', []);
+    $nc_docs_defaults = [
+        'invoices'     => 'no',
+        'invoice_mode' => 'request_nra',
+        'issue_on'     => 'order_completed',
+        'due_days'     => '0',
+        'amount_words' => 'yes',
+    ];
+    foreach ($nc_docs_defaults as $k => $v) {
+        if (!isset($nc_docs_existing[$k]) || $nc_docs_existing[$k] === '') {
+            $nc_docs_existing[$k] = $v;
+        }
+    }
+    update_option('nashenski_documents', $nc_docs_existing, true);
+
+    $nc_nra_existing = (array) get_option('nashenski_nra', []);
+    $nc_nra_defaults = [
+        'audit_file'            => 'yes',
+        'vat_group'             => 'a',
+        'refund_method'         => '2',
+        'monthly_email'         => 'no',
+        'payment_mypos_virtual' => '2',
+        'refund_mypos_virtual'  => '2',
+        'payment_cod'           => '5',
+        'refund_cod'            => '3',
+    ];
+    foreach ($nc_nra_defaults as $k => $v) {
+        if (!isset($nc_nra_existing[$k]) || $nc_nra_existing[$k] === '') {
+            $nc_nra_existing[$k] = $v;
+        }
+    }
+    update_option('nashenski_nra', $nc_nra_existing, true);
+
+    if (!get_option('nashenski_counter_invoice')) {
+        update_option('nashenski_counter_invoice', '1', false);
+    }
+    echo "[seed] Nashenski Commerce (N-18 XML & myPOS NRA mapping) configured.\n";
+}
+
+// 10. General WordPress Polish (Permalinks + Bulgaria timezone)
 update_option('blogname', 'ФК Марев Старс');
 update_option('blogdescription', 'Детско-юношеска футболна школа Варна');
 update_option('timezone_string', 'Europe/Sofia');
