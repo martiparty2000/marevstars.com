@@ -223,6 +223,7 @@ update_option('woocommerce_email_base_color', '#144d7e');
 update_option('woocommerce_email_background_color', '#ffffff');
 update_option('woocommerce_email_body_background_color', '#ffffff');
 update_option('woocommerce_email_text_color', '#111827');
+update_option('woocommerce_feature_email_improvements_enabled', 'no');
 
 foreach (['woocommerce_new_order_settings', 'woocommerce_customer_processing_order_settings', 'woocommerce_customer_completed_order_settings', 'woocommerce_customer_on_hold_order_settings'] as $em_opt_key) {
     $em_opt = get_option($em_opt_key, []);

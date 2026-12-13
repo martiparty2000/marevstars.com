@@ -56,7 +56,7 @@ if [[ -n "${EMAIL_HOST:-}" && -n "${EMAIL_HOST_PASSWORD:-}" ]]; then
 fi
 
 wp plugin is-active wp-mail-smtp --path="${WP_DIR}" --allow-root || wp plugin install wp-mail-smtp --activate --path="${WP_DIR}" --allow-root
-wp plugin is-active two-factor --path="${WP_DIR}" --allow-root || wp plugin install two-factor --activate --path="${WP_DIR}" --allow-root
+wp plugin is-active two-factor --path="${WP_DIR}" --allow-root && wp plugin deactivate two-factor --path="${WP_DIR}" --allow-root || true
 wp plugin is-active simple-cloudflare-turnstile --path="${WP_DIR}" --allow-root || wp plugin install simple-cloudflare-turnstile --activate --path="${WP_DIR}" --allow-root
 
 echo "==> 3. Running seed & fixing file permissions..."

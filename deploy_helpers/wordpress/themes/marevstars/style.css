@@ -1032,9 +1032,49 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .admin-news-info h3 a { text-decoration: none; color: #ffffff; }
 .admin-news-info h3 a:hover { color: var(--gold); }
 .admin-news-info p.small { margin: 0 0 10px; line-height: 1.45; }
-.status-badge { display: inline-block; padding: 4px 9px; border-radius: 4px; font-size: .74rem; font-weight: 700; white-space: nowrap; }
+.status-badge { display: inline-block; padding: 4px 10px; border-radius: 4px; font-size: .75rem; font-weight: 700; white-space: nowrap; }
 .status-paid { background: #1b4b36; color: #b7f0d2; }
+.status-pending { background: #4a3d1a; color: #f6dc8d; }
 .status-unpaid { background: #432329; color: #f7c0c7; }
+.ms-done-tag { color: #7ae2a8; font-size: .84rem; font-weight: 700; white-space: nowrap; }
+.club-surface table.shop_table { border-collapse: collapse; width: 100%; border: 0; }
+.club-surface table.shop_table thead th { padding: 11px 14px; font-size: .74rem; text-transform: uppercase; letter-spacing: .06em; color: #8da9c2; background: #081827; border-bottom: 1px solid #244059; text-align: left; }
+.club-surface table.shop_table tbody td { padding: 14px 14px; border-bottom: 1px solid #193249; vertical-align: middle; font-size: .88rem; color: #dce6ef; line-height: 1.45; }
+.club-surface table.shop_table tbody tr:last-child td { border-bottom: 0; }
+
+/* Custom Club 2FA Screen & Promo Code Inside Order Summary */
+.ms-2fa-input { text-align: center !important; font-family: 'Barlow Condensed', monospace !important; font-size: 2rem !important; font-weight: 800 !important; letter-spacing: .38em !important; padding: 12px 16px !important; }
+.ms-2fa-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 18px; padding-top: 16px; border-top: 1px solid #1e3a52; }
+.ms-promo-row td { padding: 14px 16px !important; background: #081827 !important; border-top: 1px solid #1e3a52 !important; }
+.ms-promo-box label { display: block; font-size: .8rem; font-weight: 700; color: #9ab2c7; margin-bottom: 8px; }
+.ms-promo-controls { display: flex; gap: 8px; align-items: center; }
+.ms-promo-controls input { flex: 1 1 auto; min-width: 0; padding: 9px 12px !important; }
+.ms-promo-controls .button { min-height: 42px; padding: 8px 16px; white-space: nowrap; flex-shrink: 0; }
+.ms-promo-msg { margin-top: 10px; }
+.ms-promo-msg .woocommerce-message, .ms-promo-msg .woocommerce-error { margin: 0 !important; padding: 10px 14px 10px 36px !important; font-size: .84rem !important; }
+
+/* Tabbed Clickable Split Support Inbox */
+.ms-subtabs-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+.ms-subtabs-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.ms-subtab { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid #2b4c69; border-radius: 7px; background: #081827; color: var(--muted); font-size: .84rem; font-weight: 700; text-decoration: none; }
+.ms-subtab:hover { border-color: var(--gold); color: #ffffff; }
+.ms-subtab.is-active { background: rgba(231, 189, 83, .14); border-color: rgba(231, 189, 83, .6); color: var(--gold); }
+.ms-subtab.is-active .tab-count { background: var(--gold); border-color: var(--gold); color: var(--navy); }
+.ms-inbox-search { display: flex; gap: 8px; align-items: center; }
+.ms-inbox-search input { width: 230px; max-width: 100%; padding: 8px 12px; border: 1px solid #355775; border-radius: 6px; background: #081827; color: #fff; font-size: .84rem; }
+.ms-inbox-split { display: grid; grid-template-columns: minmax(280px, 370px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.ms-inbox-list-panel { padding: 16px; }
+.ms-inbox-list { display: grid; gap: 8px; max-height: 620px; overflow-y: auto; }
+.ms-inbox-row { display: block; padding: 12px 14px; border: 1px solid #1e3a52; border-left: 3px solid transparent; border-radius: 7px; background: #081827; text-decoration: none; transition: border-color .15s ease, background .15s ease; }
+.ms-inbox-row:hover { border-color: #3a6083; background: #0b2033; }
+.ms-inbox-row.is-active { border-color: rgba(231, 189, 83, .55); border-left-color: var(--gold); background: rgba(231, 189, 83, .08); }
+.ms-inbox-row-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; }
+.ms-inbox-row-top strong { color: #ffffff; font-size: .86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-inbox-row-top time { color: #8da9c2; font-size: .74rem; white-space: nowrap; }
+.ms-inbox-row-subj { color: var(--gold); font-size: .84rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 2px; }
+.ms-inbox-row small { color: #8da9c2; font-size: .75rem; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-inbox-reader { min-height: 360px; }
+
 .inline-reset { margin: 0; padding: 0; border: 0; }
 .inline-reset summary { padding: 5px 10px; border: 1px solid #486883; border-radius: 4px; background: #0b2033; color: var(--text); font-size: .76rem; font-weight: 700; list-style: none; cursor: pointer; display: inline-block; }
 .inline-reset summary:hover { border-color: var(--gold); color: var(--gold); }
@@ -1057,7 +1097,7 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .ms-msg.is-staff { border-left: 3px solid var(--pitch); background: #0a2232; }
 .ms-msg strong { display: block; font-size: .84rem; color: var(--gold); margin-bottom: 4px; }
 .ms-msg strong small { color: #8da9c2; font-weight: 400; }
-.ms-msg p { margin: 0; color: #dce6ef; font-size: .92rem; }
+.ms-msg p { margin: 0; color: #dce6ef; font-size: .92rem; overflow-wrap: anywhere; }
 .ms-reply-form textarea { width: 100%; min-height: 90px; box-sizing: border-box; padding: 10px 12px; border: 1px solid #355775; border-radius: 6px; background: #071625; color: #f4f7fa; margin-bottom: 10px; }
 .ms-admin-list { display: grid; gap: 10px; }
 .ms-admin-list-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid #1e3a52; border-radius: 6px; background: #081827; }
@@ -1075,7 +1115,8 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
   .woocommerce-account .u-columns.col2-set,
   .ms-portal-row2,
   .ms-account-shortcuts,
-  .admin-workspace { grid-template-columns: 1fr; }
+  .admin-workspace,
+  .ms-inbox-split { grid-template-columns: 1fr; }
   .admin-sticky-side { position: static; }
   .club-stat-strip-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .woocommerce-MyAccount-navigation, .woocommerce-MyAccount-content,
@@ -1109,7 +1150,9 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
   .hero-grid { padding-top: 38px; padding-bottom: 38px; }
   .hero-strip-grid, .match-strip-grid, .coach-grid, .info-cards-grid, .faq-grid, .news-grid, .card-grid-2, .card-grid-3, .woocommerce ul.products, .club-stat-strip-4, .admin-news-item { grid-template-columns: 1fr !important; }
   .admin-news-thumb { width: 100%; height: 150px; }
-  .admin-tab-btn { flex: 1 1 auto; justify-content: center; padding: 8px 12px; font-size: .82rem; }
+  .admin-tab-btn, .ms-subtab { flex: 1 1 auto; justify-content: center; padding: 8px 12px; font-size: .82rem; }
+  .ms-inbox-search { width: 100%; }
+  .ms-inbox-search input { flex: 1; }
   .club-surface { padding: 16px; }
   .hero-strip-grid > div { padding: 14px 0; border-right: 0; border-bottom: 1px solid #1a3348; }
   .hero-strip-grid > div:not(:first-child) { padding-left: 0; }

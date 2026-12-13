@@ -684,6 +684,158 @@ add_filter('woocommerce_save_account_details_required_fields', function ($requir
     return $required;
 });
 
+/* Native Marev Stars Club Email 2FA (replaces plain wp-login.php Two-Factor screen cleanly) */
+add_action('plugins_loaded', function () {
+    if (class_exists('Two_Factor_Core')) {
+        remove_action('wp_login', ['Two_Factor_Core', 'wp_login'], 10);
+    }
+}, 99);
+
+function ms_user_has_2fa($user_id) {
+    if (get_user_meta($user_id, '_ms_2fa_enabled', true) === 'yes') {
+        return true;
+    }
+    $tfa = get_user_meta($user_id, '_two_factor_enabled_providers', true);
+    return is_array($tfa) && !empty($tfa);
+}
+
+function ms_set_user_2fa($user_id, $enabled) {
+    if ($enabled) {
+        update_user_meta($user_id, '_ms_2fa_enabled', 'yes');
+        update_user_meta($user_id, '_two_factor_enabled_providers', ['Two_Factor_Email']);
+        update_user_meta($user_id, '_two_factor_provider', 'Two_Factor_Email');
+    } else {
+        delete_user_meta($user_id, '_ms_2fa_enabled');
+        delete_user_meta($user_id, '_two_factor_enabled_providers');
+        delete_user_meta($user_id, '_two_factor_provider');
+    }
+}
+
+add_action('wp_loaded', function () {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' || !function_exists('wc_get_page_permalink')) {
+        return;
+    }
+    $acct_url = wc_get_page_permalink('myaccount');
+
+    // Step 2A: Verify 6-digit club 2FA code submitted on /moyat-profil/
+    if (isset($_POST['ms_2fa_action']) && $_POST['ms_2fa_action'] === 'verify') {
+        if (!isset($_POST['ms_2fa_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['ms_2fa_nonce'])), 'ms_2fa_act')) {
+            wc_add_notice('Невалиден ключ за сигурност. Опитайте отново.', 'error');
+            return;
+        }
+        $token = sanitize_text_field(wp_unslash($_POST['ms_2fa_token'] ?? ''));
+        $code  = preg_replace('/\D+/', '', (string) wp_unslash($_POST['ms_2fa_code'] ?? ''));
+        $state = $token ? get_transient('ms_2fa_' . $token) : false;
+
+        if (!is_array($state) || empty($state['user_id']) || empty($state['code_hash'])) {
+            wp_safe_redirect(add_query_arg('ms_2fa_err', 'expired', $acct_url));
+            exit;
+        }
+        if ((int) ($state['attempts'] ?? 0) >= 5) {
+            delete_transient('ms_2fa_' . $token);
+            wp_safe_redirect(add_query_arg('ms_2fa_err', 'expired', $acct_url));
+            exit;
+        }
+        if ($code === '' || !wp_check_password($code, $state['code_hash'])) {
+            $state['attempts'] = (int) ($state['attempts'] ?? 0) + 1;
+            set_transient('ms_2fa_' . $token, $state, 600);
+            wp_safe_redirect(add_query_arg(['ms_2fa' => $token, 'ms_2fa_err' => 'invalid'], $acct_url));
+            exit;
+        }
+
+        $uid      = (int) $state['user_id'];
+        $remember = !empty($state['remember']);
+        delete_transient('ms_2fa_' . $token);
+        wp_set_current_user($uid);
+        wp_set_auth_cookie($uid, $remember);
+        $user = get_userdata($uid);
+        if ($user) {
+            do_action('wp_login', $user->user_login, $user);
+        }
+        wp_safe_redirect($acct_url);
+        exit;
+    }
+
+    // Step 2B: Resend fresh 6-digit code
+    if (isset($_POST['ms_2fa_action']) && $_POST['ms_2fa_action'] === 'resend') {
+        if (!isset($_POST['ms_2fa_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['ms_2fa_nonce'])), 'ms_2fa_act')) {
+            return;
+        }
+        $token = sanitize_text_field(wp_unslash($_POST['ms_2fa_token'] ?? ''));
+        $state = $token ? get_transient('ms_2fa_' . $token) : false;
+        if (is_array($state) && !empty($state['user_id'])) {
+            $u = get_userdata((int) $state['user_id']);
+            if ($u) {
+                $new_code = (string) wp_rand(100000, 999999);
+                $state['code_hash'] = wp_hash_password($new_code);
+                $state['attempts']  = 0;
+                set_transient('ms_2fa_' . $token, $state, 600);
+                wp_mail(
+                    $u->user_email,
+                    'Код за потвърждение — ФК Марев Старс',
+                    "Здравейте,\n\nВашият нов 6-цифрен код за вход в клубния портал е:\n\n{$new_code}\n\nКодът е валиден 10 минути. Ако не сте правили опит за вход, сменете паролата си.\n\nПоздрави,\nФК Марев Старс · Варна"
+                );
+                wp_safe_redirect(add_query_arg(['ms_2fa' => $token, 'ms_2fa_resent' => '1'], $acct_url));
+                exit;
+            }
+        }
+        wp_safe_redirect(add_query_arg('ms_2fa_err', 'expired', $acct_url));
+        exit;
+    }
+
+    // Step 1: Intercept WooCommerce login form before WC_Form_Handler::process_login (runs at priority 20)
+    if (!empty($_POST['login']) && !empty($_POST['woocommerce-login-nonce'])) {
+        $nonce_val = sanitize_text_field(wp_unslash($_POST['woocommerce-login-nonce']));
+        if (!wp_verify_nonce($nonce_val, 'woocommerce-login')) {
+            return;
+        }
+        $creds = [
+            'user_login'    => trim((string) wp_unslash($_POST['username'] ?? '')),
+            'user_password' => (string) wp_unslash($_POST['password'] ?? ''),
+            'remember'      => !empty($_POST['rememberme']),
+        ];
+        if (is_email($creds['user_login'])) {
+            $u_by_email = get_user_by('email', $creds['user_login']);
+            if ($u_by_email) {
+                $creds['user_login'] = $u_by_email->user_login;
+            }
+        }
+        // Prevent WooCommerce from double-running authenticate (and burning single-use Turnstile token)
+        unset($_POST['login']);
+
+        $user = wp_authenticate($creds['user_login'], $creds['user_password']);
+        if (is_wp_error($user)) {
+            wc_add_notice($user->get_error_message(), 'error');
+            return;
+        }
+
+        if (ms_user_has_2fa($user->ID)) {
+            $code  = (string) wp_rand(100000, 999999);
+            $token = wp_generate_password(24, false, false);
+            set_transient('ms_2fa_' . $token, [
+                'user_id'   => (int) $user->ID,
+                'code_hash' => wp_hash_password($code),
+                'remember'  => !empty($creds['remember']),
+                'attempts'  => 0,
+            ], 600);
+            wp_mail(
+                $user->user_email,
+                'Код за вход в профила — ФК Марев Старс',
+                "Здравейте,\n\nВашият 6-цифрен код за потвърждение при вход е:\n\n{$code}\n\nКодът е валиден 10 минути.\n\nПоздрави,\nФК Марев Старс · Варна"
+            );
+            wp_safe_redirect(add_query_arg('ms_2fa', $token, $acct_url));
+            exit;
+        }
+
+        wp_set_current_user($user->ID);
+        wp_set_auth_cookie($user->ID, !empty($creds['remember']));
+        do_action('wp_login', $user->user_login, $user);
+        $redir = !empty($_POST['redirect']) ? wp_validate_redirect(wp_unslash($_POST['redirect']), $acct_url) : $acct_url;
+        wp_safe_redirect($redir);
+        exit;
+    }
+}, 15);
+
 add_action('wp_loaded', function () {
     if (isset($_POST['action']) && $_POST['action'] === 'save_account_details') {
         $p1 = trim((string) ($_POST['password_1'] ?? ''));
@@ -906,16 +1058,62 @@ add_action('woocommerce_order_details_before_order_table', function ($order) {
     echo '</div>';
 });
 
-/* Hide Coupons bar automatically when 0 coupons exist */
-add_filter('woocommerce_coupons_enabled', function ($enabled) {
-    if (!$enabled) return false;
-    $coupons = get_posts(['post_type' => 'shop_coupon', 'post_status' => 'publish', 'posts_per_page' => 1, 'fields' => 'ids']);
-    return !empty($coupons);
+/* Move Promo Code inside "Вашата поръчка" (#order_review) instead of separate top bar */
+remove_action('woocommerce_before_checkout_form', 'woocommerce_checkout_coupon_form', 10);
+add_filter('woocommerce_coupons_enabled', '__return_true', 99);
+
+add_action('woocommerce_review_order_after_order_total', function () {
+    $en = (marevstars_lang() === 'en');
+    ?>
+    <tr class="ms-promo-row">
+        <td colspan="2">
+            <div class="ms-promo-box">
+                <label for="ms_checkout_promo"><?php echo $en ? 'Promo code' : 'Промо код (ако имате)'; ?></label>
+                <div class="ms-promo-controls">
+                    <input type="text" id="ms_checkout_promo" class="input-text" placeholder="<?php echo esc_attr($en ? 'Enter code' : 'Въведете код'); ?>" autocomplete="off">
+                    <button type="button" id="ms_apply_promo_btn" class="button button-outline"><?php echo $en ? 'Apply' : 'Приложи'; ?></button>
+                </div>
+                <div id="ms_promo_msg" class="ms-promo-msg" aria-live="polite"></div>
+            </div>
+            <script>
+            (function(){
+              var btn = document.getElementById('ms_apply_promo_btn');
+              var inp = document.getElementById('ms_checkout_promo');
+              var msg = document.getElementById('ms_promo_msg');
+              if (!btn || !inp || btn.dataset.bound) return;
+              btn.dataset.bound = '1';
+              btn.addEventListener('click', function(){
+                var code = (inp.value || '').trim();
+                if (!code) { inp.focus(); return; }
+                btn.disabled = true;
+                var nonce = (window.wc_checkout_params && wc_checkout_params.apply_coupon_nonce) || '';
+                var url = (window.wc_checkout_params && wc_checkout_params.wc_ajax_url)
+                  ? wc_checkout_params.wc_ajax_url.toString().replace('%%endpoint%%', 'apply_coupon')
+                  : '?wc-ajax=apply_coupon';
+                var body = new URLSearchParams({ security: nonce, coupon_code: code });
+                fetch(url, { method: 'POST', credentials: 'same-origin', headers: {'Content-Type':'application/x-www-form-urlencoded'}, body: body.toString() })
+                  .then(function(r){ return r.text(); })
+                  .then(function(html){
+                    if (msg) msg.innerHTML = html;
+                    if (window.jQuery) jQuery(document.body).trigger('update_checkout');
+                  })
+                  .finally(function(){ btn.disabled = false; });
+              });
+            })();
+            </script>
+        </td>
+    </tr>
+    <?php
 });
 
-/* Clean White Emails (No top logo, no dark/yellow header box, no Get the app, no congrats) */
+/* Clean Emails & Order Receipts: No top logo, no dark banner, no broken product icon/SKU, auto-complete paid online orders */
+add_filter('wc_product_sku_enabled', '__return_false');
 add_filter('woocommerce_email_mobile_messaging', '__return_empty_string');
 add_filter('woocommerce_email_header_image_url', '__return_empty_string');
+add_filter('woocommerce_feature_email_improvements_enabled', '__return_false');
+add_filter('woocommerce_payment_complete_order_status', function ($status, $order_id, $order) {
+    return 'completed';
+}, 20, 3);
 
 add_filter('woocommerce_email_additional_content_new_order', '__return_empty_string');
 add_filter('woocommerce_email_additional_content_customer_processing_order', '__return_empty_string');
@@ -936,8 +1134,17 @@ add_filter('woocommerce_email_heading_new_order', function ($heading, $order) {
 
 add_filter('woocommerce_email_order_items_args', function ($args) {
     $args['show_image'] = false;
+    $args['show_sku']   = false;
     return $args;
-});
+}, 999);
+
+add_filter('woocommerce_order_item_thumbnail', '__return_empty_string', 999);
+add_filter('woocommerce_order_item_permalink', function ($link, $item, $order) {
+    if (did_action('woocommerce_email_header') > did_action('woocommerce_email_footer')) {
+        return '';
+    }
+    return $link;
+}, 999, 3);
 
 /* ONLY send order emails for online card payments (disable all order emails for Cash 'cod') */
 $ms_skip_cash_email = function ($enabled, $order) {
@@ -1019,7 +1226,8 @@ add_filter('woocommerce_email_styles', function ($css) {
         #body_content_inner table.td td, #body_content_inner table.td th { padding: 10px 12px !important; border: 1px solid #e2e8f0 !important; text-align: left !important; background-color: #ffffff !important; }
         #body_content_inner table.td thead th { background-color: #f8fafc !important; font-size: 12px !important; text-transform: uppercase !important; letter-spacing: .04em !important; color: #475569 !important; }
         #body_content_inner .address { padding: 12px 14px !important; border: 1px solid #e2e8f0 !important; border-radius: 6px !important; background-color: #ffffff !important; color: #111827 !important; font-style: normal !important; line-height: 1.55 !important; }
-        #body_content_inner a, .link { color: #144d7e !important; font-weight: 700 !important; }
+        #body_content_inner a, .link { color: #144d7e !important; font-weight: 700 !important; text-decoration: none !important; }
+        #body_content_inner table.td img, .wc-order-item-thumbnail, td img { display: none !important; width: 0 !important; height: 0 !important; visibility: hidden !important; }
         #template_footer td { color: #64748b !important; font-size: 12px !important; line-height: 1.5 !important; padding: 14px 28px !important; background-color: #ffffff !important; border-top: 1px solid #e2e8f0 !important; }
     ';
 });
@@ -1041,6 +1249,10 @@ add_filter('wp_mail', function ($args) {
         $args['message'] = preg_replace('/<p[^>]*>\s*Поздравления за продажбата!\s*<\/p>/iu', '', $args['message']);
         $args['message'] = str_replace('Поздравления за продажбата!', '', $args['message']);
 
+        // Strip broken placeholder images / product links in WooCommerce order emails
+        $args['message'] = preg_replace('/<img[^>]+woocommerce-placeholder[^>]*>/i', '', $args['message']);
+        $args['message'] = preg_replace('/<div[^>]*email-order-item-thumbnail[^>]*>[\s\S]*?<\/div>/i', '', $args['message']);
+
         // Replace WooCommerce default purple with clean club navy/blue
         $args['message'] = str_ireplace(
             ['#7f54b3', '#96588a', '#720eec', '#852be2', '#6e479c'],
@@ -1048,23 +1260,17 @@ add_filter('wp_mail', function ($args) {
             $args['message']
         );
 
-        // Never expose personal email in outgoing system/order emails
+        // Replace personal Gmail in footer/support boilerplates ONLY (never overwrite real customer $args['to']!)
         $args['message'] = preg_replace(
-            '/(?:<a[^>]*>)?martin\.dimitrov1020@gmail\.com(?:<\/a>)?/i',
-            '<a href="mailto:support@marevstars.com" style="color:#144d7e;font-weight:700;text-decoration:none;">support@marevstars.com</a>',
+            '/(contact us at[^<\n]*)(?:<a[^>]*>)?martin\.dimitrov1020@gmail\.com(?:<\/a>)?/i',
+            '$1<a href="mailto:support@marevstars.com" style="color:#144d7e;font-weight:700;text-decoration:none;">support@marevstars.com</a>',
             $args['message']
         );
 
-        // Route any email addressed only to personal Gmail (e.g. WooCommerce fallback) to support@marevstars.com
-        if (!empty($args['to'])) {
-            $to_list = is_array($args['to']) ? $args['to'] : [$args['to']];
-            $args['to'] = array_map(function ($addr) {
-                return (stripos((string) $addr, 'martin.dimitrov1020@gmail.com') !== false) ? 'support@marevstars.com' : $addr;
-            }, $to_list);
-        }
-
-        // Format plain-text WordPress core / 2FA / Support emails into clean crisp white-paper HTML (black text on pure white)
-        $headers_str = is_array($args['headers'] ?? '') ? implode("\n", $args['headers']) : (string) ($args['headers'] ?? '');
+        // Format plain-text WordPress / 2FA / Support emails into clean crisp white-paper HTML (black text on white)
+        $raw_headers = $args['headers'] ?? [];
+        $headers_arr = is_array($raw_headers) ? $raw_headers : array_filter(array_map('trim', explode("\n", str_replace("\r\n", "\n", (string) $raw_headers))));
+        $headers_str = implode("\n", $headers_arr);
         $is_html     = (stripos($headers_str, 'text/html') !== false) || (stripos($args['message'], '<html') !== false) || (stripos($args['message'], '<table') !== false);
         if (!$is_html) {
             $body_html = nl2br(make_clickable(esc_html(trim($args['message']))));
@@ -1074,11 +1280,12 @@ add_filter('wp_mail', function ($args) {
                 . '<div style="color:#111827;">' . $body_html . '</div>'
                 . '<div style="margin-top:24px;padding-top:14px;border-top:1px solid #e2e8f0;font-size:12px;color:#475569;">ФК Марев Старс · Варна · support@marevstars.com · +359 899 173 417</div>'
                 . '</div></body></html>';
-            if (is_array($args['headers'] ?? null)) {
-                $args['headers'][] = 'Content-Type: text/html; charset=UTF-8';
-            } else {
-                $args['headers'] = trim($headers_str . "\nContent-Type: text/html; charset=UTF-8");
-            }
+            // Replace any prior Content-Type header instead of adding a duplicate
+            $headers_arr = array_values(array_filter($headers_arr, function ($h) {
+                return stripos(trim($h), 'Content-Type:') !== 0;
+            }));
+            $headers_arr[]   = 'Content-Type: text/html; charset=UTF-8';
+            $args['headers'] = $headers_arr;
         }
     }
     return $args;
