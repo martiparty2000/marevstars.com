@@ -1153,7 +1153,12 @@ add_filter('woocommerce_email_heading_customer_processing_order', function ($hea
 }, 10, 2);
 
 add_filter('woocommerce_email_heading_customer_completed_order', function ($heading, $order) {
-    return (marevstars_lang() === 'en') ? 'Monthly Training Fee Receipt' : 'Разписка за месечна такса';
+    return (marevstars_lang() === 'en') ? 'Monthly Training Fee Completed' : 'Месечната такса е отчетена и приключена';
+}, 10, 2);
+
+add_filter('woocommerce_email_subject_customer_completed_order', function ($subject, $order) {
+    $num = $order ? (' #' . $order->get_order_number()) : '';
+    return (marevstars_lang() === 'en') ? ('Marev Stars FC - Fee Completed' . $num) : ('ФК Марев Старс - Таксата е приключена' . $num);
 }, 10, 2);
 
 add_filter('woocommerce_email_heading_new_order', function ($heading, $order) {
@@ -1253,21 +1258,30 @@ add_filter('woocommerce_email_styles', function ($css) {
         #body_content_inner table.td { border-collapse: collapse !important; width: 100% !important; margin: 12px 0 16px !important; border: 1px solid #e2e8f0 !important; }
         #body_content_inner table.td td, #body_content_inner table.td th { padding: 10px 12px !important; border: 1px solid #e2e8f0 !important; text-align: left !important; background-color: #ffffff !important; }
         #body_content_inner table.td thead th { background-color: #f8fafc !important; font-size: 12px !important; text-transform: uppercase !important; letter-spacing: .04em !important; color: #475569 !important; }
-        #body_content_inner .address { padding: 12px 14px !important; border: 1px solid #e2e8f0 !important; border-radius: 6px !important; background-color: #ffffff !important; color: #111827 !important; font-style: normal !important; line-height: 1.55 !important; }
+        #body_content_inner .address { padding: 12px 14px !important; border: 1px solid #e2e8f0 !important; border-radius: 6px !important; background-color: #ffffff !important; color: #111827 !important; font-style: normal !important; line-height: 1.6 !important; }
+        #body_content_inner .address a { display: block !important; margin-top: 4px !important; }
         #body_content_inner a, .link { color: #144d7e !important; font-weight: 700 !important; text-decoration: none !important; }
         #body_content_inner table.td img, .wc-order-item-thumbnail, td img { display: none !important; width: 0 !important; height: 0 !important; visibility: hidden !important; }
         #template_footer td { color: #64748b !important; font-size: 12px !important; line-height: 1.5 !important; padding: 14px 28px !important; background-color: #ffffff !important; border-top: 1px solid #e2e8f0 !important; }
     ';
 });
 
-/* Clean duplicate Varna lines in formatted addresses */
+/* Clean duplicate Varna lines in formatted addresses (My Account & Order Emails) */
 add_filter('woocommerce_formatted_address_force_country_display', '__return_false');
-add_filter('woocommerce_my_account_my_address_formatted_address', function ($args, $customer_id, $name) {
-    if (!empty($args['city']) && !empty($args['state']) && mb_strtolower(trim($args['state'])) === 'varna' && mb_strtolower(trim($args['city'])) === 'варна') {
+$ms_dedupe_varna = function ($args) {
+    $city  = mb_strtolower(trim((string) ($args['city'] ?? '')));
+    $state = mb_strtolower(trim((string) ($args['state'] ?? '')));
+    if (($city === 'варна' || $city === 'varna') && ($state === 'varna' || $state === 'варна' || $state === 'bg-03')) {
         $args['state'] = '';
     }
     return $args;
+};
+add_filter('woocommerce_my_account_my_address_formatted_address', function ($args, $customer_id, $name) use ($ms_dedupe_varna) {
+    return $ms_dedupe_varna($args);
 }, 10, 3);
+add_filter('woocommerce_order_formatted_billing_address', function ($args, $order) use ($ms_dedupe_varna) {
+    return $ms_dedupe_varna($args);
+}, 10, 2);
 
 add_filter('wp_mail', function ($args) {
     if (!empty($args['message']) && is_string($args['message'])) {

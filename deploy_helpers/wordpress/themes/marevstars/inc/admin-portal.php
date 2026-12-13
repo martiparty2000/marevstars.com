@@ -561,6 +561,54 @@ add_action('template_redirect', function () {
     }
 });
 
+/* Live AJAX Polling for Real-Time Inbox Tickets & Fee Orders (Zero Full-Page Refresh) */
+add_action('wp_ajax_ms_portal_poll', function () {
+    if (!ms_user_is_staff()) {
+        wp_send_json_error(['error' => 'forbidden'], 403);
+    }
+    global $wpdb;
+    $t_tickets = $wpdb->prefix . 'ms_support_tickets';
+    $t_msgs    = $wpdb->prefix . 'ms_support_messages';
+    $rows      = $wpdb->get_results("SELECT status, updated_at FROM {$t_tickets} WHERE direction <> 'outbound' ORDER BY id DESC LIMIT 100");
+    $waiting = 0; $in_prog = 0; $archived = 0;
+    if (is_array($rows)) {
+        foreach ($rows as $r) {
+            if ($r->status === 'archived') $archived++;
+            elseif ($r->status === 'in_progress') $in_prog++;
+            else $waiting++;
+        }
+    }
+    $max_t   = (int) $wpdb->get_var("SELECT COALESCE(MAX(id), 0) FROM {$t_tickets}");
+    $max_m   = (int) $wpdb->get_var("SELECT COALESCE(MAX(id), 0) FROM {$t_msgs}");
+    $max_upd = (string) $wpdb->get_var("SELECT COALESCE(MAX(updated_at), '') FROM {$t_tickets}");
+
+    $orders  = function_exists('wc_get_orders') ? wc_get_orders(['type' => 'shop_order', 'limit' => 80, 'orderby' => 'date', 'order' => 'DESC']) : [];
+    $pending_fees = 0; $completed_fees = 0;
+    $fee_sig_parts = [];
+    if (is_array($orders)) {
+        foreach ($orders as $o) {
+            if (!is_object($o) || !method_exists($o, 'get_status')) continue;
+            $s = $o->get_status();
+            if ($s === 'completed') $completed_fees++;
+            else $pending_fees++;
+            if (count($fee_sig_parts) < 15) {
+                $fee_sig_parts[] = $o->get_id() . ':' . $s;
+            }
+        }
+    }
+
+    wp_send_json_success([
+        'waiting_inbox'     => $waiting,
+        'in_progress_inbox' => $in_prog,
+        'archived_inbox'    => $archived,
+        'pending_fees'      => $pending_fees,
+        'completed_fees'    => $completed_fees,
+        'total_fees'        => $pending_fees + $completed_fees,
+        'inbox_sig'         => $max_t . '|' . $max_m . '|' . $waiting . '|' . $in_prog . '|' . $max_upd,
+        'fees_sig'          => implode(',', $fee_sig_parts),
+    ]);
+});
+
 /* Shortcode: [marevstars_admin_portal] */
 add_shortcode('marevstars_admin_portal', function () {
     if (!ms_user_is_staff()) {
@@ -640,6 +688,7 @@ add_shortcode('marevstars_admin_portal', function () {
                 <p class="club-panel-sub">Отчетен месец: <strong><?php echo esc_html($cur_label); ?></strong> · Поддръжка: support@marevstars.com</p>
             </div>
             <div class="portal-header-actions">
+                <span class="ms-live-pill" id="ms-live-pill" title="Автоматично обновяване при нови имейли и поръчки"><i aria-hidden="true"></i> На живо</span>
                 <a class="button button-outline" href="<?php echo esc_url(admin_url()); ?>">WP Табло (Играчи / Мачове) ↗</a>
             </div>
         </header>
@@ -662,7 +711,7 @@ add_shortcode('marevstars_admin_portal', function () {
             </div>
             <div class="club-stat-cell">
                 <span>Входящи запитвания</span>
-                <strong><?php echo count($inbound_grouped['waiting']); ?></strong>
+                <strong id="ms-stat-waiting"><?php echo count($inbound_grouped['waiting']); ?></strong>
                 <small>Чакат отговор</small>
             </div>
         </section>
@@ -695,7 +744,7 @@ add_shortcode('marevstars_admin_portal', function () {
                 <span>Профили и 2FA</span><span class="tab-count"><?php echo count($all_users); ?></span>
             </a>
             <a class="admin-tab-btn <?php echo $tab === 'inbox' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg('tab', 'inbox', $base_url)); ?>">
-                <span>Входящи имейли</span><span class="tab-count"><?php echo count($inbound_grouped['waiting']); ?></span>
+                <span>Входящи имейли</span><span class="tab-count" id="ms-tab-inbox-cnt"><?php echo count($inbound_grouped['waiting']); ?></span>
             </a>
             <a class="admin-tab-btn <?php echo $tab === 'compose' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg('tab', 'compose', $base_url)); ?>">
                 <span>Изпрати имейл (support@)</span><span class="tab-count"><?php echo count($outbound_list); ?></span>
@@ -704,7 +753,7 @@ add_shortcode('marevstars_admin_portal', function () {
                 <span>Новини</span><span class="tab-count"><?php echo count($news_posts); ?></span>
             </a>
             <a class="admin-tab-btn <?php echo $tab === 'fees' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg('tab', 'fees', $base_url)); ?>">
-                <span>Плащания</span><span class="tab-count"><?php echo count($recent_orders); ?></span>
+                <span>Плащания</span><span class="tab-count" id="ms-tab-fees-cnt"><?php echo count($recent_orders); ?></span>
             </a>
         </nav>
 
@@ -857,6 +906,7 @@ add_shortcode('marevstars_admin_portal', function () {
             </div>
 
         <?php elseif ($tab === 'inbox') : ?>
+            <div id="ms-inbox-live-zone">
             <?php
             $box       = sanitize_key($_GET['box'] ?? 'waiting');
             if (!in_array($box, ['waiting', 'in_progress', 'archived'], true)) {
@@ -1006,6 +1056,7 @@ add_shortcode('marevstars_admin_portal', function () {
               });
             });
             </script>
+            </div>
 
         <?php elseif ($tab === 'compose') : ?>
             <div class="admin-workspace">
@@ -1232,6 +1283,7 @@ add_shortcode('marevstars_admin_portal', function () {
             </script>
 
         <?php elseif ($tab === 'fees') : ?>
+            <div id="ms-fees-live-zone">
             <?php
             $fee_filter = sanitize_key($_GET['f'] ?? 'pending');
             if (!in_array($fee_filter, ['pending', 'completed', 'all'], true)) {
@@ -1320,7 +1372,83 @@ add_shortcode('marevstars_admin_portal', function () {
                     </div>
                 <?php endif; ?>
             </section>
+            </div>
         <?php endif; ?>
+        <script>
+        (function(){
+          var pollUrl = <?php echo wp_json_encode(admin_url('admin-ajax.php?action=ms_portal_poll')); ?>;
+          var curTab  = <?php echo wp_json_encode($tab); ?>;
+          var lastInboxSig = null;
+          var lastFeesSig  = null;
+          var isBusy = false;
+
+          function updateBadges(d){
+            var elWait = document.getElementById('ms-stat-waiting');
+            var elInb  = document.getElementById('ms-tab-inbox-cnt');
+            var elFee  = document.getElementById('ms-tab-fees-cnt');
+            if (elWait && typeof d.waiting_inbox !== 'undefined') elWait.textContent = d.waiting_inbox;
+            if (elInb  && typeof d.waiting_inbox !== 'undefined') elInb.textContent  = d.waiting_inbox;
+            if (elFee  && typeof d.total_fees !== 'undefined')    elFee.textContent  = d.total_fees;
+          }
+
+          function swapZone(zoneId, preserveTextareaId){
+            var zone = document.getElementById(zoneId);
+            if (!zone || isBusy) return;
+            var ta = preserveTextareaId ? document.getElementById(preserveTextareaId) : null;
+            var draftVal = ta ? ta.value : '';
+            var wasFocused = ta && (document.activeElement === ta);
+            isBusy = true;
+            fetch(window.location.href, { credentials: 'same-origin' })
+              .then(function(r){ return r.text(); })
+              .then(function(html){
+                var doc = new DOMParser().parseFromString(html, 'text/html');
+                var nextZone = doc.getElementById(zoneId);
+                if (!nextZone) return;
+                if (wasFocused && draftVal) {
+                  // Only refresh left list & message bubbles so typing is never interrupted
+                  var curList = zone.querySelector('.ms-inbox-list-panel');
+                  var newList = nextZone.querySelector('.ms-inbox-list-panel');
+                  if (curList && newList) curList.innerHTML = newList.innerHTML;
+                  var curThread = zone.querySelector('.ms-ticket-thread');
+                  var newThread = nextZone.querySelector('.ms-ticket-thread');
+                  if (curThread && newThread) curThread.innerHTML = newThread.innerHTML;
+                } else {
+                  zone.innerHTML = nextZone.innerHTML;
+                  zone.querySelectorAll('.ms-chip-btn').forEach(function(btn){
+                    btn.addEventListener('click', function(){
+                      var t = document.querySelector(btn.getAttribute('data-target'));
+                      if (t) { t.value = btn.getAttribute('data-text'); t.focus(); }
+                    });
+                  });
+                }
+              })
+              .catch(function(){})
+              .finally(function(){ isBusy = false; });
+          }
+
+          setInterval(function(){
+            if (document.hidden) return;
+            fetch(pollUrl, { credentials: 'same-origin', cache: 'no-store' })
+              .then(function(r){ return r.json(); })
+              .then(function(res){
+                if (!res || !res.success || !res.data) return;
+                var d = res.data;
+                updateBadges(d);
+                if (lastInboxSig === null) { lastInboxSig = d.inbox_sig; }
+                else if (d.inbox_sig !== lastInboxSig) {
+                  lastInboxSig = d.inbox_sig;
+                  if (curTab === 'inbox') swapZone('ms-inbox-live-zone', 'ms-reply-txt');
+                }
+                if (lastFeesSig === null) { lastFeesSig = d.fees_sig; }
+                else if (d.fees_sig !== lastFeesSig) {
+                  lastFeesSig = d.fees_sig;
+                  if (curTab === 'fees') swapZone('ms-fees-live-zone', null);
+                }
+              })
+              .catch(function(){});
+          }, 5000);
+        })();
+        </script>
         <?php
         return ob_get_clean();
     } catch (\Throwable $e) {

@@ -8,7 +8,7 @@ THEME_SRC="${REPO_DIR}/deploy_helpers/wordpress/themes/marevstars"
 THEME_DST="${WP_DIR}/wp-content/themes/marevstars"
 
 echo "==> 1. Syncing theme files (including WooCommerce overrides & Admin Portal)..."
-mkdir -p "${THEME_DST}" "${THEME_DST}/woocommerce/myaccount" "${THEME_DST}/inc"
+mkdir -p "${THEME_DST}" "${THEME_DST}/woocommerce/myaccount" "${THEME_DST}/woocommerce/emails" "${THEME_DST}/inc"
 cp -rf "${THEME_SRC}/"* "${THEME_DST}/"
 
 echo "==> 1b. Checking PHP syntax on synced theme files..."
