@@ -953,42 +953,42 @@ add_filter('woocommerce_email_enabled_customer_invoice', $ms_skip_cash_email, 10
 add_filter('woocommerce_email_enabled_new_order', $ms_skip_cash_email, 10, 2);
 
 /* Admin/Coach-Only Test Online Card Gateway (to test card receipt emails before myPOS live keys) */
-add_action('plugins_loaded', function () {
+add_filter('woocommerce_payment_gateways', function ($gateways) {
     if (!class_exists('WC_Payment_Gateway')) {
-        return;
-    }
-    class WC_Gateway_MS_Card_Test extends WC_Payment_Gateway {
-        public function __construct() {
-            $this->id                 = 'ms_card_test';
-            $this->method_title       = 'Тестово картово плащане (myPOS Test)';
-            $this->method_description = 'Видимо само за администратор/треньор за тест на онлайн имейли преди активиране на myPOS.';
-            $this->has_fields         = false;
-            $this->title              = 'Тестово картово плащане (само за тест)';
-            $this->description        = 'Симулира успешно онлайн плащане с карта (видимо само за админ/треньор).';
-            $this->enabled            = 'yes';
-            $this->init_settings();
-        }
-        public function is_available() {
-            return function_exists('ms_user_is_staff') && ms_user_is_staff();
-        }
-        public function process_payment($order_id) {
-            $order = wc_get_order($order_id);
-            if ($order) {
-                $order->payment_complete('TEST-CARD-' . $order_id);
-                if (function_exists('WC') && WC()->cart) {
-                    WC()->cart->empty_cart();
-                }
-            }
-            return [
-                'result'   => 'success',
-                'redirect' => $this->get_return_url($order),
-            ];
-        }
-    }
-    add_filter('woocommerce_payment_gateways', function ($gateways) {
-        $gateways[] = 'WC_Gateway_MS_Card_Test';
         return $gateways;
-    });
+    }
+    if (!class_exists('WC_Gateway_MS_Card_Test')) {
+        class WC_Gateway_MS_Card_Test extends WC_Payment_Gateway {
+            public function __construct() {
+                $this->id                 = 'ms_card_test';
+                $this->method_title       = 'Тестово картово плащане (myPOS Test)';
+                $this->method_description = 'Видимо само за администратор/треньор за тест на онлайн имейли преди активиране на myPOS.';
+                $this->has_fields         = false;
+                $this->title              = 'Тестово картово плащане (само за тест)';
+                $this->description        = 'Симулира успешно онлайн плащане с карта и изпраща имейл потвърждение (видимо само за админ/треньор).';
+                $this->enabled            = 'yes';
+                $this->init_settings();
+            }
+            public function is_available() {
+                return function_exists('ms_user_is_staff') && ms_user_is_staff();
+            }
+            public function process_payment($order_id) {
+                $order = wc_get_order($order_id);
+                if ($order) {
+                    $order->payment_complete('TEST-CARD-' . $order_id);
+                    if (function_exists('WC') && WC()->cart) {
+                        WC()->cart->empty_cart();
+                    }
+                }
+                return [
+                    'result'   => 'success',
+                    'redirect' => $this->get_return_url($order),
+                ];
+            }
+        }
+    }
+    $gateways[] = 'WC_Gateway_MS_Card_Test';
+    return $gateways;
 });
 
 add_filter('woocommerce_email_from_name', function () {

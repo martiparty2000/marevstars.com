@@ -80,7 +80,12 @@ add_action('init', function () {
         return;
     }
 
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+    $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+    if ($method === 'GET' || $method === 'HEAD') {
+        wp_safe_redirect(home_url('/admin-portal/'));
+        exit;
+    }
+    if ($method !== 'POST') {
         status_header(405);
         exit('Method Not Allowed');
     }
@@ -333,6 +338,7 @@ add_shortcode('marevstars_admin_portal', function () {
         return '<div class="entry-card"><h2>Админ панел (само за треньори и ръководство)</h2><p style="margin:12px 0 18px;color:var(--muted);">Влезте с вашия служебен профил.</p><a class="button" href="' . esc_url($login) . '">Вход в профил →</a></div>';
     }
 
+    try {
     global $wpdb;
     $t_tickets = $wpdb->prefix . 'ms_support_tickets';
     $t_msgs    = $wpdb->prefix . 'ms_support_messages';
@@ -341,15 +347,24 @@ add_shortcode('marevstars_admin_portal', function () {
     $base_url  = get_permalink();
 
     $tickets = $wpdb->get_results("SELECT * FROM {$t_tickets} ORDER BY updated_at DESC LIMIT 60");
+    if (!is_array($tickets)) {
+        $tickets = [];
+    }
     $grouped = ['waiting' => [], 'in_progress' => [], 'archived' => []];
     foreach ($tickets as $tk) {
         $st = isset($grouped[$tk->status]) ? $tk->status : 'waiting';
         $grouped[$st][] = $tk;
     }
 
-    $recent_orders = function_exists('wc_get_orders') ? wc_get_orders(['limit' => 25, 'orderby' => 'date', 'order' => 'DESC']) : [];
+    $recent_orders = function_exists('wc_get_orders') ? wc_get_orders(['type' => 'shop_order', 'limit' => 25, 'orderby' => 'date', 'order' => 'DESC']) : [];
+    if (!is_array($recent_orders)) {
+        $recent_orders = [];
+    }
     $parent_emails = [];
     foreach ($recent_orders as $ro) {
+        if (!is_object($ro) || !method_exists($ro, 'get_billing_email')) {
+            continue;
+        }
         $em = $ro->get_billing_email();
         if ($em) {
             $parent_emails[$em] = trim($ro->get_formatted_billing_full_name() . ' (' . $em . ')');
@@ -552,6 +567,9 @@ add_shortcode('marevstars_admin_portal', function () {
                         </thead>
                         <tbody>
                             <?php foreach ($recent_orders as $ord) :
+                                if (!is_object($ord) || !method_exists($ord, 'get_order_number')) {
+                                    continue;
+                                }
                                 $st = $ord->get_status();
                                 $paid = in_array($st, ['completed', 'processing'], true);
                             ?>
@@ -583,4 +601,10 @@ add_shortcode('marevstars_admin_portal', function () {
     <?php endif; ?>
     <?php
     return ob_get_clean();
+    } catch (\Throwable $e) {
+        if (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        return '<div class="entry-card"><h2>Админ панел — грешка при зареждане</h2><p>' . esc_html($e->getMessage()) . '</p></div>';
+    }
 });

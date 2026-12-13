@@ -11,6 +11,9 @@ echo "==> 1. Syncing theme files (including WooCommerce overrides & Admin Portal
 mkdir -p "${THEME_DST}" "${THEME_DST}/woocommerce/myaccount" "${THEME_DST}/inc"
 cp -rf "${THEME_SRC}/"* "${THEME_DST}/"
 
+echo "==> 1b. Checking PHP syntax on synced theme files..."
+find "${THEME_DST}" -name "*.php" -exec php -l {} \; >/dev/null
+
 echo "==> 2. Reading /opt/marevstars/.env safely and configuring WP Mail SMTP + Support Webhook..."
 if [[ -f "${ENV_FILE}" ]]; then
   set -a
@@ -66,6 +69,7 @@ if [[ -n "${PHP_FPM_SERVICE}" ]]; then
   systemctl restart "${PHP_FPM_SERVICE}"
 fi
 
-echo "==> 5. Done! Portal URLs:"
+echo "==> 5. Smoke-testing Admin Portal shortcode..."
+wp eval 'wp_set_current_user(1); $out = do_shortcode("[marevstars_admin_portal]"); echo "admin_portal_chars=" . strlen($out) . PHP_EOL;' --path="${WP_DIR}" --allow-root
 echo "    Staff Admin Portal: https://marevstars.com/admin-portal/"
 echo "    Inbound Email Webhook: https://marevstars.com/support/inbound-email/"
