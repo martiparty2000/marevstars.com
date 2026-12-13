@@ -1066,12 +1066,7 @@ add_shortcode('marevstars_admin_portal', function () {
                                     <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
                                     <input type="hidden" name="ms_portal_action" value="ticket_status">
                                     <input type="hidden" name="ticket_id" value="<?php echo (int) $selected->id; ?>">
-                                    <?php if ($box === 'archived') : ?>
-                            <div class="ms-archived-banner">
-                                <strong>Билетът е приключен и архивиран</strong>
-                                <span>Затворено на <?php echo esc_html(mysql2date('d.m.Y H:i', $selected->updated_at)); ?>. Ако подателят отговори на този имейл, системата автоматично му изпраща уведомление, че запитването е затворено.</span>
-                            </div>
-                        <?php else : ?>
+                                    <?php if ($box !== 'archived') : ?>
                                         <button class="button button-outline" type="submit" name="new_status" value="archived" style="min-height:36px;padding:6px 12px;">Архивирай</button>
                                     <?php else : ?>
                                         <button class="button button-outline" type="submit" name="new_status" value="waiting" style="min-height:36px;padding:6px 12px;">Отвори отново</button>

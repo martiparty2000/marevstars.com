@@ -12,7 +12,7 @@ mkdir -p "${THEME_DST}" "${THEME_DST}/woocommerce/myaccount" "${THEME_DST}/wooco
 cp -rf "${THEME_SRC}/"* "${THEME_DST}/"
 
 echo "==> 1b. Checking PHP syntax on synced theme files..."
-find "${THEME_DST}" -name "*.php" -exec php -l {} \; >/dev/null
+find "${THEME_DST}" -name "*.php" -print0 | xargs -0 -n1 php -l >/dev/null
 
 echo "==> 2. Reading /opt/marevstars/.env safely and configuring WP Mail SMTP + Support Webhook..."
 if [[ -f "${ENV_FILE}" ]]; then
