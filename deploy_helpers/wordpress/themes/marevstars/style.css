@@ -752,8 +752,56 @@ input[type="checkbox"], input[type="radio"] { width: auto !important; accent-col
 .ms-mypos-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
 .ms-mypos-cards .card-scheme-badge { padding: 4px 8px; font-size: .7rem; }
 .ms-mypos-sub { margin: 8px 0 0; font-size: .74rem; color: #8da9c2; line-height: 1.4; }
-.woocommerce-terms-and-conditions-wrapper { margin-bottom: 16px; }
-.woocommerce-terms-and-conditions-checkbox-text { color: var(--muted); font-size: .9rem; }
+.woocommerce-terms-and-conditions-wrapper { margin: 4px 0 18px; }
+.woocommerce-terms-and-conditions {
+  background: #0a2034 !important;
+  border: 1px solid #2b4963 !important;
+  border-radius: 8px !important;
+  padding: 16px 18px !important;
+  margin-bottom: 14px !important;
+  max-height: 220px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  color: var(--muted) !important;
+  font-size: .85rem !important;
+  line-height: 1.58 !important;
+  scrollbar-width: thin;
+  scrollbar-color: #2f5578 #071625;
+}
+.woocommerce-terms-and-conditions::-webkit-scrollbar { width: 6px; }
+.woocommerce-terms-and-conditions::-webkit-scrollbar-track { background: #071625; border-radius: 6px; }
+.woocommerce-terms-and-conditions::-webkit-scrollbar-thumb { background: #2f5578; border-radius: 6px; }
+.woocommerce-terms-and-conditions::-webkit-scrollbar-thumb:hover { background: #417fab; }
+.woocommerce-terms-and-conditions .legal-updated { font-size: .75rem !important; color: #8da9c2 !important; margin: 0 0 10px !important; }
+.woocommerce-terms-and-conditions h1,
+.woocommerce-terms-and-conditions h2,
+.woocommerce-terms-and-conditions h3 {
+  font-family: 'Manrope', sans-serif !important;
+  font-size: .95rem !important;
+  font-weight: 700 !important;
+  color: var(--gold) !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  margin: 14px 0 5px !important;
+  line-height: 1.35 !important;
+}
+.woocommerce-terms-and-conditions h2:first-of-type { margin-top: 4px !important; }
+.woocommerce-terms-and-conditions p { margin: 0 0 8px !important; font-size: .84rem !important; color: #d8e4ee !important; overflow-wrap: anywhere; }
+.woocommerce-terms-and-conditions a { color: #7ac7ff; text-decoration: underline; }
+.woocommerce-terms-and-conditions-wrapper .woocommerce-form__label-for-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+.woocommerce-terms-and-conditions-wrapper .input-checkbox {
+  margin-top: 3px;
+  width: 17px;
+  height: 17px;
+  accent-color: var(--gold);
+  flex-shrink: 0;
+}
+.woocommerce-terms-and-conditions-checkbox-text { color: var(--muted); font-size: .9rem; line-height: 1.45; }
 
 .woocommerce-info, .woocommerce-message {
   background: #0d253b !important;
