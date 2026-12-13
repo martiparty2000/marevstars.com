@@ -1135,6 +1135,37 @@ add_filter('option_woocommerce_coming_soon', function () {
 });
 add_filter('woocommerce_coming_soon_exclude', '__return_true');
 
+/* Stylish "Осигурено с myPOS" Security & Card Trust Strip under Place Order button */
+add_action('woocommerce_review_order_after_submit', function () {
+    $en = (marevstars_lang() === 'en');
+    ?>
+    <div class="ms-mypos-trust">
+        <div class="ms-mypos-top">
+            <span class="ms-mypos-lock" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </span>
+            <span class="ms-mypos-label"><?php echo $en ? 'Secured with' : 'Осигурено с'; ?></span>
+            <span class="ms-mypos-logo" aria-label="myPOS">
+                <svg class="ms-mypos-mark" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                    <rect x="2" y="4" width="20" height="16" rx="4" fill="#00A9E0"/>
+                    <path d="M6.5 15V9.2l2.7 3.5L12 9.2V15m3.2-3h3.3" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                </svg>
+                <b>my</b><strong>POS</strong>
+            </span>
+        </div>
+        <div class="ms-mypos-cards">
+            <span class="card-scheme-badge scheme-visa"><span>VISA</span></span>
+            <span class="card-scheme-badge scheme-mc"><span class="mc-dots" aria-hidden="true"><i></i><i></i></span><span>Mastercard</span></span>
+            <span class="card-scheme-badge scheme-apple"><span>Apple Pay</span></span>
+            <span class="card-scheme-badge scheme-gpay"><span>Google Pay</span></span>
+        </div>
+        <p class="ms-mypos-sub">
+            <?php echo $en ? 'Encrypted 256-bit SSL processing · Card data is never stored on club servers.' : 'Криптирано 256-bit SSL разплащане · Картовите данни не се съхраняват в сайта.'; ?>
+        </p>
+    </div>
+    <?php
+});
+
 /* Clean Emails & Order Receipts: No top logo, no dark banner, no broken product icon/SKU, auto-complete paid online orders */
 add_filter('wc_product_sku_enabled', '__return_false');
 add_filter('woocommerce_email_mobile_messaging', '__return_empty_string');
