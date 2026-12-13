@@ -17,25 +17,39 @@ $address_url = wc_get_account_endpoint_url('edit-address');
 $account_url = wc_get_account_endpoint_url('edit-account');
 $logout_url  = wc_logout_url();
 
+$months_bg   = [1 => 'Януари', 2 => 'Февруари', 3 => 'Март', 4 => 'Април', 5 => 'Май', 6 => 'Юни', 7 => 'Юли', 8 => 'Август', 9 => 'Септември', 10 => 'Октомври', 11 => 'Ноември', 12 => 'Декември'];
+$bg_mo_lbl   = $months_bg[(int) date('n')] . ' ' . date('Y');
+$en_mo_lbl   = date('F Y');
+$month_label = $en ? $en_mo_lbl : $bg_mo_lbl;
+
 $customer_orders = wc_get_orders([
     'customer_id' => get_current_user_id(),
     'limit'       => 20,
     'status'      => ['wc-completed', 'wc-processing', 'wc-on-hold'],
 ]);
 $paid_count = 0;
-$current_month_paid = false;
+$current_month_state = 'due'; // 'paid' | 'processing' | 'on_hold' | 'due'
 $cur_ym = date('Y-m');
 foreach ($customer_orders as $co) {
-    if ($co->get_status() === 'completed') {
+    $st = $co->get_status();
+    if ($st === 'completed') {
         $paid_count++;
-        if ($co->get_date_created() && $co->get_date_created()->date('Y-m') === $cur_ym) {
-            $current_month_paid = true;
-        }
+    }
+    $om = trim((string) $co->get_meta('_ms_billing_month'));
+    $is_cur_mo = ($om !== '')
+        ? ($om === $bg_mo_lbl || strcasecmp($om, $en_mo_lbl) === 0)
+        : ($co->get_date_created() && $co->get_date_created()->date('Y-m') === $cur_ym);
+    if (!$is_cur_mo) {
+        continue;
+    }
+    if ($st === 'completed') {
+        $current_month_state = 'paid';
+    } elseif ($st === 'processing' && $current_month_state !== 'paid') {
+        $current_month_state = 'processing';
+    } elseif ($st === 'on-hold' && !in_array($current_month_state, ['paid', 'processing'], true)) {
+        $current_month_state = 'on_hold';
     }
 }
-
-$months_bg = [1 => 'Януари', 2 => 'Февруари', 3 => 'Март', 4 => 'Април', 5 => 'Май', 6 => 'Юни', 7 => 'Юли', 8 => 'Август', 9 => 'Септември', 10 => 'Октомври', 11 => 'Ноември', 12 => 'Декември'];
-$month_label = $en ? date('F Y') : ($months_bg[(int) date('n')] . ' ' . date('Y'));
 ?>
 
 <div class="ms-account-welcome">
@@ -54,9 +68,15 @@ $month_label = $en ? date('F Y') : ($months_bg[(int) date('n')] . ' ' . date('Y'
         <?php if ($is_staff) : ?>
             <strong class="is-ok"><?php echo $en ? 'Exempt (Staff)' : 'Освободен'; ?></strong>
             <small><?php echo $en ? 'Coach / Admin account' : 'Треньор / Ръководство'; ?></small>
-        <?php elseif ($current_month_paid) : ?>
+        <?php elseif ($current_month_state === 'paid') : ?>
             <strong class="is-ok"><?php echo $en ? 'Paid' : 'Платено'; ?></strong>
             <small><?php echo $en ? 'Settled for this month' : 'Отчетена месечна такса'; ?></small>
+        <?php elseif ($current_month_state === 'processing') : ?>
+            <strong class="is-due"><?php echo $en ? 'In progress' : 'Обработва се'; ?></strong>
+            <small><?php echo $en ? 'Submitted, awaiting final confirmation' : 'Заявено, очаква финално приключване'; ?></small>
+        <?php elseif ($current_month_state === 'on_hold') : ?>
+            <strong class="is-due"><?php echo $en ? 'On hold' : 'Задържана'; ?></strong>
+            <small><?php echo $en ? 'Request is temporarily on hold' : 'Заявката изчаква потвърждение'; ?></small>
         <?php else : ?>
             <strong class="is-due"><?php echo $en ? 'Due' : 'Предстои'; ?></strong>
             <small><?php echo $en ? 'Card (myPOS) or cash at pitch' : 'Плащане онлайн или на терена'; ?></small>
