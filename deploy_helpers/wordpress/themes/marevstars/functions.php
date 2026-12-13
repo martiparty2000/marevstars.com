@@ -1146,9 +1146,9 @@ add_action('woocommerce_review_order_after_submit', function () {
             </span>
             <span class="ms-mypos-label"><?php echo $en ? 'Secured with' : 'Осигурено с'; ?></span>
             <span class="ms-mypos-logo" aria-label="myPOS">
-                <svg class="ms-mypos-mark" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                    <rect x="2" y="4" width="20" height="16" rx="4" fill="#00A9E0"/>
-                    <path d="M6.5 15V9.2l2.7 3.5L12 9.2V15m3.2-3h3.3" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                <svg class="ms-mypos-mark" viewBox="0 0 28 24" width="28" height="24" aria-hidden="true">
+                    <rect x="1" y="2" width="26" height="20" rx="5" fill="#00A9E0"/>
+                    <path d="M6.5 16V8l3.5 4.4L13.5 8v8m4-4h4.5" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
                 </svg>
                 <b>my</b><strong>POS</strong>
             </span>

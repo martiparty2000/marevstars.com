@@ -734,7 +734,8 @@ input[type="checkbox"], input[type="radio"] { width: auto !important; accent-col
 .ms-mypos-top { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
 .ms-mypos-lock { display: inline-grid; place-items: center; color: #5ee69c; }
 .ms-mypos-label { font-size: .84rem; font-weight: 600; color: #c8d8e6; }
-.ms-mypos-logo { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid rgba(0, 169, 224, .45); border-radius: 6px; background: rgba(0, 169, 224, .09); font-family: 'Manrope', sans-serif; font-size: .95rem; letter-spacing: -.01em; line-height: 1; }
+.ms-mypos-logo { display: inline-flex; align-items: center; gap: 8px; padding: 5px 13px; border: 1px solid rgba(0, 169, 224, .45); border-radius: 7px; background: rgba(0, 169, 224, .09); font-family: 'Manrope', sans-serif; font-size: 1.06rem; letter-spacing: -.01em; line-height: 1; }
+.ms-mypos-mark { width: 28px; height: 24px; flex-shrink: 0; display: block; }
 .ms-mypos-logo b { color: #ffffff; font-weight: 700; }
 .ms-mypos-logo strong { color: #2cc2ff; font-weight: 800; }
 .ms-mypos-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
