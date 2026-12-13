@@ -278,9 +278,18 @@ add_action('init', function () {
         if ($ticket->status === 'archived') {
             $closed_reply = "Здравейте,\n\nЗапитването ви с номер #{$ticket->id} е вече приключено и архивирано.\nАко имате нов въпрос, моля пишете с нова тема на support@marevstars.com или се обадете на 089 917 3417.\n\nПоздрави,\nMarev Stars FC";
             ms_send_support_email($sender_email, "Re: {$subject} [#{$ticket->id}]", $closed_reply, $msg_id);
+            $wpdb->insert($t_msgs, [
+                'ticket_id'    => (int) $ticket->id,
+                'author_label' => 'Автоматичен отговор (Архив)',
+                'is_staff'     => 1,
+                'body'         => $closed_reply,
+                'created_at'   => $now,
+            ]);
         } else {
+            $has_staff_reply = ((int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$t_msgs} WHERE ticket_id = %d AND is_staff = 1", (int) $ticket->id))) > 0;
+            $next_status     = ($ticket->status === 'in_progress' || $has_staff_reply) ? 'in_progress' : 'waiting';
             $wpdb->update($t_tickets, [
-                'status'           => 'waiting',
+                'status'           => $next_status,
                 'direction'        => 'inbound',
                 'email_message_id' => $msg_id ?: $ticket->email_message_id,
                 'updated_at'       => $now,
@@ -563,11 +572,49 @@ add_action('template_redirect', function () {
 
     if ($act === 'mark_paid') {
         $oid   = (int) ($_POST['order_id'] ?? 0);
+        $backf = sanitize_key($_POST['back_f'] ?? 'pending');
         $order = function_exists('wc_get_order') ? wc_get_order($oid) : null;
         if ($order && is_object($order) && method_exists($order, 'update_status')) {
             $order->update_status('completed', 'Отбелязано като платено от ' . $staff_lbl);
         }
-        wp_safe_redirect($redir . '?tab=fees&notice=paid');
+        wp_safe_redirect($redir . '?tab=fees&f=' . $backf . '&notice=paid');
+        exit;
+    }
+
+    if ($act === 'record_cash_month' && function_exists('wc_create_order')) {
+        $uid       = (int) ($_POST['user_id'] ?? 0);
+        $mo_label  = sanitize_text_field(wp_unslash($_POST['month_label'] ?? ''));
+        $u_obj     = $uid ? get_userdata($uid) : null;
+        $fee_id    = function_exists('wc_get_product_id_by_sku') ? wc_get_product_id_by_sku('MS-FEE-65') : 0;
+        if ($u_obj && $fee_id && ($prod = wc_get_product($fee_id))) {
+            $order = wc_create_order(['customer_id' => $uid]);
+            if ($order && !is_wp_error($order)) {
+                $child = get_user_meta($uid, '_ms_child_name', true);
+                $grp   = get_user_meta($uid, '_ms_training_group', true);
+                $phone = get_user_meta($uid, 'billing_phone', true);
+                $order->add_product($prod, 1);
+                $order->set_address([
+                    'first_name' => $u_obj->first_name ?: ($u_obj->display_name ?: $u_obj->user_login),
+                    'last_name'  => $u_obj->last_name ?: '',
+                    'email'      => $u_obj->user_email,
+                    'phone'      => $phone,
+                    'city'       => 'Варна',
+                    'country'    => 'BG',
+                ], 'billing');
+                $order->set_payment_method('cod');
+                $order->set_payment_method_title('Плащане в брой на терена');
+                $order->update_meta_data('_ms_billing_month', $mo_label);
+                if ($child) $order->update_meta_data('_ms_player_name', $child);
+                if ($grp)   $order->update_meta_data('_ms_age_group', $grp);
+                $note_parts = [];
+                if ($mo_label) $note_parts[] = 'Месец: ' . $mo_label;
+                if ($child)    $note_parts[] = 'Дете: ' . $child . ($grp ? ' (' . $grp . ' г.)' : '');
+                if ($note_parts) $order->set_customer_note(implode(' · ', $note_parts));
+                $order->calculate_totals();
+                $order->update_status('completed', 'Отчетено в брой на терена от ' . $staff_lbl);
+            }
+        }
+        wp_safe_redirect($redir . '?tab=fees&f=check&notice=paid');
         exit;
     }
 });
@@ -1019,7 +1066,12 @@ add_shortcode('marevstars_admin_portal', function () {
                                     <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
                                     <input type="hidden" name="ms_portal_action" value="ticket_status">
                                     <input type="hidden" name="ticket_id" value="<?php echo (int) $selected->id; ?>">
-                                    <?php if ($box !== 'archived') : ?>
+                                    <?php if ($box === 'archived') : ?>
+                            <div class="ms-archived-banner">
+                                <strong>Билетът е приключен и архивиран</strong>
+                                <span>Затворено на <?php echo esc_html(mysql2date('d.m.Y H:i', $selected->updated_at)); ?>. Ако подателят отговори на този имейл, системата автоматично му изпраща уведомление, че запитването е затворено.</span>
+                            </div>
+                        <?php else : ?>
                                         <button class="button button-outline" type="submit" name="new_status" value="archived" style="min-height:36px;padding:6px 12px;">Архивирай</button>
                                     <?php else : ?>
                                         <button class="button button-outline" type="submit" name="new_status" value="waiting" style="min-height:36px;padding:6px 12px;">Отвори отново</button>
@@ -1046,7 +1098,12 @@ add_shortcode('marevstars_admin_portal', function () {
                                 </div>
                             <?php endforeach; ?>
                         </div>
-                        <?php if ($box !== 'archived') : ?>
+                        <?php if ($box === 'archived') : ?>
+                            <div class="ms-archived-banner">
+                                <strong>Билетът е приключен и архивиран</strong>
+                                <span>Затворено на <?php echo esc_html(mysql2date('d.m.Y H:i', $selected->updated_at)); ?>. Ако подателят отговори на този имейл, системата автоматично му изпраща уведомление, че запитването е затворено.</span>
+                            </div>
+                        <?php else : ?>
                             <form method="post" class="ms-reply-form">
                                 <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
                                 <input type="hidden" name="ms_portal_action" value="reply_ticket">
@@ -1302,9 +1359,13 @@ add_shortcode('marevstars_admin_portal', function () {
         <?php elseif ($tab === 'fees') : ?>
             <div id="ms-fees-live-zone">
             <?php
-            $fee_filter = sanitize_key($_GET['f'] ?? 'pending');
-            if (!in_array($fee_filter, ['pending', 'completed', 'all'], true)) {
-                $fee_filter = 'pending';
+            $fee_filter = sanitize_key($_GET['f'] ?? 'check');
+            if (!in_array($fee_filter, ['check', 'pending', 'completed', 'all'], true)) {
+                $fee_filter = 'check';
+            }
+            $check_sub = sanitize_key($_GET['cs'] ?? 'all');
+            if (!in_array($check_sub, ['all', 'unpaid', 'paid'], true)) {
+                $check_sub = 'all';
             }
             $cnt_pending   = 0;
             $cnt_completed = 0;
@@ -1323,14 +1384,164 @@ add_shortcode('marevstars_admin_portal', function () {
                 if ($fee_filter === 'completed') return $s === 'completed';
                 return true;
             }));
+
+            // Build automatic Current Month Roster Check (excludes Coaches & Admins!)
+            $en_month_label = date('F Y');
+            $month_orders_by_uid   = [];
+            $month_orders_by_email = [];
+            foreach ($recent_orders as $ro_item) {
+                if (!is_object($ro_item) || !method_exists($ro_item, 'get_status')) continue;
+                $ost = $ro_item->get_status();
+                if (in_array($ost, ['cancelled', 'failed', 'refunded', 'trash'], true)) continue;
+                $om_meta = trim((string) $ro_item->get_meta('_ms_billing_month'));
+                $is_cur_mo = false;
+                if ($om_meta !== '') {
+                    $is_cur_mo = ($om_meta === $cur_label || strcasecmp($om_meta, $en_month_label) === 0);
+                } elseif ($ro_item->get_date_created()) {
+                    $is_cur_mo = ($ro_item->get_date_created()->date('Y-m') === $cur_ym);
+                }
+                if (!$is_cur_mo) continue;
+                $cid = (int) $ro_item->get_customer_id();
+                $cem = strtolower(trim((string) $ro_item->get_billing_email()));
+                if ($cid > 0 && !isset($month_orders_by_uid[$cid])) {
+                    $month_orders_by_uid[$cid] = $ro_item;
+                } elseif ($cid > 0 && $ost === 'completed' && $month_orders_by_uid[$cid]->get_status() !== 'completed') {
+                    $month_orders_by_uid[$cid] = $ro_item;
+                }
+                if ($cem !== '' && !isset($month_orders_by_email[$cem])) {
+                    $month_orders_by_email[$cem] = $ro_item;
+                } elseif ($cem !== '' && $ost === 'completed' && $month_orders_by_email[$cem]->get_status() !== 'completed') {
+                    $month_orders_by_email[$cem] = $ro_item;
+                }
+            }
+
+            $roster_rows = [];
+            $chk_paid = 0; $chk_proc = 0; $chk_unpaid = 0; $staff_skipped = 0;
+            foreach ($all_users as $mu) {
+                $rls = (array) $mu->roles;
+                if (in_array('administrator', $rls, true) || in_array('ms_coach', $rls, true) || in_array('shop_manager', $rls, true)) {
+                    $staff_skipped++;
+                    continue;
+                }
+                $u_ord = $month_orders_by_uid[$mu->ID] ?? ($month_orders_by_email[strtolower($mu->user_email)] ?? null);
+                $u_st  = 'unpaid';
+                if ($u_ord) {
+                    $u_st = ($u_ord->get_status() === 'completed') ? 'paid' : 'processing';
+                }
+                if ($u_st === 'paid') $chk_paid++;
+                elseif ($u_st === 'processing') $chk_proc++;
+                else $chk_unpaid++;
+
+                if ($check_sub === 'paid' && $u_st !== 'paid') continue;
+                if ($check_sub === 'unpaid' && $u_st === 'paid') continue;
+
+                $roster_rows[] = [
+                    'user'  => $mu,
+                    'order' => $u_ord,
+                    'state' => $u_st,
+                ];
+            }
+            $total_members = $chk_paid + $chk_proc + $chk_unpaid;
             ?>
             <div class="ms-subtabs-row" style="margin-bottom:16px;">
                 <div class="ms-subtabs-nav">
+                    <a class="ms-subtab <?php echo $fee_filter === 'check' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg(['tab' => 'fees', 'f' => 'check'], $base_url)); ?>">Проверка · <?php echo esc_html($cur_label); ?> <span class="tab-count"><?php echo $chk_paid . '/' . $total_members; ?></span></a>
                     <a class="ms-subtab <?php echo $fee_filter === 'pending' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg(['tab' => 'fees', 'f' => 'pending'], $base_url)); ?>">Обработва се <span class="tab-count"><?php echo $cnt_pending; ?></span></a>
                     <a class="ms-subtab <?php echo $fee_filter === 'completed' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg(['tab' => 'fees', 'f' => 'completed'], $base_url)); ?>">Приключени <span class="tab-count"><?php echo $cnt_completed; ?></span></a>
                     <a class="ms-subtab <?php echo $fee_filter === 'all' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg(['tab' => 'fees', 'f' => 'all'], $base_url)); ?>">Всички <span class="tab-count"><?php echo count($recent_orders); ?></span></a>
                 </div>
             </div>
+
+            <?php if ($fee_filter === 'check') : ?>
+            <section class="club-surface club-surface-gold">
+                <div class="club-surface-head">
+                    <div>
+                        <h2>Проверка на плащанията · <?php echo esc_html($cur_label); ?></h2>
+                        <span class="small">Платили: <strong style="color:#7ae2a8;"><?php echo $chk_paid; ?></strong> / <?php echo $total_members; ?> състезатели · Остават: <strong style="color:var(--gold);"><?php echo ($chk_unpaid + $chk_proc); ?></strong> · <?php echo $staff_skipped; ?> служебни (без такса)</span>
+                    </div>
+                    <div class="ms-quick-chips" style="margin:0;">
+                        <a class="ms-chip-btn <?php echo $check_sub === 'all' ? 'is-active' : ''; ?>" style="text-decoration:none;" href="<?php echo esc_url(add_query_arg(['tab' => 'fees', 'f' => 'check', 'cs' => 'all'], $base_url)); ?>">Всички (<?php echo $total_members; ?>)</a>
+                        <a class="ms-chip-btn <?php echo $check_sub === 'unpaid' ? 'is-active' : ''; ?>" style="text-decoration:none;" href="<?php echo esc_url(add_query_arg(['tab' => 'fees', 'f' => 'check', 'cs' => 'unpaid'], $base_url)); ?>">Неплатили (<?php echo ($chk_unpaid + $chk_proc); ?>)</a>
+                        <a class="ms-chip-btn <?php echo $check_sub === 'paid' ? 'is-active' : ''; ?>" style="text-decoration:none;" href="<?php echo esc_url(add_query_arg(['tab' => 'fees', 'f' => 'check', 'cs' => 'paid'], $base_url)); ?>">Платили (<?php echo $chk_paid; ?>)</a>
+                    </div>
+                </div>
+                <?php if (empty($roster_rows)) : ?>
+                    <p style="color:var(--muted);">Няма регистрирани състезатели в тази група.</p>
+                <?php else : ?>
+                    <div class="ms-table-scroll">
+                        <table class="shop_table ms-fees-table" style="width:100%;">
+                            <thead>
+                                <tr>
+                                    <th>Дете / Група</th>
+                                    <th>Родител и контакти</th>
+                                    <th>Статус · <?php echo esc_html($cur_label); ?></th>
+                                    <th>Метод / Поръчка</th>
+                                    <th>Действие</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($roster_rows as $row) :
+                                    $mu    = $row['user'];
+                                    $u_ord = $row['order'];
+                                    $u_st  = $row['state'];
+                                    $child = get_user_meta($mu->ID, '_ms_child_name', true);
+                                    $grp   = get_user_meta($mu->ID, '_ms_training_group', true);
+                                    $phone = get_user_meta($mu->ID, 'billing_phone', true);
+                                ?>
+                                <tr>
+                                    <td data-label="Дете / Група">
+                                        <strong><?php echo esc_html($child ?: ($mu->display_name ?: $mu->user_login)); ?></strong>
+                                        <?php if ($grp) : ?><br><small style="color:var(--muted);">Група <?php echo esc_html($grp); ?> г.</small><?php endif; ?>
+                                    </td>
+                                    <td data-label="Родител">
+                                        <?php echo esc_html($mu->display_name ?: $mu->user_login); ?>
+                                        <br><small style="color:var(--muted);"><?php echo esc_html($mu->user_email . ($phone ? ' · ' . $phone : '')); ?></small>
+                                    </td>
+                                    <td data-label="Статус">
+                                        <?php if ($u_st === 'paid') : ?>
+                                            <span class="status-badge status-paid">Платено</span>
+                                        <?php elseif ($u_st === 'processing') : ?>
+                                            <span class="status-badge status-pending">Обработва се</span>
+                                        <?php else : ?>
+                                            <span class="status-badge status-unpaid">Неплатено · 65 €</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td data-label="Поръчка">
+                                        <?php if ($u_ord) : ?>
+                                            <strong>#<?php echo esc_html($u_ord->get_order_number()); ?></strong> · <small style="color:var(--muted);"><?php echo esc_html($u_ord->get_payment_method_title()); ?></small>
+                                        <?php else : ?>
+                                            <span style="color:var(--muted);">-</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td data-label="Действие">
+                                        <?php if ($u_st === 'paid') : ?>
+                                            <span class="ms-done-tag">Отчетено ✓</span>
+                                        <?php elseif ($u_st === 'processing' && $u_ord) : ?>
+                                            <form method="post" style="margin:0;">
+                                                <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
+                                                <input type="hidden" name="ms_portal_action" value="mark_paid">
+                                                <input type="hidden" name="order_id" value="<?php echo (int) $u_ord->get_id(); ?>">
+                                                <input type="hidden" name="back_f" value="check">
+                                                <button class="button" type="submit" style="min-height:36px;padding:6px 12px;white-space:nowrap;">Приключи ✓</button>
+                                            </form>
+                                        <?php else : ?>
+                                            <form method="post" style="margin:0;" onsubmit="return confirm('Да отчетем ли 65,00 € в брой за <?php echo esc_attr($cur_label); ?>?');">
+                                                <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
+                                                <input type="hidden" name="ms_portal_action" value="record_cash_month">
+                                                <input type="hidden" name="user_id" value="<?php echo (int) $mu->ID; ?>">
+                                                <input type="hidden" name="month_label" value="<?php echo esc_attr($cur_label); ?>">
+                                                <button class="button button-outline" type="submit" style="min-height:36px;padding:6px 12px;white-space:nowrap;">Отчети В брой ✓</button>
+                                            </form>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
+            </section>
+            <?php else : ?>
             <section class="club-surface">
                 <div class="club-surface-head">
                     <h2><?php echo $fee_filter === 'completed' ? 'Приключени плащания' : ($fee_filter === 'all' ? 'Всички плащания (65,00 €)' : 'Поръчки за обработка (65,00 €)'); ?></h2>
@@ -1376,6 +1587,7 @@ add_shortcode('marevstars_admin_portal', function () {
                                                 <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
                                                 <input type="hidden" name="ms_portal_action" value="mark_paid">
                                                 <input type="hidden" name="order_id" value="<?php echo (int) $ord->get_id(); ?>">
+                                                <input type="hidden" name="back_f" value="<?php echo esc_attr($fee_filter); ?>">
                                                 <button class="button" type="submit" style="min-height:36px;padding:6px 12px;white-space:nowrap;">Приключи ✓</button>
                                             </form>
                                         <?php else : ?>
@@ -1389,6 +1601,7 @@ add_shortcode('marevstars_admin_portal', function () {
                     </div>
                 <?php endif; ?>
             </section>
+            <?php endif; ?>
             </div>
         <?php endif; ?>
         <script>

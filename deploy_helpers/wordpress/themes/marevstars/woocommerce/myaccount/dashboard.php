@@ -6,10 +6,12 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-$en      = (function_exists('marevstars_lang') && marevstars_lang() === 'en');
-$user    = wp_get_current_user();
-$name    = $user->display_name ?: $user->user_login;
-$pay_url = add_query_arg('ms_pay_fee', '1', home_url('/'));
+$en       = (function_exists('marevstars_lang') && marevstars_lang() === 'en');
+$user     = wp_get_current_user();
+$name     = $user->display_name ?: $user->user_login;
+$is_staff = function_exists('ms_user_is_staff') && ms_user_is_staff();
+$pay_url  = add_query_arg('ms_pay_fee', '1', home_url('/'));
+$admin_portal_url = $en ? home_url('/en/admin-panel/') : home_url('/admin-portal/');
 $orders_url  = wc_get_account_endpoint_url('orders');
 $address_url = wc_get_account_endpoint_url('edit-address');
 $account_url = wc_get_account_endpoint_url('edit-account');
@@ -24,7 +26,7 @@ $paid_count = 0;
 $current_month_paid = false;
 $cur_ym = date('Y-m');
 foreach ($customer_orders as $co) {
-    if (in_array($co->get_status(), ['completed', 'processing'], true)) {
+    if ($co->get_status() === 'completed') {
         $paid_count++;
         if ($co->get_date_created() && $co->get_date_created()->date('Y-m') === $cur_ym) {
             $current_month_paid = true;
@@ -38,7 +40,7 @@ $month_label = $en ? date('F Y') : ($months_bg[(int) date('n')] . ' ' . date('Y'
 
 <div class="ms-account-welcome">
     <div>
-        <p class="eyebrow"><?php echo $en ? 'Member Portal' : 'Клубен профил'; ?></p>
+        <p class="eyebrow"><?php echo $is_staff ? ($en ? 'Club Staff Profile' : 'Служебен клубен профил') : ($en ? 'Member Portal' : 'Клубен профил'); ?></p>
         <h2><?php echo $en ? 'Welcome, ' : 'Здравейте, '; ?><?php echo esc_html($name); ?></h2>
     </div>
     <a class="text-link" href="<?php echo esc_url($logout_url); ?>">
@@ -49,7 +51,10 @@ $month_label = $en ? date('F Y') : ($months_bg[(int) date('n')] . ' ' . date('Y'
 <section class="club-stat-strip" aria-label="<?php echo $en ? 'Profile summary' : 'Обобщение на профила'; ?>">
     <div class="club-stat-cell">
         <span><?php echo esc_html($month_label); ?></span>
-        <?php if ($current_month_paid) : ?>
+        <?php if ($is_staff) : ?>
+            <strong class="is-ok"><?php echo $en ? 'Exempt (Staff)' : 'Освободен'; ?></strong>
+            <small><?php echo $en ? 'Coach / Admin account' : 'Треньор / Ръководство'; ?></small>
+        <?php elseif ($current_month_paid) : ?>
             <strong class="is-ok"><?php echo $en ? 'Paid' : 'Платено'; ?></strong>
             <small><?php echo $en ? 'Settled for this month' : 'Отчетена месечна такса'; ?></small>
         <?php else : ?>
@@ -59,16 +64,48 @@ $month_label = $en ? date('F Y') : ($months_bg[(int) date('n')] . ' ' . date('Y'
     </div>
     <div class="club-stat-cell">
         <span><?php echo $en ? 'Monthly fee' : 'Месечна такса'; ?></span>
-        <strong>65,00 &euro;</strong>
-        <small><?php echo $en ? 'Standard academy fee' : 'Стандартна месечна такса'; ?></small>
+        <?php if ($is_staff) : ?>
+            <strong>0,00 &euro;</strong>
+            <small><?php echo $en ? 'Coaches do not pay fees' : 'Треньорите не заплащат такса'; ?></small>
+        <?php else : ?>
+            <strong>65,00 &euro;</strong>
+            <small><?php echo $en ? 'Standard academy fee' : 'Стандартна месечна такса'; ?></small>
+        <?php endif; ?>
     </div>
     <div class="club-stat-cell">
-        <span><?php echo $en ? 'Recorded payments' : 'Отчетени плащания'; ?></span>
-        <strong><?php echo intval($paid_count); ?></strong>
-        <small><?php echo $en ? 'Total settled fees' : 'Платени месеци'; ?></small>
+        <?php if ($is_staff) : ?>
+            <span><?php echo $en ? 'Management' : 'Управление'; ?></span>
+            <strong><?php echo $en ? 'Club Panel' : 'Админ панел'; ?></strong>
+            <small><?php echo $en ? 'Fees check, Inbox & News' : 'Проверка на такси, поща и новини'; ?></small>
+        <?php else : ?>
+            <span><?php echo $en ? 'Recorded payments' : 'Отчетени плащания'; ?></span>
+            <strong><?php echo intval($paid_count); ?></strong>
+            <small><?php echo $en ? 'Total settled fees' : 'Платени месеци'; ?></small>
+        <?php endif; ?>
     </div>
 </section>
 
+<?php if ($is_staff) : ?>
+<div class="fee-pass-card">
+    <div class="fee-pass-meta">
+        <p class="eyebrow"><?php echo $en ? 'Coach & Management Access' : 'Треньор и управление'; ?></p>
+        <h3><?php echo $en ? 'Staff accounts have no monthly fee' : 'Служебен профил (без месечна такса)'; ?></h3>
+        <p>
+            <?php echo $en
+                ? 'Manage member accounts, monthly fee tracking, support inbox emails, and club news directly from the Admin Panel.'
+                : 'Управлявайте профилите, месечната проверка на плащанията, входящите имейли и новините директно в админ панела.'; ?>
+        </p>
+    </div>
+    <div class="fee-pass-action">
+        <a class="button" href="<?php echo esc_url($admin_portal_url); ?>">
+            <?php echo $en ? 'Open Admin Panel' : 'Отвори Админ панел'; ?> →
+        </a>
+        <a class="text-link" href="<?php echo esc_url($pay_url); ?>" style="font-size:.82rem;">
+            <?php echo $en ? 'Test checkout flow' : 'Тест на поръчка (само за админ)'; ?> →
+        </a>
+    </div>
+</div>
+<?php else : ?>
 <div class="fee-pass-card">
     <div class="fee-pass-meta">
         <p class="eyebrow"><?php echo $en ? 'Monthly Academy Pass' : 'Месечен тренировъчен абонамент'; ?></p>
@@ -86,6 +123,7 @@ $month_label = $en ? date('F Y') : ($months_bg[(int) date('n')] . ' ' . date('Y'
         </a>
     </div>
 </div>
+<?php endif; ?>
 
 <div class="ms-account-shortcuts">
     <a class="ms-shortcut-tile" href="<?php echo esc_url($orders_url); ?>">

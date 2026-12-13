@@ -1138,7 +1138,10 @@ add_filter('woocommerce_feature_email_improvements_enabled', '__return_false');
 add_filter('wc_order_statuses', function ($statuses) {
     if (marevstars_lang() !== 'en') {
         if (isset($statuses['wc-processing'])) $statuses['wc-processing'] = 'Обработва се';
+        if (isset($statuses['wc-on-hold']))    $statuses['wc-on-hold']    = 'Задържана';
         if (isset($statuses['wc-completed']))  $statuses['wc-completed']  = 'Приключена';
+        if (isset($statuses['wc-cancelled']))  $statuses['wc-cancelled']  = 'Отказана';
+        if (isset($statuses['wc-failed']))     $statuses['wc-failed']     = 'Провалена';
     }
     return $statuses;
 }, 20);
@@ -1160,7 +1163,21 @@ add_filter('woocommerce_email_additional_content_customer_completed_order', '__r
 add_filter('woocommerce_email_additional_content_customer_on_hold_order', '__return_empty_string');
 
 add_filter('woocommerce_email_heading_customer_processing_order', function ($heading, $order) {
-    return (marevstars_lang() === 'en') ? 'Monthly Training Fee Confirmed' : 'Плащането на таксата е потвърдено';
+    return (marevstars_lang() === 'en') ? 'Monthly Training Fee Processing' : 'Плащането на таксата се обработва';
+}, 10, 2);
+
+add_filter('woocommerce_email_subject_customer_processing_order', function ($subject, $order) {
+    $num = $order ? (' #' . $order->get_order_number()) : '';
+    return (marevstars_lang() === 'en') ? ('Marev Stars FC - Fee Processing' . $num) : ('ФК Марев Старс - Таксата се обработва' . $num);
+}, 10, 2);
+
+add_filter('woocommerce_email_heading_customer_on_hold_order', function ($heading, $order) {
+    return (marevstars_lang() === 'en') ? 'Training Fee Request On Hold' : 'Заявката за месечна такса е задържана';
+}, 10, 2);
+
+add_filter('woocommerce_email_subject_customer_on_hold_order', function ($subject, $order) {
+    $num = $order ? (' #' . $order->get_order_number()) : '';
+    return (marevstars_lang() === 'en') ? ('Marev Stars FC - Request On Hold' . $num) : ('ФК Марев Старс - Задържана поръчка' . $num);
 }, 10, 2);
 
 add_filter('woocommerce_email_heading_customer_completed_order', function ($heading, $order) {
@@ -1190,7 +1207,81 @@ add_filter('woocommerce_order_item_permalink', function ($link, $item, $order) {
     return $link;
 }, 999, 3);
 
-/* ONLY send order emails for online card payments (disable all order emails for Cash 'cod') */
+/* Send clean concise customer status emails for Cancelled (Отказана) and Failed (Провалена) orders */
+function ms_send_customer_status_notice($order_id, $type) {
+    if (!function_exists('wc_get_order') || !function_exists('WC')) {
+        return;
+    }
+    $order = wc_get_order($order_id);
+    if (!$order || !is_object($order)) {
+        return;
+    }
+    $to = $order->get_billing_email();
+    if (!$to || !is_email($to)) {
+        return;
+    }
+    // Avoid sending duplicate if triggered in same request
+    $guard_key = '_ms_sent_notice_' . $type;
+    if ($order->get_meta($guard_key) === 'yes') {
+        return;
+    }
+    $order->update_meta_data($guard_key, 'yes');
+    $order->save();
+
+    $en     = (marevstars_lang() === 'en');
+    $num    = $order->get_order_number();
+    $name   = $order->get_billing_first_name() ?: ($order->get_formatted_billing_full_name() ?: ($en ? 'Member' : 'родител'));
+    $month  = $order->get_meta('_ms_billing_month');
+    $player = $order->get_meta('_ms_player_name');
+    $total  = wp_strip_all_tags($order->get_formatted_order_total());
+
+    if ($type === 'cancelled') {
+        $subject = $en ? "Marev Stars FC - Order Cancelled #{$num}" : "ФК Марев Старс - Отказана поръчка #{$num}";
+        $heading = $en ? 'Training Fee Order Cancelled' : 'Поръчката за месечна такса е отказана';
+        $intro   = $en
+            ? "Your monthly training fee order (#{$num}) has been cancelled. No further payment or action is required."
+            : "Вашата поръчка за месечна тренировъчна такса (№{$num}) беше отказана. Не се изисква плащане по нея.";
+        $st_lbl  = $en ? 'Cancelled' : 'Отказана';
+        $st_col  = '#b91c1c';
+    } else {
+        $subject = $en ? "Marev Stars FC - Payment Failed #{$num}" : "ФК Марев Старс - Провалено плащане #{$num}";
+        $heading = $en ? 'Monthly Fee Payment Failed' : 'Плащането за месечна такса не беше успешно';
+        $intro   = $en
+            ? "The payment attempt for order (#{$num}) failed or was declined. Please try again from your profile or pay on the pitch."
+            : "Плащането по поръчка №{$num} се провали или беше отхвърлено. Можете да опитате отново през профила си на marevstars.com или в брой на терена.";
+        $st_lbl  = $en ? 'Failed' : 'Провалена';
+        $st_col  = '#b91c1c';
+    }
+
+    $rows  = '<tr><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:13px;width:42%;">' . ($en ? 'Order' : 'Поръчка') . '</td><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#111827;font-weight:700;">#' . esc_html($num) . '</td></tr>';
+    if ($month) {
+        $rows .= '<tr><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:13px;">' . ($en ? 'Month' : 'Месец') . '</td><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#111827;font-weight:700;">' . esc_html($month) . '</td></tr>';
+    }
+    if ($player) {
+        $rows .= '<tr><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:13px;">' . ($en ? 'Player' : 'Състезател') . '</td><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#111827;font-weight:700;">' . esc_html($player) . '</td></tr>';
+    }
+    $rows .= '<tr><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#475569;font-size:13px;">' . ($en ? 'Amount' : 'Сума') . '</td><td style="padding:10px 14px;border-bottom:1px solid #e2e8f0;color:#111827;font-weight:700;">' . esc_html($total) . '</td></tr>';
+    $rows .= '<tr><td style="padding:10px 14px;color:#475569;font-size:13px;">' . ($en ? 'Status' : 'Статус') . '</td><td style="padding:10px 14px;color:' . $st_col . ';font-weight:700;">' . esc_html($st_lbl) . '</td></tr>';
+
+    $body = '<p>' . esc_html(($en ? 'Hello ' : 'Здравейте, ') . $name . ',') . '</p>'
+          . '<p>' . esc_html($intro) . '</p>'
+          . '<table cellspacing="0" cellpadding="0" border="0" style="width:100%;margin:16px 0 18px;border:1px solid #e2e8f0;border-radius:6px;background-color:#f8fafc;"><tbody>' . $rows . '</tbody></table>'
+          . '<p>' . ($en ? 'If you need help, write to support@marevstars.com or call 089 917 3417.' : 'При въпроси пишете на support@marevstars.com или се обадете на 089 917 3417.') . '</p>';
+
+    $mailer  = WC()->mailer();
+    $wrapped = $mailer->wrap_message($heading, $body);
+    $mailer->send($to, $subject, $wrapped, "Content-Type: text/html; charset=UTF-8\r\n", '');
+}
+
+add_action('woocommerce_order_status_cancelled', function ($order_id) {
+    ms_send_customer_status_notice($order_id, 'cancelled');
+}, 20);
+
+add_action('woocommerce_order_status_failed', function ($order_id) {
+    ms_send_customer_status_notice($order_id, 'failed');
+}, 20);
+
+/* ONLY skip automatic Cash ('cod') emails on new checkout orders; allow explicit status notifications (On-Hold/Cancelled/Failed) */
 $ms_skip_cash_email = function ($enabled, $order) {
     if ($order && is_a($order, 'WC_Order') && $order->get_payment_method() === 'cod') {
         return false;
@@ -1199,9 +1290,11 @@ $ms_skip_cash_email = function ($enabled, $order) {
 };
 add_filter('woocommerce_email_enabled_customer_processing_order', $ms_skip_cash_email, 10, 2);
 add_filter('woocommerce_email_enabled_customer_completed_order', $ms_skip_cash_email, 10, 2);
-add_filter('woocommerce_email_enabled_customer_on_hold_order', $ms_skip_cash_email, 10, 2);
 add_filter('woocommerce_email_enabled_customer_invoice', $ms_skip_cash_email, 10, 2);
 add_filter('woocommerce_email_enabled_new_order', $ms_skip_cash_email, 10, 2);
+add_filter('woocommerce_email_enabled_customer_on_hold_order', function ($enabled, $order) {
+    return ($order && is_a($order, 'WC_Order') && $order->get_payment_method() === 'cod' && !is_admin()) ? false : $enabled;
+}, 10, 2);
 
 /* Admin/Coach-Only Test Online Card Gateway (to test card receipt emails before myPOS live keys) */
 add_filter('woocommerce_payment_gateways', function ($gateways) {
