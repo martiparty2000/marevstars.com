@@ -196,6 +196,8 @@ update_option('woocommerce_terms_page_id', $created_ids['terms']['bg']);
 echo "[seed] Pages & translations linked.\n";
 
 // 4. WooCommerce Store Settings & Cash Gateway
+update_option('woocommerce_coming_soon', 'no');
+update_option('woocommerce_store_pages_only', 'no');
 update_option('woocommerce_currency', 'EUR');
 update_option('woocommerce_currency_pos', 'right_space');
 update_option('woocommerce_price_thousand_sep', ' ');

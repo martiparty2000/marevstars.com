@@ -1129,6 +1129,12 @@ add_action('woocommerce_review_order_after_order_total', function () {
     <?php
 });
 
+/* Disable WooCommerce "Coming Soon" screen & keep Checkout permanently live */
+add_filter('option_woocommerce_coming_soon', function () {
+    return 'no';
+});
+add_filter('woocommerce_coming_soon_exclude', '__return_true');
+
 /* Clean Emails & Order Receipts: No top logo, no dark banner, no broken product icon/SKU, auto-complete paid online orders */
 add_filter('wc_product_sku_enabled', '__return_false');
 add_filter('woocommerce_email_mobile_messaging', '__return_empty_string');
