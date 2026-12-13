@@ -99,18 +99,20 @@ $current_month_state = $mo_data['state'] ?? 'due';
         </a>
     </div>
 </div>
-<?php else : ?>
+<?php else :
+$ms_lock_on = defined('MS_ENFORCE_MONTHLY_COOLDOWN') && MS_ENFORCE_MONTHLY_COOLDOWN;
+?>
 <div class="fee-pass-card">
     <div class="fee-pass-meta">
         <p class="eyebrow"><?php echo $en ? 'Monthly Academy Pass' : 'Месечен тренировъчен абонамент'; ?></p>
         <h3><?php echo $en ? 'Monthly Training Fee · ' . esc_html($month_label) : 'Месечна тренировъчна такса · ' . esc_html($month_label); ?></h3>
-        <?php if ($current_month_state === 'paid') : ?>
+        <?php if ($ms_lock_on && $current_month_state === 'paid') : ?>
             <p>
                 <?php echo $en
                     ? 'Your fee for ' . esc_html($month_label) . ' is settled. Payment for ' . esc_html($next_month_label) . ' unlocks automatically on ' . esc_html($next_open_date) . '.'
                     : 'Таксата за ' . esc_html($month_label) . ' е платена и отчетена. Следващият месец (' . esc_html($next_month_label) . ') се отключва на ' . esc_html($next_open_date) . ' г.'; ?>
             </p>
-        <?php elseif ($current_month_state === 'processing' || $current_month_state === 'on_hold') : ?>
+        <?php elseif ($ms_lock_on && ($current_month_state === 'processing' || $current_month_state === 'on_hold')) : ?>
             <p>
                 <?php echo $en
                     ? 'Your payment for ' . esc_html($month_label) . ' is submitted and currently awaiting final confirmation. Payment for ' . esc_html($next_month_label) . ' opens on ' . esc_html($next_open_date) . '.'
@@ -119,17 +121,17 @@ $current_month_state = $mo_data['state'] ?? 'due';
         <?php else : ?>
             <p>
                 <?php echo $en
-                    ? 'Enter player details on the next step (ages 7-12 or 13-16). Each month opens on the 1st and can be paid once.'
-                    : 'Попълнете данните на състезателя на следващата стъпка (група 7-12 или 13-16 г.). Плащането се отваря на 1-во число за текущия месец.'; ?>
+                    ? 'Enter player details on the next step (ages 7-12 or 13-16) and pay cleanly with myPOS or cash at the pitch.'
+                    : 'Попълнете данните на състезателя на следващата стъпка (група 7-12 или 13-16 г.) и платете онлайн с myPOS или в брой на терена.'; ?>
             </p>
         <?php endif; ?>
     </div>
     <div class="fee-pass-action">
         <div class="fee-pass-price">65,00 &euro; <small>/ <?php echo $en ? 'month' : 'месец'; ?></small></div>
-        <?php if ($current_month_state === 'paid') : ?>
+        <?php if ($ms_lock_on && $current_month_state === 'paid') : ?>
             <span class="fee-locked-badge is-paid">&#10003; <?php echo $en ? 'Paid for ' . esc_html($month_label) : 'Платено за ' . esc_html($month_label); ?></span>
             <small class="fee-next-note">&#128274; <?php echo esc_html($next_month_label); ?>: <?php echo $en ? 'Opens ' . esc_html($next_open_date) : 'от ' . esc_html($next_open_date) . ' г.'; ?></small>
-        <?php elseif ($current_month_state === 'processing' || $current_month_state === 'on_hold') : ?>
+        <?php elseif ($ms_lock_on && ($current_month_state === 'processing' || $current_month_state === 'on_hold')) : ?>
             <a class="button button-outline" href="<?php echo esc_url($orders_url); ?>">
                 <?php echo $en ? 'In progress · View status' : 'Обработва се · Виж статус'; ?> →
             </a>

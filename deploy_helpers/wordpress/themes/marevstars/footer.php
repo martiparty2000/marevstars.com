@@ -40,6 +40,7 @@ $assets = get_template_directory_uri() . '/assets';
                 <a href="https://www.facebook.com/marevstars/?locale=bg_BG" target="_blank" rel="noopener noreferrer">Facebook ↗</a>
                 <a href="https://www.youtube.com/@marevstars" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
             </div>
+            <?php if (function_exists('ms_render_mypos_badge')) { ms_render_mypos_badge(true); } ?>
             <div class="card-schemes-row" aria-label="<?php echo $en ? 'Accepted payment methods' : 'Приемани методи за плащане'; ?>">
                 <span class="card-scheme-badge scheme-visa" title="Visa"><span>VISA</span></span>
                 <span class="card-scheme-badge scheme-mc" title="Mastercard"><span class="mc-dots" aria-hidden="true"><i></i><i></i></span><span>Mastercard</span></span>

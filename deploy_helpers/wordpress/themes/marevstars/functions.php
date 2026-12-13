@@ -933,7 +933,11 @@ add_filter('woocommerce_return_to_shop_redirect', function () {
     return function_exists('wc_get_page_permalink') ? wc_get_page_permalink('myaccount') : home_url('/');
 });
 
-/* Current Calendar Month Helpers & Duplicate / 1st-of-Month Payment Lock */
+/* Current Calendar Month Helpers & Optional Live Cooldown Switch (false during Sandbox Testing -> flip to true when live) */
+if (!defined('MS_ENFORCE_MONTHLY_COOLDOWN')) {
+    define('MS_ENFORCE_MONTHLY_COOLDOWN', false);
+}
+
 function ms_current_billing_month_info() {
     $now_ts    = (int) current_time('timestamp');
     $m_num     = (int) date('n', $now_ts);
@@ -1013,7 +1017,7 @@ add_action('template_redirect', function () {
             wp_safe_redirect(wc_get_page_permalink('myaccount'));
             exit;
         }
-        $mo = ms_get_user_current_month_order();
+        $mo = MS_ENFORCE_MONTHLY_COOLDOWN ? ms_get_user_current_month_order() : ['state' => 'due', 'info' => ms_current_billing_month_info()];
         if ($mo['state'] !== 'due') {
             $en = (marevstars_lang() === 'en');
             if (function_exists('wc_add_notice')) {
@@ -1040,7 +1044,7 @@ add_action('template_redirect', function () {
             wp_safe_redirect(wc_get_page_permalink('myaccount'));
             exit;
         }
-        $mo = ms_get_user_current_month_order();
+        $mo = MS_ENFORCE_MONTHLY_COOLDOWN ? ms_get_user_current_month_order() : ['state' => 'due'];
         if ($mo['state'] !== 'due') {
             wp_safe_redirect(wc_get_page_permalink('myaccount'));
             exit;
@@ -1057,7 +1061,7 @@ add_action('template_redirect', function () {
             wp_safe_redirect(wc_get_page_permalink('myaccount'));
             exit;
         }
-        if (!is_wc_endpoint_url('order-received') && !is_wc_endpoint_url('order-pay')) {
+        if (MS_ENFORCE_MONTHLY_COOLDOWN && !is_wc_endpoint_url('order-received') && !is_wc_endpoint_url('order-pay')) {
             $mo = ms_get_user_current_month_order();
             if ($mo['state'] !== 'due') {
                 $en = (marevstars_lang() === 'en');
@@ -1143,8 +1147,11 @@ add_action('woocommerce_before_checkout_billing_form', function () {
     <?php
 });
 
-/* Enforce Current Month only + Prevent Duplicate Payment for Same Month */
+/* Enforce Current Month only + Prevent Duplicate Payment when MS_ENFORCE_MONTHLY_COOLDOWN is enabled */
 add_action('woocommerce_after_checkout_validation', function ($data, $errors) {
+    if (!MS_ENFORCE_MONTHLY_COOLDOWN) {
+        return;
+    }
     $mo = ms_get_user_current_month_order();
     if ($mo['state'] !== 'due') {
         $en = (marevstars_lang() === 'en');
@@ -1289,24 +1296,32 @@ add_filter('woocommerce_gateway_icon', function ($icon, $id) {
     return $icon;
 }, 999, 2);
 
+/* Shared "Осигурено с myPOS" badge helper (used on Checkout & Footer) */
+function ms_render_mypos_badge($compact = false) {
+    $en = (function_exists('marevstars_lang') && marevstars_lang() === 'en');
+    ?>
+    <div class="<?php echo $compact ? 'ms-mypos-footer' : 'ms-mypos-top'; ?>">
+        <span class="ms-mypos-lock" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </span>
+        <span class="ms-mypos-label"><?php echo $en ? 'Secured with' : 'Осигурено с'; ?></span>
+        <span class="ms-mypos-terminal-badge" aria-label="myPOS">
+            <svg class="ms-mypos-terminal-svg" viewBox="0 0 42 46" width="28" height="31" aria-hidden="true">
+                <path d="M12 10H8C5.8 10 4 11.8 4 14v24c0 2.2 1.8 4 4 4h24c2.2 0 4-1.8 4-4V16" fill="rgba(0,169,224,0.08)" stroke="#4f6f8a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <text x="15" y="14" fill="#ffffff" font-family="Manrope, Arial, sans-serif" font-size="11.5" font-weight="800" letter-spacing="0.4">POS</text>
+                <text x="13" y="34" fill="#2cc2ff" font-family="Manrope, Arial, sans-serif" font-size="11.5" font-weight="800" transform="rotate(-90 13 34)">my</text>
+            </svg>
+            <span class="ms-mypos-word"><b>my</b><span class="ms-mypos-pos">POS</span></span>
+        </span>
+    </div>
+    <?php
+}
+
 add_action('woocommerce_review_order_after_submit', function () {
     $en = (marevstars_lang() === 'en');
     ?>
     <div class="ms-mypos-trust">
-        <div class="ms-mypos-top">
-            <span class="ms-mypos-lock" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            </span>
-            <span class="ms-mypos-label"><?php echo $en ? 'Secured &amp; powered by' : 'Осигурено с'; ?></span>
-            <span class="ms-mypos-terminal-badge" aria-label="myPOS">
-                <svg class="ms-mypos-terminal-svg" viewBox="0 0 42 46" width="32" height="35" aria-hidden="true">
-                    <path d="M12 10H8C5.8 10 4 11.8 4 14v24c0 2.2 1.8 4 4 4h24c2.2 0 4-1.8 4-4V16" fill="rgba(0,169,224,0.08)" stroke="#4f6f8a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                    <text x="15" y="14" fill="#ffffff" font-family="Manrope, Arial, sans-serif" font-size="11.5" font-weight="800" letter-spacing="0.4">POS</text>
-                    <text x="13" y="34" fill="#2cc2ff" font-family="Manrope, Arial, sans-serif" font-size="11.5" font-weight="800" transform="rotate(-90 13 34)">my</text>
-                </svg>
-                <span class="ms-mypos-word"><b>my</b><strong>POS</strong></span>
-            </span>
-        </div>
+        <?php ms_render_mypos_badge(false); ?>
         <div class="ms-mypos-cards">
             <span class="card-scheme-badge scheme-visa"><span>VISA</span></span>
             <span class="card-scheme-badge scheme-mc"><span class="mc-dots" aria-hidden="true"><i></i><i></i></span><span>Mastercard</span></span>

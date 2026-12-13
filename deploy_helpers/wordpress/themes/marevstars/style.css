@@ -800,7 +800,12 @@ a.ms-step-item:hover { background: rgba(255, 255, 255, .04); color: #ffffff; }
 .ms-mypos-terminal-svg { width: 30px; height: 33px; flex-shrink: 0; display: block; }
 .ms-mypos-word { font-family: 'Manrope', sans-serif; font-size: 1.06rem; letter-spacing: -.01em; display: inline-flex; align-items: baseline; }
 .ms-mypos-word b { color: #ffffff; font-weight: 700; }
-.ms-mypos-word strong { color: #2cc2ff; font-weight: 800; }
+.ms-mypos-word strong, .ms-mypos-word .ms-mypos-pos { color: #2cc2ff; font-weight: 800; }
+.ms-mypos-footer { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.ms-mypos-footer .ms-mypos-terminal-badge { padding: 4px 10px 4px 8px; }
+.ms-mypos-footer .ms-mypos-terminal-svg { width: 22px; height: 24px; }
+.ms-mypos-footer .ms-mypos-word { font-size: .92rem; }
+.ms-mypos-footer .ms-mypos-label { font-size: .78rem; }
 .ms-mypos-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
 .ms-mypos-cards .card-scheme-badge { padding: 4px 8px; font-size: .7rem; }
 .ms-mypos-sub { margin: 8px 0 0; font-size: .74rem; color: #8da9c2; line-height: 1.4; }
@@ -1115,7 +1120,7 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .footer-legal a:hover, .footer-contact a:hover { color: var(--gold); text-decoration: underline; }
 .footer-legal ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .social-links { display: flex; gap: 12px; margin-top: 4px; }
-.card-schemes-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.card-schemes-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .card-scheme-badge { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid #355a7a; border-radius: 6px; background: #0c2236; color: #e9f2f9; font-size: .74rem; font-weight: 800; letter-spacing: .04em; }
 .scheme-visa { color: #7cc0ff; border-color: #2c5b8e; }
 .scheme-mc { color: #ffd485; border-color: #6b4e29; }
