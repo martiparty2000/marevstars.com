@@ -1145,6 +1145,42 @@ add_filter('option_woocommerce_coming_soon', function () {
 });
 add_filter('woocommerce_coming_soon_exclude', '__return_true');
 
+/* 3-Step Checkout & Confirmation Progress Stepper (/porachka/ & order-received) */
+function ms_render_checkout_steps($active_step = 2) {
+    $en = (marevstars_lang() === 'en');
+    $acct_url = function_exists('wc_get_page_permalink') ? wc_get_page_permalink('myaccount') : home_url('/moyat-profil/');
+    $steps = [
+        1 => ['label' => $en ? 'Select Month' : 'Избор на месец', 'href' => $acct_url],
+        2 => ['label' => $en ? 'Details & Payment' : 'Данни и плащане', 'href' => ''],
+        3 => ['label' => $en ? 'Confirmation' : 'Потвърждение', 'href' => ''],
+    ];
+    echo '<nav class="ms-checkout-steps" aria-label="' . esc_attr($en ? 'Checkout steps' : 'Стъпки за плащане') . '">';
+    foreach ($steps as $num => $step) {
+        $is_done   = ($num < $active_step) || ($active_step === 3 && $num === 3);
+        $is_active = ($num === $active_step && $active_step < 3);
+        $cls = 'ms-step-item' . ($is_done ? ' is-done' : '') . ($is_active ? ' is-active' : '');
+        $tag_open  = ($step['href'] !== '' && $num < $active_step) ? '<a class="' . $cls . '" href="' . esc_url($step['href']) . '">' : '<div class="' . $cls . '">';
+        $tag_close = ($step['href'] !== '' && $num < $active_step) ? '</a>' : '</div>';
+        echo $tag_open;
+        echo '<span class="ms-step-num" aria-hidden="true">';
+        if ($is_done) {
+            echo '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+        } else {
+            echo (int) $num;
+        }
+        echo '</span>';
+        echo '<span class="ms-step-label">' . esc_html($step['label']) . '</span>';
+        echo $tag_close;
+    }
+    echo '</nav>';
+}
+add_action('woocommerce_before_checkout_form', function () {
+    ms_render_checkout_steps(2);
+}, 5);
+add_action('woocommerce_before_thankyou', function () {
+    ms_render_checkout_steps(3);
+}, 5);
+
 /* Clean "Осигурено с myPOS" Trust & Card Strip under Place Order + strip raw myPOS gateway icon clutter */
 add_filter('woocommerce_gateway_icon', function ($icon, $id) {
     if (stripos((string) $id, 'mypos') !== false) {
