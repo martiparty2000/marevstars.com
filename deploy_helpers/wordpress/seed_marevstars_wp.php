@@ -213,19 +213,24 @@ update_option('woocommerce_cod_settings', [
 ]);
 
 // Email Branding: Plain white card, NO header logo/blue box, NO WooCommerce congrats/app promos
+update_option('admin_email', 'support@marevstars.com');
+update_option('new_admin_email', 'support@marevstars.com');
 update_option('woocommerce_email_from_name', 'Marev Stars FC');
 update_option('woocommerce_email_from_address', 'support@marevstars.com');
 update_option('woocommerce_email_header_image', '');
 update_option('woocommerce_email_footer_text', 'Marev Stars FC · Varna, Bulgaria · support@marevstars.com · +359 899 173 417');
 update_option('woocommerce_email_base_color', '#144d7e');
-update_option('woocommerce_email_background_color', '#f4f6f9');
+update_option('woocommerce_email_background_color', '#ffffff');
 update_option('woocommerce_email_body_background_color', '#ffffff');
-update_option('woocommerce_email_text_color', '#1a2836');
+update_option('woocommerce_email_text_color', '#111827');
 
 foreach (['woocommerce_new_order_settings', 'woocommerce_customer_processing_order_settings', 'woocommerce_customer_completed_order_settings', 'woocommerce_customer_on_hold_order_settings'] as $em_opt_key) {
     $em_opt = get_option($em_opt_key, []);
     if (!is_array($em_opt)) $em_opt = [];
     $em_opt['additional_content'] = '';
+    if ($em_opt_key === 'woocommerce_new_order_settings') {
+        $em_opt['recipient'] = 'support@marevstars.com';
+    }
     update_option($em_opt_key, $em_opt);
 }
 

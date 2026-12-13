@@ -619,7 +619,7 @@ add_filter('gettext', function ($translated, $text, $domain) {
         'terms and conditions'                      => 'общите условия',
         'Your cart is currently empty.'             => 'Количката е празна в момента.',
         'Return to shop'                            => 'Към профила и таксата',
-        'Billing details'                           => 'Данни за фактуриране и връзка',
+        'Billing details'                           => 'Данни на родител',
         'Additional information'                    => 'Информация за състезателя',
         'Order notes'                               => 'Име на детето, група и месец',
         'Dashboard'                                 => 'Табло и такса',
@@ -643,7 +643,7 @@ add_filter('gettext', function ($translated, $text, $domain) {
         'Remember me'                               => 'Запомни ме',
         'Log in'                                    => 'Вход в профила',
         'Lost your password?'                       => 'Забравена парола?',
-        'Billing address'                           => 'Данни за платец / контакт',
+        'Billing address'                           => 'Данни на родител',
         'You have not set up this type of address yet.' => 'Все още няма попълнени данни.',
         'The following addresses will be used on the checkout page by default.' => 'Посочените данни се използват автоматично при плащане на месечната такса.',
         'Edit %s'                                   => 'Редактирай',
@@ -666,7 +666,7 @@ add_filter('woocommerce_account_menu_items', function ($items) {
     $en = (marevstars_lang() === 'en');
     if (isset($items['dashboard']))    $items['dashboard']    = $en ? 'Dashboard & Fee' : 'Табло и такса';
     if (isset($items['orders']))       $items['orders']       = $en ? 'My Payments' : 'Моите плащания';
-    if (isset($items['edit-address'])) $items['edit-address'] = $en ? 'Billing Info' : 'Данни за контакт';
+    if (isset($items['edit-address'])) $items['edit-address'] = $en ? 'Parent Details' : 'Данни на родител';
     if (isset($items['edit-account'])) $items['edit-account'] = $en ? 'Account Settings' : 'Настройки на профила';
     if (isset($items['customer-logout'])) $items['customer-logout'] = $en ? 'Log out' : 'Изход';
     return $items;
@@ -675,7 +675,7 @@ add_filter('woocommerce_account_menu_items', function ($items) {
 /* Keep only Billing info on Addresses tab (hide unused Shipping address card) */
 add_filter('woocommerce_my_account_get_addresses', function ($addresses) {
     $en = (marevstars_lang() === 'en');
-    return ['billing' => $en ? 'Parent / Billing Details' : 'Данни на родител / платец'];
+    return ['billing' => $en ? 'Parent Details' : 'Данни на родител'];
 });
 
 /* Allow saving Display Name / Email in Account Details even if First/Last name are blank or Chrome autofilled password_current */
@@ -1000,21 +1000,27 @@ add_filter('woocommerce_email_from_address', function () {
 });
 
 add_filter('woocommerce_email_footer_text', function ($text) {
-    return 'Marev Stars FC · Varna, Bulgaria · <a href="mailto:support@marevstars.com" style="color:#144d7e;font-weight:700;">support@marevstars.com</a> · +359 899 173 417';
+    return 'Marev Stars FC · Varna, Bulgaria · <a href="mailto:support@marevstars.com" style="color:#144d7e;font-weight:700;text-decoration:none;">support@marevstars.com</a> · +359 899 173 417';
 });
 
 add_filter('woocommerce_email_styles', function ($css) {
     return $css . '
-        #wrapper { background-color: #f4f6f9 !important; padding: 28px 0 !important; }
+        body, #wrapper { background-color: #ffffff !important; padding: 16px 0 !important; }
         #template_header_image { display: none !important; }
-        #template_container { max-width: 580px !important; border: 1px solid #dfe6ee !important; border-radius: 8px !important; overflow: hidden !important; background-color: #ffffff !important; box-shadow: none !important; }
-        #template_header { background-color: #ffffff !important; border-bottom: 1px solid #dfe6ee !important; color: #0b2033 !important; }
-        #template_header h1 { color: #0b2033 !important; font-family: "Segoe UI", Arial, sans-serif !important; font-weight: 800 !important; font-size: 22px !important; padding: 22px 28px 16px !important; margin: 0 !important; text-shadow: none !important; }
+        #template_container { max-width: 600px !important; border: 1px solid #e2e8f0 !important; border-radius: 6px !important; overflow: hidden !important; background-color: #ffffff !important; box-shadow: none !important; }
+        #template_header { background-color: #ffffff !important; border-bottom: 1px solid #e2e8f0 !important; color: #111827 !important; }
+        #template_header h1 { color: #111827 !important; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif !important; font-weight: 700 !important; font-size: 20px !important; line-height: 1.35 !important; padding: 20px 28px 14px !important; margin: 0 !important; text-shadow: none !important; }
         #body_content { background-color: #ffffff !important; }
-        #body_content_inner { padding: 22px 28px !important; }
-        #body_content_inner, #body_content_inner p, #body_content_inner td, #body_content_inner th { color: #1a2836 !important; font-family: "Segoe UI", Arial, sans-serif !important; line-height: 1.6 !important; font-size: 14px !important; }
+        #body_content_inner { padding: 20px 28px 18px !important; }
+        #body_content_inner, #body_content_inner p, #body_content_inner td, #body_content_inner th, #body_content_inner li { color: #111827 !important; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif !important; line-height: 1.6 !important; font-size: 14px !important; }
+        #body_content_inner h2, #body_content_inner h3 { color: #111827 !important; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif !important; font-size: 16px !important; font-weight: 700 !important; margin: 18px 0 8px !important; }
+        #body_content_inner p { margin: 0 0 12px !important; }
+        #body_content_inner table.td { border-collapse: collapse !important; width: 100% !important; margin: 12px 0 16px !important; border: 1px solid #e2e8f0 !important; }
+        #body_content_inner table.td td, #body_content_inner table.td th { padding: 10px 12px !important; border: 1px solid #e2e8f0 !important; text-align: left !important; background-color: #ffffff !important; }
+        #body_content_inner table.td thead th { background-color: #f8fafc !important; font-size: 12px !important; text-transform: uppercase !important; letter-spacing: .04em !important; color: #475569 !important; }
+        #body_content_inner .address { padding: 12px 14px !important; border: 1px solid #e2e8f0 !important; border-radius: 6px !important; background-color: #ffffff !important; color: #111827 !important; font-style: normal !important; line-height: 1.55 !important; }
         #body_content_inner a, .link { color: #144d7e !important; font-weight: 700 !important; }
-        #template_footer td { color: #5b7287 !important; font-size: 12px !important; padding: 14px 20px !important; background-color: #ffffff !important; border-top: 1px solid #eef2f6 !important; }
+        #template_footer td { color: #64748b !important; font-size: 12px !important; line-height: 1.5 !important; padding: 14px 28px !important; background-color: #ffffff !important; border-top: 1px solid #e2e8f0 !important; }
     ';
 });
 
@@ -1029,24 +1035,51 @@ add_filter('woocommerce_my_account_my_address_formatted_address', function ($arg
 
 add_filter('wp_mail', function ($args) {
     if (!empty($args['message']) && is_string($args['message'])) {
-        // Strip WooCommerce mobile app promo ("Process your orders on the go. Get the app.")
+        // Strip WooCommerce mobile app promo & admin congrats boilerplate
         $args['message'] = preg_replace('/<p[^>]*>[^<]*Process your orders on the go\.[\s\S]*?<\/p>/i', '', $args['message']);
         $args['message'] = preg_replace('/Process your orders on the go\.\s*<a[^>]*>Get the app<\/a>\.?/i', '', $args['message']);
         $args['message'] = preg_replace('/<p[^>]*>\s*Поздравления за продажбата!\s*<\/p>/iu', '', $args['message']);
+        $args['message'] = str_replace('Поздравления за продажбата!', '', $args['message']);
 
-        // Replace WooCommerce default purple with clean blue
+        // Replace WooCommerce default purple with clean club navy/blue
         $args['message'] = str_ireplace(
             ['#7f54b3', '#96588a', '#720eec', '#852be2', '#6e479c'],
             ['#144d7e', '#144d7e', '#144d7e', '#144d7e', '#144d7e'],
             $args['message']
         );
 
-        // Replace personal Gmail in footer/support sentences with support@marevstars.com
+        // Never expose personal email in outgoing system/order emails
         $args['message'] = preg_replace(
-            '/(contact us at[^<\n]*)(?:<a[^>]*>)?martin\.dimitrov1020@gmail\.com(?:<\/a>)?/i',
-            '$1<a href="mailto:support@marevstars.com" style="color:#144d7e;font-weight:700;">support@marevstars.com</a>',
+            '/(?:<a[^>]*>)?martin\.dimitrov1020@gmail\.com(?:<\/a>)?/i',
+            '<a href="mailto:support@marevstars.com" style="color:#144d7e;font-weight:700;text-decoration:none;">support@marevstars.com</a>',
             $args['message']
         );
+
+        // Route any email addressed only to personal Gmail (e.g. WooCommerce fallback) to support@marevstars.com
+        if (!empty($args['to'])) {
+            $to_list = is_array($args['to']) ? $args['to'] : [$args['to']];
+            $args['to'] = array_map(function ($addr) {
+                return (stripos((string) $addr, 'martin.dimitrov1020@gmail.com') !== false) ? 'support@marevstars.com' : $addr;
+            }, $to_list);
+        }
+
+        // Format plain-text WordPress core / 2FA / Support emails into clean crisp white-paper HTML (black text on pure white)
+        $headers_str = is_array($args['headers'] ?? '') ? implode("\n", $args['headers']) : (string) ($args['headers'] ?? '');
+        $is_html     = (stripos($headers_str, 'text/html') !== false) || (stripos($args['message'], '<html') !== false) || (stripos($args['message'], '<table') !== false);
+        if (!$is_html) {
+            $body_html = nl2br(make_clickable(esc_html(trim($args['message']))));
+            $args['message'] = '<!DOCTYPE html><html><body style="margin:0;padding:24px 16px;background:#ffffff;color:#111827;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Arial,sans-serif;font-size:15px;line-height:1.6;">'
+                . '<div style="max-width:580px;margin:0 auto;background:#ffffff;color:#111827;">'
+                . '<div style="padding-bottom:12px;margin-bottom:18px;border-bottom:1px solid #e2e8f0;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#111827;">MAREV STARS FC · ВАРНА</div>'
+                . '<div style="color:#111827;">' . $body_html . '</div>'
+                . '<div style="margin-top:24px;padding-top:14px;border-top:1px solid #e2e8f0;font-size:12px;color:#475569;">ФК Марев Старс · Варна · support@marevstars.com · +359 899 173 417</div>'
+                . '</div></body></html>';
+            if (is_array($args['headers'] ?? null)) {
+                $args['headers'][] = 'Content-Type: text/html; charset=UTF-8';
+            } else {
+                $args['headers'] = trim($headers_str . "\nContent-Type: text/html; charset=UTF-8");
+            }
+        }
     }
     return $args;
 });

@@ -1,8 +1,12 @@
 <?php
 /**
- * Marev Stars FC — Frontend Admin & Coach Portal + Support Inbound Email Webhook.
- * Enables coaches/admins to manage Support Tickets, compose/reply as support@marevstars.com,
- * publish Club News with photos, and mark Cash Monthly Fees paid right on /admin-portal/.
+ * Marev Stars FC — Frontend Staff & Coach Admin Portal + Support Inbound Webhook.
+ * Tabs:
+ *  1) profiles : Create parent/coach accounts, manage members, toggle Email 2FA
+ *  2) inbox    : Inbound emails from support@marevstars.com (Waiting / In Progress / Archived)
+ *  3) compose  : Send new emails from support@marevstars.com + Sent history
+ *  4) news     : Add/delete Club News with live preview card + photo upload
+ *  5) fees     : Monthly Fee orders (65 EUR) + 1-click Mark Paid
  */
 
 if (!defined('ABSPATH')) {
@@ -20,12 +24,12 @@ function ms_user_is_staff() {
 /* Create Support Ticket tables cleanly once */
 add_action('init', function () {
     global $wpdb;
-    $ver = '1.0';
+    $ver = '1.1';
     if (get_option('ms_support_db_ver') === $ver) {
         return;
     }
     require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-    $charset = $wpdb->get_charset_collate();
+    $charset   = $wpdb->get_charset_collate();
     $t_tickets = $wpdb->prefix . 'ms_support_tickets';
     $t_msgs    = $wpdb->prefix . 'ms_support_messages';
 
@@ -34,11 +38,12 @@ add_action('init', function () {
         sender_name VARCHAR(160) NOT NULL DEFAULT '',
         sender_email VARCHAR(200) NOT NULL DEFAULT '',
         subject VARCHAR(255) NOT NULL DEFAULT '',
+        direction VARCHAR(16) NOT NULL DEFAULT 'inbound',
         status VARCHAR(32) NOT NULL DEFAULT 'waiting',
         email_message_id VARCHAR(255) NOT NULL DEFAULT '',
         created_at DATETIME NOT NULL,
         updated_at DATETIME NOT NULL,
-        PRIMARY KEY (id),
+        PRIMARY KEY  (id),
         KEY status_idx (status)
     ) {$charset};");
 
@@ -50,14 +55,14 @@ add_action('init', function () {
         body LONGTEXT NOT NULL,
         email_message_id VARCHAR(255) NOT NULL DEFAULT '',
         created_at DATETIME NOT NULL,
-        PRIMARY KEY (id),
+        PRIMARY KEY  (id),
         KEY ticket_idx (ticket_id)
     ) {$charset};");
 
     update_option('ms_support_db_ver', $ver);
 });
 
-/* Helper: send plain clean white/black support email (threaded when replying) */
+/* Helper: send plain black-on-white support email (no fancy backgrounds) */
 function ms_send_support_email($to_email, $subject, $plain_body, $in_reply_to = '') {
     $headers = [
         'Content-Type: text/plain; charset=UTF-8',
@@ -82,7 +87,7 @@ add_action('init', function () {
 
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     if ($method === 'GET' || $method === 'HEAD') {
-        wp_safe_redirect(home_url('/admin-portal/'));
+        wp_safe_redirect(home_url('/admin-portal/?tab=inbox'));
         exit;
     }
     if ($method !== 'POST') {
@@ -136,19 +141,16 @@ add_action('init', function () {
     $t_msgs    = $wpdb->prefix . 'ms_support_messages';
     $now       = current_time('mysql');
 
-    // Match existing ticket by [#ID] in subject or matching email thread
     $ticket = null;
     if (preg_match('/#(\d+)/', $subject, $tm)) {
-        $tid = (int) $tm[1];
+        $tid    = (int) $tm[1];
         $ticket = $wpdb->get_row($wpdb->prepare("SELECT * FROM {$t_tickets} WHERE id = %d", $tid));
     }
-    if (!$ticket && $sender_email !== '') {
-        if ($in_reply !== '' || $references !== '') {
-            $ticket = $wpdb->get_row($wpdb->prepare(
-                "SELECT * FROM {$t_tickets} WHERE sender_email = %s ORDER BY id DESC LIMIT 1",
-                $sender_email
-            ));
-        }
+    if (!$ticket && $sender_email !== '' && ($in_reply !== '' || $references !== '')) {
+        $ticket = $wpdb->get_row($wpdb->prepare(
+            "SELECT * FROM {$t_tickets} WHERE sender_email = %s ORDER BY id DESC LIMIT 1",
+            $sender_email
+        ));
     }
 
     if ($ticket) {
@@ -162,11 +164,12 @@ add_action('init', function () {
         ]);
 
         if ($ticket->status === 'archived') {
-            $closed_reply = "Здравейте,\n\nЗапитването ви с номер #{$ticket->id} е вече приключено и архивирано.\nАко имате нов въпрос, моля пишете с нова тема на support@marevstars.com или се обадете на 089 917 3417.\n\nПоздрави,\nФК Марев Старс";
+            $closed_reply = "Здравейте,\n\nЗапитването ви с номер #{$ticket->id} е вече приключено и архивирано.\nАко имате нов въпрос, моля пишете с нова тема на support@marevstars.com или се обадете на 089 917 3417.\n\nПоздрави,\nMarev Stars FC";
             ms_send_support_email($sender_email, "Re: {$subject} [#{$ticket->id}]", $closed_reply, $msg_id);
         } else {
             $wpdb->update($t_tickets, [
                 'status'           => 'waiting',
+                'direction'        => 'inbound',
                 'email_message_id' => $msg_id ?: $ticket->email_message_id,
                 'updated_at'       => $now,
             ], ['id' => (int) $ticket->id]);
@@ -177,11 +180,11 @@ add_action('init', function () {
         exit;
     }
 
-    // Create new ticket + send clean plain acknowledgment email
     $wpdb->insert($t_tickets, [
         'sender_name'      => $sender_name,
         'sender_email'     => $sender_email,
         'subject'          => mb_substr($subject, 0, 240),
+        'direction'        => 'inbound',
         'status'           => 'waiting',
         'email_message_id' => $msg_id,
         'created_at'       => $now,
@@ -198,7 +201,7 @@ add_action('init', function () {
         'created_at'       => $now,
     ]);
 
-    $ack = "Здравейте,\n\nПолучихме вашето съобщение (запитване #{$new_id}) и ще ви отговорим възможно най-скоро.\nПри спешен въпрос можете да се свържете с треньора Благовест Марев на 089 917 3417.\n\nПоздрави,\nФК Марев Старс\nhttps://marevstars.com";
+    $ack = "Здравейте,\n\nПолучихме вашето съобщение (запитване #{$new_id}) и ще ви отговорим възможно най-скоро.\nПри спешен въпрос можете да се свържете с треньора Благовест Марев на 089 917 3417.\n\nПоздрави,\nMarev Stars FC\nhttps://marevstars.com";
     ms_send_support_email($sender_email, "Re: {$subject} [#{$new_id}]", $ack, $msg_id);
 
     header('Content-Type: application/json');
@@ -206,7 +209,7 @@ add_action('init', function () {
     exit;
 }, 1);
 
-/* Handle Staff Portal POST actions before template output */
+/* Handle Staff Portal POST Actions cleanly before output */
 add_action('template_redirect', function () {
     if (!ms_user_is_staff() || ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' || empty($_POST['ms_portal_action'])) {
         return;
@@ -224,6 +227,108 @@ add_action('template_redirect', function () {
     $now       = current_time('mysql');
     $redir     = strtok(home_url($_SERVER['REQUEST_URI'] ?? '/admin-portal/'), '?');
 
+    if ($act === 'create_account') {
+        $child   = sanitize_text_field(wp_unslash($_POST['child_full_name'] ?? ''));
+        $name    = sanitize_text_field(wp_unslash($_POST['full_name'] ?? ''));
+        $phone   = sanitize_text_field(wp_unslash($_POST['phone'] ?? ''));
+        $email   = sanitize_email(wp_unslash($_POST['email'] ?? ''));
+        $grp     = sanitize_text_field(wp_unslash($_POST['training_group'] ?? '7-12'));
+        $role_in = sanitize_key($_POST['role'] ?? 'customer');
+        $pass    = (string) wp_unslash($_POST['password'] ?? '');
+        $use_2fa = !empty($_POST['enable_2fa']);
+
+        if (!$email || email_exists($email) || strlen($pass) < 8 || $name === '') {
+            wp_safe_redirect($redir . '?tab=profiles&notice=user_err');
+            exit;
+        }
+        $wp_role = in_array($role_in, ['customer', 'ms_coach', 'administrator'], true) ? $role_in : 'customer';
+        if ($wp_role === 'administrator' && !current_user_can('manage_options')) {
+            $wp_role = 'customer';
+        }
+        $uname = sanitize_user(strstr($email, '@', true) . '_' . wp_rand(10, 99), true);
+        if (username_exists($uname)) {
+            $uname .= '_' . wp_rand(100, 999);
+        }
+        $parts = preg_split('/\s+/', trim($name), 2);
+        $uid = wp_insert_user([
+            'user_login'   => $uname,
+            'user_email'   => $email,
+            'user_pass'    => $pass,
+            'display_name' => $name,
+            'first_name'   => $parts[0] ?? $name,
+            'last_name'    => $parts[1] ?? '',
+            'role'         => $wp_role,
+        ]);
+        if (!is_wp_error($uid) && $uid) {
+            update_user_meta($uid, 'billing_first_name', $parts[0] ?? $name);
+            update_user_meta($uid, 'billing_last_name', $parts[1] ?? '');
+            update_user_meta($uid, 'billing_email', $email);
+            update_user_meta($uid, 'billing_phone', $phone);
+            update_user_meta($uid, 'billing_city', 'Варна');
+            update_user_meta($uid, 'billing_country', 'BG');
+            update_user_meta($uid, '_ms_child_name', $child);
+            update_user_meta($uid, '_ms_training_group', $grp);
+            if ($use_2fa) {
+                update_user_meta($uid, '_two_factor_enabled_providers', ['Two_Factor_Email']);
+                update_user_meta($uid, '_two_factor_provider', 'Two_Factor_Email');
+            }
+            wp_safe_redirect($redir . '?tab=profiles&notice=user_created');
+            exit;
+        }
+        wp_safe_redirect($redir . '?tab=profiles&notice=user_err');
+        exit;
+    }
+
+    if ($act === 'edit_account') {
+        $uid   = (int) ($_POST['user_id'] ?? 0);
+        $email = sanitize_email(wp_unslash($_POST['new_email'] ?? ''));
+        $phone = sanitize_text_field(wp_unslash($_POST['new_phone'] ?? ''));
+        $child = sanitize_text_field(wp_unslash($_POST['new_child'] ?? ''));
+        $pass  = (string) wp_unslash($_POST['new_password'] ?? '');
+        if ($uid > 0 && get_userdata($uid)) {
+            $upd = ['ID' => $uid];
+            if ($email && !email_exists($email)) {
+                $upd['user_email'] = $email;
+                update_user_meta($uid, 'billing_email', $email);
+            }
+            if (strlen($pass) >= 8) {
+                $upd['user_pass'] = $pass;
+            }
+            wp_update_user($upd);
+            if ($phone !== '') update_user_meta($uid, 'billing_phone', $phone);
+            update_user_meta($uid, '_ms_child_name', $child);
+        }
+        wp_safe_redirect($redir . '?tab=profiles&notice=user_updated');
+        exit;
+    }
+
+    if ($act === 'toggle_2fa') {
+        $uid = (int) ($_POST['user_id'] ?? 0);
+        if ($uid > 0 && get_userdata($uid)) {
+            $cur = get_user_meta($uid, '_two_factor_enabled_providers', true);
+            $is_on = is_array($cur) && in_array('Two_Factor_Email', $cur, true);
+            if ($is_on) {
+                delete_user_meta($uid, '_two_factor_enabled_providers');
+                delete_user_meta($uid, '_two_factor_provider');
+            } else {
+                update_user_meta($uid, '_two_factor_enabled_providers', ['Two_Factor_Email']);
+                update_user_meta($uid, '_two_factor_provider', 'Two_Factor_Email');
+            }
+        }
+        wp_safe_redirect($redir . '?tab=profiles&notice=user_updated');
+        exit;
+    }
+
+    if ($act === 'delete_account') {
+        $uid = (int) ($_POST['user_id'] ?? 0);
+        if ($uid > 0 && $uid !== get_current_user_id() && !user_can($uid, 'manage_options')) {
+            require_once ABSPATH . 'wp-admin/includes/user.php';
+            wp_delete_user($uid);
+        }
+        wp_safe_redirect($redir . '?tab=profiles&notice=user_deleted');
+        exit;
+    }
+
     if ($act === 'reply_ticket') {
         $tid  = (int) ($_POST['ticket_id'] ?? 0);
         $body = trim((string) wp_unslash($_POST['reply_body'] ?? ''));
@@ -238,9 +343,9 @@ add_action('template_redirect', function () {
             ]);
             $wpdb->update($t_tickets, ['status' => 'in_progress', 'updated_at' => $now], ['id' => $tid]);
             $subj = (strpos($row->subject, "#{$tid}") !== false) ? "Re: {$row->subject}" : "Re: {$row->subject} [#{$tid}]";
-            ms_send_support_email($row->sender_email, $subj, $body . "\n\n--\nФК Марев Старс · support@marevstars.com · 089 917 3417", $row->email_message_id);
+            ms_send_support_email($row->sender_email, $subj, $body . "\n\n--\nMarev Stars FC · support@marevstars.com · 089 917 3417", $row->email_message_id);
         }
-        wp_safe_redirect($redir . '?tab=support&notice=replied#ticket-' . $tid);
+        wp_safe_redirect($redir . '?tab=inbox&notice=replied#ticket-' . $tid);
         exit;
     }
 
@@ -250,7 +355,7 @@ add_action('template_redirect', function () {
         if (in_array($status, ['waiting', 'in_progress', 'archived'], true)) {
             $wpdb->update($t_tickets, ['status' => $status, 'updated_at' => $now], ['id' => $tid]);
         }
-        wp_safe_redirect($redir . '?tab=support&notice=status#ticket-' . $tid);
+        wp_safe_redirect($redir . '?tab=inbox&notice=status#ticket-' . $tid);
         exit;
     }
 
@@ -259,11 +364,12 @@ add_action('template_redirect', function () {
         $subject = sanitize_text_field(wp_unslash($_POST['email_subject'] ?? ''));
         $body    = trim((string) wp_unslash($_POST['email_body'] ?? ''));
         if ($to_raw && $subject !== '' && $body !== '') {
-            ms_send_support_email($to_raw, $subject, $body . "\n\n--\nФК Марев Старс · support@marevstars.com · 089 917 3417");
+            ms_send_support_email($to_raw, $subject, $body . "\n\n--\nMarev Stars FC · support@marevstars.com · 089 917 3417");
             $wpdb->insert($t_tickets, [
                 'sender_name'  => $to_raw,
                 'sender_email' => $to_raw,
                 'subject'      => $subject,
+                'direction'    => 'outbound',
                 'status'       => 'in_progress',
                 'created_at'   => $now,
                 'updated_at'   => $now,
@@ -271,40 +377,47 @@ add_action('template_redirect', function () {
             $new_id = (int) $wpdb->insert_id;
             $wpdb->insert($t_msgs, [
                 'ticket_id'    => $new_id,
-                'author_label' => $staff_lbl . ' (Изходящ имейл)',
+                'author_label' => $staff_lbl . ' (support@marevstars.com)',
                 'is_staff'     => 1,
                 'body'         => $body,
                 'created_at'   => $now,
             ]);
-            wp_safe_redirect($redir . '?tab=support&notice=sent');
+            wp_safe_redirect($redir . '?tab=compose&notice=sent');
             exit;
         }
-        wp_safe_redirect($redir . '?tab=support&notice=err');
+        wp_safe_redirect($redir . '?tab=compose&notice=err');
         exit;
     }
 
     if ($act === 'add_news') {
         $title   = sanitize_text_field(wp_unslash($_POST['news_title'] ?? ''));
+        $cat     = sanitize_text_field(wp_unslash($_POST['news_category'] ?? 'Мач'));
+        $summary = sanitize_text_field(wp_unslash($_POST['news_summary'] ?? ''));
         $content = wp_kses_post(wp_unslash($_POST['news_body'] ?? ''));
+        $publish = !empty($_POST['news_publish']);
         if ($title !== '' && $content !== '') {
             $post_id = wp_insert_post([
                 'post_type'    => 'post',
-                'post_status'  => 'publish',
+                'post_status'  => $publish ? 'publish' : 'draft',
                 'post_title'   => $title,
+                'post_excerpt' => $summary,
                 'post_content' => $content,
                 'post_author'  => get_current_user_id(),
             ]);
-            if ($post_id && !is_wp_error($post_id) && !empty($_FILES['news_image']['name'])) {
-                require_once ABSPATH . 'wp-admin/includes/image.php';
-                require_once ABSPATH . 'wp-admin/includes/file.php';
-                require_once ABSPATH . 'wp-admin/includes/media.php';
-                $att_id = media_handle_upload('news_image', $post_id);
-                if (!is_wp_error($att_id)) {
-                    set_post_thumbnail($post_id, $att_id);
+            if ($post_id && !is_wp_error($post_id)) {
+                update_post_meta($post_id, '_ms_news_category', $cat);
+                if (!empty($_FILES['news_image']['name'])) {
+                    require_once ABSPATH . 'wp-admin/includes/image.php';
+                    require_once ABSPATH . 'wp-admin/includes/file.php';
+                    require_once ABSPATH . 'wp-admin/includes/media.php';
+                    $att_id = media_handle_upload('news_image', $post_id);
+                    if (!is_wp_error($att_id)) {
+                        set_post_thumbnail($post_id, $att_id);
+                    }
                 }
-            }
-            if (function_exists('pll_set_post_language')) {
-                pll_set_post_language($post_id, 'bg');
+                if (function_exists('pll_set_post_language')) {
+                    pll_set_post_language($post_id, 'bg');
+                }
             }
         }
         wp_safe_redirect($redir . '?tab=news&notice=published');
@@ -321,9 +434,9 @@ add_action('template_redirect', function () {
     }
 
     if ($act === 'mark_paid') {
-        $oid = (int) ($_POST['order_id'] ?? 0);
+        $oid   = (int) ($_POST['order_id'] ?? 0);
         $order = function_exists('wc_get_order') ? wc_get_order($oid) : null;
-        if ($order) {
+        if ($order && is_object($order) && method_exists($order, 'update_status')) {
             $order->update_status('completed', 'Отбелязано като платено от ' . $staff_lbl);
         }
         wp_safe_redirect($redir . '?tab=fees&notice=paid');
@@ -339,268 +452,618 @@ add_shortcode('marevstars_admin_portal', function () {
     }
 
     try {
-    global $wpdb;
-    $t_tickets = $wpdb->prefix . 'ms_support_tickets';
-    $t_msgs    = $wpdb->prefix . 'ms_support_messages';
-    $tab       = sanitize_key($_GET['tab'] ?? 'support');
-    $notice    = sanitize_key($_GET['notice'] ?? '');
-    $base_url  = get_permalink();
+        global $wpdb;
+        $t_tickets = $wpdb->prefix . 'ms_support_tickets';
+        $t_msgs    = $wpdb->prefix . 'ms_support_messages';
+        $tab       = sanitize_key($_GET['tab'] ?? 'profiles');
+        $notice    = sanitize_key($_GET['notice'] ?? '');
+        $base_url  = get_permalink();
+        $assets    = get_template_directory_uri() . '/assets';
 
-    $tickets = $wpdb->get_results("SELECT * FROM {$t_tickets} ORDER BY updated_at DESC LIMIT 60");
-    if (!is_array($tickets)) {
-        $tickets = [];
-    }
-    $grouped = ['waiting' => [], 'in_progress' => [], 'archived' => []];
-    foreach ($tickets as $tk) {
-        $st = isset($grouped[$tk->status]) ? $tk->status : 'waiting';
-        $grouped[$st][] = $tk;
-    }
-
-    $recent_orders = function_exists('wc_get_orders') ? wc_get_orders(['type' => 'shop_order', 'limit' => 25, 'orderby' => 'date', 'order' => 'DESC']) : [];
-    if (!is_array($recent_orders)) {
-        $recent_orders = [];
-    }
-    $parent_emails = [];
-    foreach ($recent_orders as $ro) {
-        if (!is_object($ro) || !method_exists($ro, 'get_billing_email')) {
-            continue;
+        // Tickets split cleanly into Inbox (inbound) and Outbox (outbound)
+        $tickets = $wpdb->get_results("SELECT * FROM {$t_tickets} ORDER BY updated_at DESC LIMIT 80");
+        if (!is_array($tickets)) {
+            $tickets = [];
         }
-        $em = $ro->get_billing_email();
-        if ($em) {
-            $parent_emails[$em] = trim($ro->get_formatted_billing_full_name() . ' (' . $em . ')');
+        $inbound_grouped = ['waiting' => [], 'in_progress' => [], 'archived' => []];
+        $outbound_list   = [];
+        foreach ($tickets as $tk) {
+            if (($tk->direction ?? 'inbound') === 'outbound') {
+                $outbound_list[] = $tk;
+                continue;
+            }
+            $st = isset($inbound_grouped[$tk->status]) ? $tk->status : 'waiting';
+            $inbound_grouped[$st][] = $tk;
         }
-    }
 
-    ob_start();
-    ?>
-    <header class="page-heading">
-        <p class="eyebrow">ФК Марев Старс · Управление</p>
-        <h1>Админ панел</h1>
-    </header>
+        // Club users & current-month payment status
+        $all_users     = get_users(['orderby' => 'registered', 'order' => 'DESC', 'number' => 150]);
+        $recent_orders = function_exists('wc_get_orders') ? wc_get_orders(['type' => 'shop_order', 'limit' => 80, 'orderby' => 'date', 'order' => 'DESC']) : [];
+        if (!is_array($recent_orders)) {
+            $recent_orders = [];
+        }
 
-    <?php if ($notice) : ?>
-        <div class="woocommerce-message" style="margin-bottom:20px;">
-            <?php
-            $msgs_map = [
-                'replied'   => 'Отговорът беше изпратен от support@marevstars.com.',
-                'sent'      => 'Имейлът беше изпратен успешно от support@marevstars.com.',
-                'status'    => 'Статусът на запитването е обновен.',
-                'published' => 'Новината беше публикувана на сайта.',
-                'deleted'   => 'Новината беше премахната.',
-                'paid'      => 'Месечната такса е отбелязана като платена.',
-                'err'       => 'Моля попълнете валиден имейл, тема и текст.',
-            ];
-            echo esc_html($msgs_map[$notice] ?? 'Запазено.');
-            ?>
-        </div>
-    <?php endif; ?>
+        $cur_ym         = date('Y-m');
+        $paid_emails    = [];
+        $paid_this_mo   = 0;
+        $total_eur      = 0.0;
+        $parent_emails  = [];
+        foreach ($recent_orders as $ro) {
+            if (!is_object($ro) || !method_exists($ro, 'get_billing_email')) {
+                continue;
+            }
+            $em = strtolower(trim((string) $ro->get_billing_email()));
+            if ($em) {
+                $parent_emails[$em] = trim($ro->get_formatted_billing_full_name() . ' (' . $em . ')');
+            }
+            if (in_array($ro->get_status(), ['completed', 'processing'], true)) {
+                if ($ro->get_date_created() && $ro->get_date_created()->date('Y-m') === $cur_ym) {
+                    $paid_this_mo++;
+                    $total_eur += (float) $ro->get_total();
+                    if ($em) $paid_emails[$em] = true;
+                }
+            }
+        }
+        foreach ($all_users as $u) {
+            if (!empty($u->user_email) && !isset($parent_emails[strtolower($u->user_email)])) {
+                $parent_emails[strtolower($u->user_email)] = ($u->display_name ?: $u->user_login) . ' (' . $u->user_email . ')';
+            }
+        }
 
-    <nav class="ms-portal-tabs">
-        <a class="<?php echo $tab === 'support' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg('tab', 'support', $base_url)); ?>">
-            Поддръжка и имейли (<?php echo count($grouped['waiting']); ?> чакащи)
-        </a>
-        <a class="<?php echo $tab === 'news' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg('tab', 'news', $base_url)); ?>">
-            Новини (Добави / Списък)
-        </a>
-        <a class="<?php echo $tab === 'fees' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg('tab', 'fees', $base_url)); ?>">
-            Плащания и такси
-        </a>
-        <a href="<?php echo esc_url(admin_url()); ?>">WP Админ (Играчи / Мачове) ↗</a>
-    </nav>
+        $news_posts = get_posts(['post_type' => 'post', 'posts_per_page' => 25, 'post_status' => ['publish', 'draft']]);
+        $months_bg  = [1 => 'Януари', 2 => 'Февруари', 3 => 'Март', 4 => 'Април', 5 => 'Май', 6 => 'Юни', 7 => 'Юли', 8 => 'Август', 9 => 'Септември', 10 => 'Октомври', 11 => 'Ноември', 12 => 'Декември'];
+        $cur_label  = $months_bg[(int) date('n')] . ' ' . date('Y');
 
-    <?php if ($tab === 'support') : ?>
-        <div class="ms-portal-card" style="margin-bottom:28px;">
-            <p class="eyebrow">Директен имейл от support@marevstars.com</p>
-            <h2 style="margin-bottom:14px;">Изпрати нов имейл (до родител / за поръчка)</h2>
-            <form method="post" class="ms-portal-form">
-                <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
-                <input type="hidden" name="ms_portal_action" value="compose_email">
-                <div class="ms-portal-row2">
-                    <div>
-                        <label>До (Имейл на получател)</label>
-                        <input type="email" name="to_email" list="ms-parent-emails" required placeholder="parent@example.com">
-                        <datalist id="ms-parent-emails">
-                            <?php foreach ($parent_emails as $em => $lbl) : ?>
-                                <option value="<?php echo esc_attr($em); ?>"><?php echo esc_html($lbl); ?></option>
-                            <?php endforeach; ?>
-                        </datalist>
+        ob_start();
+        ?>
+        <header class="club-panel-head">
+            <div class="club-panel-title">
+                <p class="eyebrow">ФК Марев Старс · Клубно управление</p>
+                <h1>Клубен админ панел</h1>
+                <p class="club-panel-sub">Отчетен месец: <strong><?php echo esc_html($cur_label); ?></strong> · Поддръжка: support@marevstars.com</p>
+            </div>
+            <div class="portal-header-actions">
+                <a class="button button-outline" href="<?php echo esc_url(admin_url()); ?>">WP Табло (Играчи / Мачове) ↗</a>
+            </div>
+        </header>
+
+        <section class="club-stat-strip club-stat-strip-4">
+            <div class="club-stat-cell">
+                <span>Активни профили</span>
+                <strong><?php echo count($all_users); ?></strong>
+                <small>Родители и треньори</small>
+            </div>
+            <div class="club-stat-cell">
+                <span>Платили · <?php echo esc_html($cur_label); ?></span>
+                <strong class="is-ok"><?php echo intval($paid_this_mo); ?></strong>
+                <small>Отчетени за месеца</small>
+            </div>
+            <div class="club-stat-cell">
+                <span>Събрана сума</span>
+                <strong class="is-due"><?php echo esc_html(number_format($total_eur, 0)); ?> €</strong>
+                <small><?php echo esc_html($cur_label); ?></small>
+            </div>
+            <div class="club-stat-cell">
+                <span>Входящи запитвания</span>
+                <strong><?php echo count($inbound_grouped['waiting']); ?></strong>
+                <small>Чакат отговор</small>
+            </div>
+        </section>
+
+        <?php if ($notice) : ?>
+            <div class="woocommerce-message" style="margin-bottom:22px;">
+                <?php
+                $msgs_map = [
+                    'user_created' => 'Профилът беше създаден успешно.',
+                    'user_updated' => 'Профилът и настройките са обновени.',
+                    'user_deleted' => 'Профилът беше изтрит.',
+                    'user_err'     => 'Грешка: имейлът може да е зает или паролата е под 8 символа.',
+                    'replied'      => 'Отговорът беше изпратен от support@marevstars.com.',
+                    'sent'         => 'Имейлът беше изпратен успешно от support@marevstars.com.',
+                    'status'       => 'Статусът на запитването е обновен.',
+                    'published'    => 'Новината беше публикувана успешно.',
+                    'deleted'      => 'Новината беше премахната.',
+                    'paid'         => 'Месечната такса е отбелязана като платена.',
+                    'err'          => 'Моля попълнете валиден имейл, тема и текст.',
+                ];
+                echo esc_html($msgs_map[$notice] ?? 'Запазено.');
+                ?>
+            </div>
+        <?php endif; ?>
+
+        <nav class="admin-tabs-bar" aria-label="Секции в админ панела">
+            <a class="admin-tab-btn <?php echo $tab === 'profiles' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg('tab', 'profiles', $base_url)); ?>">
+                <span>Профили и 2FA</span><span class="tab-count"><?php echo count($all_users); ?></span>
+            </a>
+            <a class="admin-tab-btn <?php echo $tab === 'inbox' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg('tab', 'inbox', $base_url)); ?>">
+                <span>Входящи имейли</span><span class="tab-count"><?php echo count($inbound_grouped['waiting']); ?></span>
+            </a>
+            <a class="admin-tab-btn <?php echo $tab === 'compose' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg('tab', 'compose', $base_url)); ?>">
+                <span>Изпрати имейл (support@)</span><span class="tab-count"><?php echo count($outbound_list); ?></span>
+            </a>
+            <a class="admin-tab-btn <?php echo $tab === 'news' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg('tab', 'news', $base_url)); ?>">
+                <span>Новини</span><span class="tab-count"><?php echo count($news_posts); ?></span>
+            </a>
+            <a class="admin-tab-btn <?php echo $tab === 'fees' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg('tab', 'fees', $base_url)); ?>">
+                <span>Плащания</span><span class="tab-count"><?php echo count($recent_orders); ?></span>
+            </a>
+        </nav>
+
+        <?php if ($tab === 'profiles') : ?>
+            <div class="admin-workspace">
+                <aside class="club-surface club-surface-gold admin-sticky-side">
+                    <div class="club-surface-head">
+                        <h2>+ Нов профил</h2>
                     </div>
-                    <div>
-                        <label>Тема (Относно)</label>
-                        <input type="text" name="email_subject" required placeholder="Напр. Информация за месечна такса / тренировка">
-                    </div>
-                </div>
-                <div style="margin-top:12px;">
-                    <label>Съобщение</label>
-                    <textarea name="email_body" rows="4" required placeholder="Здравейте,..."></textarea>
-                </div>
-                <button class="button" type="submit" style="margin-top:14px;">Изпрати от support@marevstars.com →</button>
-            </form>
-        </div>
-
-        <?php
-        $sections = [
-            'waiting'     => ['Чака отговор', 'badge-wait'],
-            'in_progress' => ['В обработка (Отговорени)', 'badge-prog'],
-            'archived'    => ['Архивирани / Приключени', 'badge-arch'],
-        ];
-        foreach ($sections as $st_key => $st_info) : ?>
-            <section class="ms-ticket-section">
-                <h2 style="margin:26px 0 14px;"><?php echo esc_html($st_info[0]); ?> (<?php echo count($grouped[$st_key]); ?>)</h2>
-                <?php if (empty($grouped[$st_key])) : ?>
-                    <p style="color:var(--muted);">Няма запитвания в тази секция.</p>
-                <?php else : ?>
-                    <div class="ms-ticket-list">
-                        <?php foreach ($grouped[$st_key] as $tk) :
-                            $msgs = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$t_msgs} WHERE ticket_id = %d ORDER BY id ASC", (int) $tk->id));
-                        ?>
-                        <article class="ms-ticket-card" id="ticket-<?php echo (int) $tk->id; ?>">
-                            <div class="ms-ticket-head">
-                                <div>
-                                    <span class="eyebrow">#<?php echo (int) $tk->id; ?> · <?php echo esc_html($tk->sender_email); ?></span>
-                                    <h3><?php echo esc_html($tk->subject); ?></h3>
-                                    <small style="color:var(--muted);">От: <?php echo esc_html($tk->sender_name); ?> · <?php echo esc_html($tk->updated_at); ?></small>
-                                </div>
-                                <form method="post" style="display:flex;gap:8px;flex-wrap:wrap;">
-                                    <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
-                                    <input type="hidden" name="ms_portal_action" value="ticket_status">
-                                    <input type="hidden" name="ticket_id" value="<?php echo (int) $tk->id; ?>">
-                                    <?php if ($st_key !== 'archived') : ?>
-                                        <button class="button button-outline" type="submit" name="new_status" value="archived" style="min-height:36px;padding:6px 12px;">Архивирай (Приключи)</button>
-                                    <?php else : ?>
-                                        <button class="button button-outline" type="submit" name="new_status" value="waiting" style="min-height:36px;padding:6px 12px;">Отвори отново</button>
-                                    <?php endif; ?>
-                                </form>
+                    <form method="post" class="club-form compact-form" autocomplete="off">
+                        <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
+                        <input type="hidden" name="ms_portal_action" value="create_account">
+                        <div class="form-group">
+                            <label>Име на детето</label>
+                            <input name="child_full_name" type="text" placeholder="Георги Петров">
+                        </div>
+                        <div class="form-group">
+                            <label>Име на родител / член *</label>
+                            <input name="full_name" type="text" required placeholder="Иван Петров">
+                        </div>
+                        <div class="form-group">
+                            <label>Телефон на родител</label>
+                            <input name="phone" type="tel" placeholder="088 123 4567">
+                        </div>
+                        <div class="form-group">
+                            <label>Имейл *</label>
+                            <input name="email" type="email" required placeholder="parent@example.com">
+                        </div>
+                        <div class="ms-portal-row2">
+                            <div class="form-group">
+                                <label>Група</label>
+                                <select name="training_group">
+                                    <option value="7-12">7-12 г.</option>
+                                    <option value="13-16">13-16 г.</option>
+                                    <option value="">Треньор / Без</option>
+                                </select>
                             </div>
-                            <div class="ms-ticket-thread">
+                            <div class="form-group">
+                                <label>Роля</label>
+                                <select name="role">
+                                    <option value="customer">Родител</option>
+                                    <option value="ms_coach">Треньор</option>
+                                    <?php if (current_user_can('manage_options')) : ?>
+                                        <option value="administrator">Администратор</option>
+                                    <?php endif; ?>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Парола (мин. 8 символа) *</label>
+                            <input name="password" type="password" minlength="8" required autocomplete="new-password">
+                        </div>
+                        <label class="news-publish-toggle">
+                            <input type="checkbox" name="enable_2fa" value="1" checked>
+                            <span>Активирай 2FA код по имейл при вход</span>
+                        </label>
+                        <button class="button btn-full" type="submit">+ Създай профил</button>
+                    </form>
+                </aside>
+
+                <section class="club-surface">
+                    <div class="club-surface-head">
+                        <h2>Профили в клуба</h2>
+                        <span class="small"><?php echo count($all_users); ?> профила</span>
+                    </div>
+                    <div style="overflow-x:auto;">
+                        <table class="shop_table" style="width:100%;">
+                            <thead>
+                                <tr>
+                                    <th>Дете и родител</th>
+                                    <th>Контакти</th>
+                                    <th>Статус / Роля</th>
+                                    <th>2FA</th>
+                                    <th>Действия</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($all_users as $u) :
+                                    $child = get_user_meta($u->ID, '_ms_child_name', true);
+                                    $grp   = get_user_meta($u->ID, '_ms_training_group', true);
+                                    $phone = get_user_meta($u->ID, 'billing_phone', true);
+                                    $roles = (array) $u->roles;
+                                    $is_staff_u = in_array('administrator', $roles, true) || in_array('ms_coach', $roles, true) || in_array('shop_manager', $roles, true);
+                                    $tfa_provs = get_user_meta($u->ID, '_two_factor_enabled_providers', true);
+                                    $has_2fa = is_array($tfa_provs) && !empty($tfa_provs);
+                                    $em_low = strtolower($u->user_email);
+                                    $is_paid = isset($paid_emails[$em_low]);
+                                ?>
+                                <tr>
+                                    <td>
+                                        <strong><?php echo esc_html($child ?: ($u->display_name ?: $u->user_login)); ?></strong>
+                                        <div style="color:var(--muted);font-size:.82rem;">
+                                            <?php echo $child ? esc_html($u->display_name . ' · ') : ''; ?>
+                                            <?php echo in_array('administrator', $roles, true) ? 'Админ' : (in_array('ms_coach', $roles, true) ? 'Треньор' : 'Родител'); ?>
+                                            <?php echo $grp ? esc_html(' · ' . $grp . ' г.') : ''; ?>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div><?php echo esc_html($u->user_email); ?></div>
+                                        <?php if ($phone) : ?><small style="color:var(--muted);"><?php echo esc_html($phone); ?></small><?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <?php if ($is_staff_u) : ?>
+                                            <span class="club-tag">Служебен</span>
+                                        <?php elseif ($is_paid) : ?>
+                                            <span class="status-badge status-paid">Платено</span>
+                                        <?php else : ?>
+                                            <span class="status-badge status-unpaid">Неплатено · 65 €</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <form method="post">
+                                            <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
+                                            <input type="hidden" name="ms_portal_action" value="toggle_2fa">
+                                            <input type="hidden" name="user_id" value="<?php echo (int) $u->ID; ?>">
+                                            <button type="submit" class="status-badge <?php echo $has_2fa ? 'status-paid' : 'status-unpaid'; ?>" style="cursor:pointer;border:0;">
+                                                <?php echo $has_2fa ? '2FA Вкл.' : '2FA Изкл.'; ?>
+                                            </button>
+                                        </form>
+                                    </td>
+                                    <td>
+                                        <details class="inline-reset">
+                                            <summary>Редактирай</summary>
+                                            <form method="post" class="inline-edit-form" autocomplete="off">
+                                                <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
+                                                <input type="hidden" name="ms_portal_action" value="edit_account">
+                                                <input type="hidden" name="user_id" value="<?php echo (int) $u->ID; ?>">
+                                                <input type="text" name="new_child" value="<?php echo esc_attr($child); ?>" placeholder="Дете">
+                                                <input type="email" name="new_email" value="<?php echo esc_attr($u->user_email); ?>" placeholder="Имейл">
+                                                <input type="tel" name="new_phone" value="<?php echo esc_attr($phone); ?>" placeholder="Телефон">
+                                                <input type="password" name="new_password" minlength="8" autocomplete="new-password" placeholder="Нова парола (8+)">
+                                                <button class="button" type="submit" style="min-height:36px;padding:6px 12px;">Запази</button>
+                                            </form>
+                                            <?php if ($u->ID !== get_current_user_id() && !user_can($u->ID, 'manage_options')) : ?>
+                                                <form method="post" style="margin-top:8px;" onsubmit="return confirm('Сигурни ли сте?');">
+                                                    <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
+                                                    <input type="hidden" name="ms_portal_action" value="delete_account">
+                                                    <input type="hidden" name="user_id" value="<?php echo (int) $u->ID; ?>">
+                                                    <button class="button button-outline" type="submit" style="min-height:34px;padding:4px 10px;border-color:#d9534f !important;color:#ff9b99 !important;">Изтрий</button>
+                                                </form>
+                                            <?php endif; ?>
+                                        </details>
+                                    </td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+        <?php elseif ($tab === 'inbox') : ?>
+            <?php
+            $sections = [
+                'waiting'     => 'Чака отговор',
+                'in_progress' => 'В обработка (Отговорени)',
+                'archived'    => 'Архивирани / Приключени',
+            ];
+            foreach ($sections as $st_key => $st_title) : ?>
+                <section class="club-surface" style="margin-bottom:22px;">
+                    <div class="club-surface-head">
+                        <h2><?php echo esc_html($st_title); ?></h2>
+                        <span class="club-tag"><?php echo count($inbound_grouped[$st_key]); ?></span>
+                    </div>
+                    <?php if (empty($inbound_grouped[$st_key])) : ?>
+                        <p style="color:var(--muted);">Няма входящи имейли в тази секция.</p>
+                    <?php else : ?>
+                        <div class="ms-ticket-list">
+                            <?php foreach ($inbound_grouped[$st_key] as $tk) :
+                                $msgs = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$t_msgs} WHERE ticket_id = %d ORDER BY id ASC", (int) $tk->id));
+                                $msgs = is_array($msgs) ? $msgs : [];
+                            ?>
+                            <article class="ms-ticket-card" id="ticket-<?php echo (int) $tk->id; ?>">
+                                <div class="ms-ticket-head">
+                                    <div>
+                                        <span class="eyebrow">#<?php echo (int) $tk->id; ?> · <?php echo esc_html($tk->sender_email); ?></span>
+                                        <h3><?php echo esc_html($tk->subject); ?></h3>
+                                        <small style="color:var(--muted);">От: <?php echo esc_html($tk->sender_name); ?> · <?php echo esc_html($tk->updated_at); ?></small>
+                                    </div>
+                                    <form method="post" style="display:flex;gap:8px;flex-wrap:wrap;">
+                                        <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
+                                        <input type="hidden" name="ms_portal_action" value="ticket_status">
+                                        <input type="hidden" name="ticket_id" value="<?php echo (int) $tk->id; ?>">
+                                        <?php if ($st_key !== 'archived') : ?>
+                                            <button class="button button-outline" type="submit" name="new_status" value="archived" style="min-height:36px;padding:6px 12px;">Архивирай</button>
+                                        <?php else : ?>
+                                            <button class="button button-outline" type="submit" name="new_status" value="waiting" style="min-height:36px;padding:6px 12px;">Отвори отново</button>
+                                        <?php endif; ?>
+                                    </form>
+                                </div>
+                                <div class="ms-ticket-thread">
+                                    <?php foreach ($msgs as $m) : ?>
+                                        <div class="ms-msg <?php echo $m->is_staff ? 'is-staff' : 'is-user'; ?>">
+                                            <strong><?php echo esc_html($m->author_label); ?> <small>(<?php echo esc_html($m->created_at); ?>)</small></strong>
+                                            <p><?php echo nl2br(esc_html($m->body)); ?></p>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                                <?php if ($st_key !== 'archived') : ?>
+                                    <form method="post" class="ms-reply-form">
+                                        <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
+                                        <input type="hidden" name="ms_portal_action" value="reply_ticket">
+                                        <input type="hidden" name="ticket_id" value="<?php echo (int) $tk->id; ?>">
+                                        <textarea name="reply_body" rows="3" required placeholder="Напишете отговор до <?php echo esc_attr($tk->sender_email); ?> (изпраща се от support@marevstars.com)..."></textarea>
+                                        <button class="button" type="submit" style="margin-top:10px;">Изпрати отговор →</button>
+                                    </form>
+                                <?php endif; ?>
+                            </article>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                </section>
+            <?php endforeach; ?>
+
+        <?php elseif ($tab === 'compose') : ?>
+            <div class="admin-workspace">
+                <aside class="club-surface club-surface-gold admin-sticky-side">
+                    <div class="club-surface-head">
+                        <h2>+ Нов имейл (support@)</h2>
+                    </div>
+                    <form method="post" class="club-form compact-form">
+                        <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
+                        <input type="hidden" name="ms_portal_action" value="compose_email">
+                        <div class="form-group">
+                            <label>До (Имейл на родител / получател) *</label>
+                            <input type="email" name="to_email" list="ms-parent-emails" required placeholder="parent@example.com">
+                            <datalist id="ms-parent-emails">
+                                <?php foreach ($parent_emails as $em => $lbl) : ?>
+                                    <option value="<?php echo esc_attr($em); ?>"><?php echo esc_html($lbl); ?></option>
+                                <?php endforeach; ?>
+                            </datalist>
+                        </div>
+                        <div class="form-group">
+                            <label>Тема (Относно) *</label>
+                            <input type="text" name="email_subject" required placeholder="Относно поръчка / месечна такса">
+                        </div>
+                        <div class="form-group">
+                            <label>Съобщение *</label>
+                            <textarea name="email_body" rows="6" required placeholder="Здравейте,..."></textarea>
+                        </div>
+                        <button class="button btn-full" type="submit">Изпрати от support@marevstars.com →</button>
+                    </form>
+                </aside>
+
+                <section class="club-surface">
+                    <div class="club-surface-head">
+                        <h2>Изпратени имейли</h2>
+                        <span class="small"><?php echo count($outbound_list); ?> изпратени</span>
+                    </div>
+                    <?php if (empty($outbound_list)) : ?>
+                        <p style="color:var(--muted);">Все още няма изпратени директни имейли от тази форма.</p>
+                    <?php else : ?>
+                        <div class="ms-ticket-list">
+                            <?php foreach ($outbound_list as $ob) :
+                                $msgs = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$t_msgs} WHERE ticket_id = %d ORDER BY id ASC", (int) $ob->id));
+                                $msgs = is_array($msgs) ? $msgs : [];
+                            ?>
+                            <article class="ms-ticket-card">
+                                <div class="ms-ticket-head">
+                                    <div>
+                                        <span class="eyebrow">До: <?php echo esc_html($ob->sender_email); ?></span>
+                                        <h3><?php echo esc_html($ob->subject); ?></h3>
+                                        <small style="color:var(--muted);"><?php echo esc_html($ob->created_at); ?></small>
+                                    </div>
+                                </div>
                                 <?php foreach ($msgs as $m) : ?>
-                                    <div class="ms-msg <?php echo $m->is_staff ? 'is-staff' : 'is-user'; ?>">
-                                        <strong><?php echo esc_html($m->author_label); ?> <small>(<?php echo esc_html($m->created_at); ?>)</small></strong>
+                                    <div class="ms-msg is-staff">
+                                        <strong><?php echo esc_html($m->author_label); ?></strong>
                                         <p><?php echo nl2br(esc_html($m->body)); ?></p>
                                     </div>
                                 <?php endforeach; ?>
+                            </article>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                </section>
+            </div>
+
+        <?php elseif ($tab === 'news') : ?>
+            <div class="admin-workspace">
+                <aside class="club-surface club-surface-gold admin-sticky-side">
+                    <div class="club-surface-head">
+                        <h2>+ Нова публикация</h2>
+                    </div>
+                    <form method="post" enctype="multipart/form-data" class="club-form compact-form" autocomplete="off">
+                        <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
+                        <input type="hidden" name="ms_portal_action" value="add_news">
+                        <div class="form-group">
+                            <label for="ms_n_title">Заглавие *</label>
+                            <input id="ms_n_title" name="news_title" type="text" maxlength="180" required placeholder="Силен турнир за ФК Марев Старс!">
+                        </div>
+                        <div class="form-group">
+                            <label for="ms_n_cat">Категория</label>
+                            <select id="ms_n_cat" name="news_category">
+                                <option value="Мач">Мач</option>
+                                <option value="Турнир">Турнир</option>
+                                <option value="Школа">Школа</option>
+                                <option value="Съобщение">Съобщение</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="ms_n_img">Качи снимка (JPG, PNG, WebP)</label>
+                            <input id="ms_n_img" name="news_image" type="file" accept="image/*" class="file-upload-field">
+                        </div>
+                        <div class="form-group">
+                            <label for="ms_n_sum">Кратко резюме (по избор)</label>
+                            <input id="ms_n_sum" name="news_summary" type="text" maxlength="300" placeholder="Кратко изречение за картата в новини">
+                        </div>
+                        <div class="form-group">
+                            <label for="ms_n_body">Текст на новината *</label>
+                            <textarea id="ms_n_body" name="news_body" rows="5" required placeholder="Напишете подробности за мача, турнира или школата..."></textarea>
+                        </div>
+                        <label class="news-publish-toggle">
+                            <input id="ms_n_pub" type="checkbox" name="news_publish" value="1" checked>
+                            <span>Публикувай веднага</span>
+                        </label>
+                        <button class="button btn-full" type="submit">Запази публикацията →</button>
+                    </form>
+                </aside>
+
+                <div class="news-right-stack">
+                    <section class="club-surface news-preview-box">
+                        <div class="club-surface-head">
+                            <h2>Преглед преди публикуване</h2>
+                            <div class="news-preview-badges">
+                                <span class="preview-mode-badge is-sample">ПРИМЕР · НЕ Е ПУБЛИКУВАНО</span>
+                                <span id="ms-prev-status" class="status-badge status-paid">Ще се публикува веднага</span>
                             </div>
-                            <?php if ($st_key !== 'archived') : ?>
-                                <form method="post" class="ms-reply-form">
-                                    <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
-                                    <input type="hidden" name="ms_portal_action" value="reply_ticket">
-                                    <input type="hidden" name="ticket_id" value="<?php echo (int) $tk->id; ?>">
-                                    <textarea name="reply_body" rows="3" required placeholder="Напишете отговор до <?php echo esc_attr($tk->sender_email); ?>..."></textarea>
-                                    <button class="button" type="submit" style="margin-top:10px;">Изпрати отговор →</button>
-                                </form>
-                            <?php endif; ?>
-                        </article>
-                        <?php endforeach; ?>
+                        </div>
+                        <p class="small news-preview-hint">Това е само примерен изглед — обновява се на живо докато попълвате формата вляво, преди нищо да бъде публикувано.</p>
+                        <div class="news-preview-card-wrap">
+                            <article class="news-card news-preview-card is-sample">
+                                <div class="news-card-media news-preview-media">
+                                    <img id="ms-prev-img" src="<?php echo esc_url($assets . '/privateteren.png'); ?>" alt="Преглед" hidden>
+                                    <div id="ms-prev-placeholder" class="news-preview-placeholder">
+                                        <span>Примерно място за снимка — качете кадър вляво или ще се ползва снимката на терена</span>
+                                    </div>
+                                </div>
+                                <div class="news-card-body">
+                                    <div class="news-meta-row">
+                                        <span id="ms-prev-cat" class="club-tag">Мач</span>
+                                        <time><?php echo esc_html(date('d.m.Y')); ?></time>
+                                    </div>
+                                    <h3 id="ms-prev-headline">Примерно заглавие на новината…</h3>
+                                    <p id="ms-prev-excerpt">Започнете да пишете във формата вляво, за да видите как ще изглежда картата преди публикуване.</p>
+                                    <span class="text-link">Прочети →</span>
+                                </div>
+                            </article>
+                        </div>
+                    </section>
+
+                    <section class="club-surface">
+                        <div class="club-surface-head">
+                            <h2>Публикации в сайта</h2>
+                            <a class="text-link" href="<?php echo esc_url(home_url('/novini/')); ?>" target="_blank">Отвори Новини ↗</a>
+                        </div>
+                        <?php if (empty($news_posts)) : ?>
+                            <p style="color:var(--muted);">Все още няма публикации.</p>
+                        <?php else : ?>
+                            <div class="admin-news-list">
+                                <?php foreach ($news_posts as $np) :
+                                    $thumb = get_the_post_thumbnail_url($np->ID, 'medium') ?: ($assets . '/logo.png');
+                                    $ncat  = get_post_meta($np->ID, '_ms_news_category', true) ?: 'Новина';
+                                ?>
+                                <article class="admin-news-item">
+                                    <div class="admin-news-thumb">
+                                        <img src="<?php echo esc_url($thumb); ?>" alt="<?php echo esc_attr($np->post_title); ?>">
+                                    </div>
+                                    <div class="admin-news-info">
+                                        <div class="admin-news-top">
+                                            <span class="club-tag"><?php echo esc_html($ncat); ?></span>
+                                            <small style="color:var(--muted);"><?php echo esc_html(get_the_date('d.m.Y', $np)); ?></small>
+                                        </div>
+                                        <h3><a href="<?php echo esc_url(get_permalink($np)); ?>" style="color:#fff;text-decoration:none;"><?php echo esc_html($np->post_title); ?></a></h3>
+                                    </div>
+                                    <form method="post">
+                                        <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
+                                        <input type="hidden" name="ms_portal_action" value="delete_news">
+                                        <input type="hidden" name="post_id" value="<?php echo (int) $np->ID; ?>">
+                                        <button class="button button-outline" type="submit" style="min-height:36px;padding:6px 12px;">Изтрий</button>
+                                    </form>
+                                </article>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+                    </section>
+                </div>
+            </div>
+            <script>
+            (function(){
+              var t = document.getElementById('ms_n_title');
+              var c = document.getElementById('ms_n_cat');
+              var s = document.getElementById('ms_n_sum');
+              var b = document.getElementById('ms_n_body');
+              var p = document.getElementById('ms_n_pub');
+              var f = document.getElementById('ms_n_img');
+              var pHead = document.getElementById('ms-prev-headline');
+              var pCat  = document.getElementById('ms-prev-cat');
+              var pExc  = document.getElementById('ms-prev-excerpt');
+              var pStat = document.getElementById('ms-prev-status');
+              var pImg  = document.getElementById('ms-prev-img');
+              var pPh   = document.getElementById('ms-prev-placeholder');
+              function sync(){
+                if(pHead) pHead.textContent = (t && t.value.trim()) || 'Примерно заглавие на новината…';
+                if(pCat && c) pCat.textContent = c.value;
+                if(pExc) pExc.textContent = (s && s.value.trim()) || (b && b.value.trim().slice(0, 140)) || 'Започнете да пишете във формата вляво, за да видите как ще изглежда картата преди публикуване.';
+                if(pStat && p) { pStat.textContent = p.checked ? 'Ще се публикува веднага' : 'Чернова (скрита)'; pStat.className = 'status-badge ' + (p.checked ? 'status-paid' : 'status-unpaid'); }
+              }
+              [t, c, s, b, p].forEach(function(el){ if(el){ el.addEventListener('input', sync); el.addEventListener('change', sync); } });
+              if(f && pImg && pPh){
+                f.addEventListener('change', function(){
+                  if(f.files && f.files[0]){
+                    var r = new FileReader();
+                    r.onload = function(ev){ pImg.src = ev.target.result; pImg.hidden = false; pPh.style.display = 'none'; };
+                    r.readAsDataURL(f.files[0]);
+                  }
+                });
+              }
+            })();
+            </script>
+
+        <?php elseif ($tab === 'fees') : ?>
+            <section class="club-surface">
+                <div class="club-surface-head">
+                    <h2>Месечни такси и плащания (65,00 €)</h2>
+                    <span class="small"><?php echo count($recent_orders); ?> поръчки</span>
+                </div>
+                <?php if (empty($recent_orders)) : ?>
+                    <p style="color:var(--muted);">Все още няма поръчки.</p>
+                <?php else : ?>
+                    <div style="overflow-x:auto;">
+                        <table class="shop_table" style="width:100%;">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Месец / Дете / Група</th>
+                                    <th>Родител</th>
+                                    <th>Сума</th>
+                                    <th>Метод</th>
+                                    <th>Статус</th>
+                                    <th>Действие</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($recent_orders as $ord) :
+                                    if (!is_object($ord) || !method_exists($ord, 'get_order_number')) continue;
+                                    $st = $ord->get_status();
+                                    $paid = in_array($st, ['completed', 'processing'], true);
+                                ?>
+                                <tr>
+                                    <td><strong>#<?php echo esc_html($ord->get_order_number()); ?></strong></td>
+                                    <td><?php echo esc_html($ord->get_customer_note() ?: '—'); ?></td>
+                                    <td><?php echo esc_html($ord->get_formatted_billing_full_name()); ?><br><small style="color:var(--muted);"><?php echo esc_html($ord->get_billing_email()); ?></small></td>
+                                    <td><strong><?php echo wp_kses_post($ord->get_formatted_order_total()); ?></strong></td>
+                                    <td><?php echo esc_html($ord->get_payment_method_title()); ?></td>
+                                    <td><span class="status-badge <?php echo $paid ? 'status-paid' : 'status-unpaid'; ?>"><?php echo esc_html(wc_get_order_status_name($st)); ?></span></td>
+                                    <td>
+                                        <?php if (!$paid) : ?>
+                                            <form method="post">
+                                                <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
+                                                <input type="hidden" name="ms_portal_action" value="mark_paid">
+                                                <input type="hidden" name="order_id" value="<?php echo (int) $ord->get_id(); ?>">
+                                                <button class="button" type="submit" style="min-height:34px;padding:6px 12px;">Отбележи Платено</button>
+                                            </form>
+                                        <?php else : ?>
+                                            <span style="color:var(--pitch-soft);font-weight:700;">Платено</span>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
                     </div>
                 <?php endif; ?>
             </section>
-        <?php endforeach; ?>
-
-    <?php elseif ($tab === 'news') : ?>
-        <div class="ms-portal-card" style="margin-bottom:28px;">
-            <p class="eyebrow">Новини и турнири</p>
-            <h2 style="margin-bottom:14px;">Публикувай нова новина</h2>
-            <form method="post" enctype="multipart/form-data" class="ms-portal-form">
-                <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
-                <input type="hidden" name="ms_portal_action" value="add_news">
-                <div class="ms-portal-row2">
-                    <div>
-                        <label>Заглавие на новината</label>
-                        <input type="text" name="news_title" required placeholder="Напр. Победа за Марев Старс U15">
-                    </div>
-                    <div>
-                        <label>Снимка (по избор)</label>
-                        <input type="file" name="news_image" accept="image/*">
-                    </div>
-                </div>
-                <div style="margin-top:12px;">
-                    <label>Текст на новината</label>
-                    <textarea name="news_body" rows="5" required placeholder="Въведете текста тук..."></textarea>
-                </div>
-                <button class="button" type="submit" style="margin-top:14px;">Публикувай новина →</button>
-            </form>
-        </div>
-
-        <?php $posts = get_posts(['post_type' => 'post', 'posts_per_page' => 20, 'post_status' => 'publish']); ?>
-        <div class="ms-portal-card">
-            <h2 style="margin-bottom:14px;">Публикувани новини (<?php echo count($posts); ?>)</h2>
-            <?php if (empty($posts)) : ?>
-                <p style="color:var(--muted);">Все още няма публикации.</p>
-            <?php else : ?>
-                <div class="ms-admin-list">
-                    <?php foreach ($posts as $p) : ?>
-                        <div class="ms-admin-list-row">
-                            <div>
-                                <strong><a href="<?php echo esc_url(get_permalink($p)); ?>" style="color:#fff;text-decoration:none;"><?php echo esc_html($p->post_title); ?></a></strong>
-                                <small style="display:block;color:var(--muted);"><?php echo esc_html(get_the_date('d.m.Y H:i', $p)); ?></small>
-                            </div>
-                            <form method="post">
-                                <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
-                                <input type="hidden" name="ms_portal_action" value="delete_news">
-                                <input type="hidden" name="post_id" value="<?php echo (int) $p->ID; ?>">
-                                <button class="button button-outline" type="submit" style="min-height:36px;padding:6px 12px;">Изтрий</button>
-                            </form>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
-        </div>
-
-    <?php elseif ($tab === 'fees') : ?>
-        <div class="ms-portal-card">
-            <p class="eyebrow">Месечни такси (65,00 €)</p>
-            <h2 style="margin-bottom:14px;">Последни поръчки и плащания</h2>
-            <?php if (empty($recent_orders)) : ?>
-                <p style="color:var(--muted);">Все още няма поръчки.</p>
-            <?php else : ?>
-                <div style="overflow-x:auto;">
-                    <table class="shop_table" style="width:100%;">
-                        <thead>
-                            <tr>
-                                <th>#</th>
-                                <th>Месец / Дете / Група</th>
-                                <th>Родител</th>
-                                <th>Сума</th>
-                                <th>Статус</th>
-                                <th>Действие</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($recent_orders as $ord) :
-                                if (!is_object($ord) || !method_exists($ord, 'get_order_number')) {
-                                    continue;
-                                }
-                                $st = $ord->get_status();
-                                $paid = in_array($st, ['completed', 'processing'], true);
-                            ?>
-                            <tr>
-                                <td><strong>#<?php echo esc_html($ord->get_order_number()); ?></strong></td>
-                                <td><?php echo esc_html($ord->get_customer_note() ?: '—'); ?></td>
-                                <td><?php echo esc_html($ord->get_formatted_billing_full_name()); ?><br><small style="color:var(--muted);"><?php echo esc_html($ord->get_billing_email()); ?></small></td>
-                                <td><strong><?php echo wp_kses_post($ord->get_formatted_order_total()); ?></strong></td>
-                                <td><?php echo esc_html(wc_get_order_status_name($st)); ?></td>
-                                <td>
-                                    <?php if (!$paid) : ?>
-                                        <form method="post">
-                                            <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
-                                            <input type="hidden" name="ms_portal_action" value="mark_paid">
-                                            <input type="hidden" name="order_id" value="<?php echo (int) $ord->get_id(); ?>">
-                                            <button class="button" type="submit" style="min-height:34px;padding:6px 12px;">Отбележи Платено</button>
-                                        </form>
-                                    <?php else : ?>
-                                        <span style="color:var(--pitch-soft);font-weight:700;">Платено</span>
-                                    <?php endif; ?>
-                                </td>
-                            </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-            <?php endif; ?>
-        </div>
-    <?php endif; ?>
-    <?php
-    return ob_get_clean();
+        <?php endif; ?>
+        <?php
+        return ob_get_clean();
     } catch (\Throwable $e) {
         if (ob_get_level() > 0) {
             ob_end_clean();
