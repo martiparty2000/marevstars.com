@@ -128,7 +128,9 @@ h3 { font-size: 1.35rem; font-weight: 700; }
   z-index: 60;
 }
 .nav-drawer.is-open { display: block; }
-.nav-drawer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.nav-drawer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
+.nav-drawer li { border-bottom: 1px solid #1b364d; padding: 3px 0; }
+.nav-drawer li:last-child { border-bottom: 0; }
 .nav-drawer a {
   display: flex;
   align-items: center;
