@@ -371,6 +371,37 @@ if (empty($existing_fixtures)) {
     echo "[seed] U15 fixtures seeded.\n";
 }
 
+// 5b. Seed starter club news if 0 published posts exist so /novini/ is never empty
+$post_counts = wp_count_posts('post');
+if (empty($post_counts->publish) || (int) $post_counts->publish === 0) {
+    $news_items = [
+        [
+            'title'   => 'Две поредни победи за ФК Марев Старс U15 срещу Спартак 1918 и Олимпик',
+            'content' => '<p>Отборът на <strong>ФК Марев Старс (U15)</strong> записа две силни поредни победи в първенството на БФС във Варна - <strong>1 : 0</strong> като домакин срещу ФК Спартак 1918 (U15) в 10-и кръг и <strong>0 : 2</strong> като гост срещу ФК Олимпик (U15) в 11-и кръг на Спортпалас.</p><p>Продължаваме с целенасочена работа в тренировките на СК „Студентска“.</p>',
+            'date'    => '2026-11-23 10:00:00',
+        ],
+        [
+            'title'   => 'Прием за нови деца (7-16 г.) с безплатна първа тренировка',
+            'content' => '<p><strong>ФК Марев Старс</strong> приема нови състезатели във възрастовите групи <strong>7-12 години</strong> (Пон, Сря, Четв от 18:00 ч.) и <strong>13-16 години</strong> (Пон, Сря, Пет от 20:00 ч.) на игрище „Жечка Карамфилова“ (СК „Студентска“), включително вратарска подготовка.</p><p>Първата пробна тренировка е напълно безплатна - обадете се на <a href="tel:+359899173417">089 917 3417</a> за записване.</p>',
+            'date'    => '2026-12-01 10:00:00',
+        ],
+    ];
+    foreach ($news_items as $ni) {
+        $nid = wp_insert_post([
+            'post_type'    => 'post',
+            'post_status'  => 'publish',
+            'post_title'   => $ni['title'],
+            'post_content' => $ni['content'],
+            'post_date'    => $ni['date'],
+            'post_author'  => 1,
+        ]);
+        if ($nid && !is_wp_error($nid) && function_exists('pll_set_post_language')) {
+            pll_set_post_language($nid, 'bg');
+        }
+    }
+    echo "[seed] Starter club news posts created.\n";
+}
+
 // 6. Create Primary & Footer Navigation Menus (BG & EN)
 function ms_build_menu($menu_name, $items) {
     $menu_obj = wp_get_nav_menu_object($menu_name);

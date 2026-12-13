@@ -189,15 +189,16 @@ add_shortcode('marevstars_players', function ($atts) {
 });
 
 /* Shared helper: render BFU U15 Match Strip cards */
-function marevstars_render_fixture_cards($limit = 30) {
+function marevstars_render_fixture_cards($limit = 30, $order = 'ASC') {
     $en = (marevstars_lang() === 'en');
+    $ord = (strtoupper($order) === 'DESC') ? 'DESC' : 'ASC';
     $q = new WP_Query([
         'post_type'      => 'club_fixture',
         'posts_per_page' => (int) $limit,
         'post_status'    => 'publish',
         'orderby'        => 'meta_value_num',
         'meta_key'       => '_ms_round',
-        'order'          => 'ASC',
+        'order'          => $ord,
     ]);
     ob_start();
     if ($q->have_posts()) {
@@ -210,9 +211,21 @@ function marevstars_render_fixture_cards($limit = 30) {
             $venue = get_post_meta($id, '_ms_venue', true);
             $score = trim((string) get_post_meta($id, '_ms_score', true));
             $raw_title = html_entity_decode(get_the_title(), ENT_QUOTES, 'UTF-8');
-            $parts = preg_split('/\s+(?:-|\x{2013}|\x{2014})\s+/u', $raw_title, 2);
-            $home_team = trim($parts[0] ?? $raw_title);
-            $away_team = trim($parts[1] ?? '');
+            if (preg_match('/^(.+?\))\s+(?:-|\x{2013}|\x{2014})\s+(.+)$/u', $raw_title, $m)) {
+                $home_team = trim($m[1]);
+                $away_team = trim($m[2]);
+            } else {
+                $parts     = preg_split('/\s+(?:-|\x{2013}|\x{2014})\s+/u', $raw_title, 2);
+                $home_team = trim($parts[0] ?? $raw_title);
+                $away_team = trim($parts[1] ?? '');
+            }
+            $date_fmt = $date;
+            if (preg_match('/^\d{4}-\d{2}-\d{2}/', (string) $date)) {
+                $dts = strtotime((string) $date);
+                if ($dts) {
+                    $date_fmt = date('d.m.Y · H:i', $dts);
+                }
+            }
             $is_home   = (mb_stripos($home_team, 'Марев') !== false || stripos($home_team, 'Marev') !== false);
             $score_lbl = $score !== '' ? $score : ($en ? 'Upcoming' : 'Предстои');
             ?>
@@ -231,7 +244,7 @@ function marevstars_render_fixture_cards($limit = 30) {
                     <?php endif; ?>
                 </div>
                 <div class="match-card-foot">
-                    <span><?php echo esc_html($date); ?></span>
+                    <span><?php echo esc_html($date_fmt); ?></span>
                     <span><?php echo esc_html($venue ?: ($is_home ? 'Спортпалас' : ($en ? 'Away' : 'Гостуване'))); ?></span>
                 </div>
             </article>
@@ -375,7 +388,7 @@ add_shortcode('marevstars_schedule', function () {
     <section class="training-faq">
         <div class="section-heading">
             <div>
-                <p class="eyebrow"><?php echo $en ? 'Questions &amp; answers' : 'Чести въпроси'; ?></p>
+                <p class="eyebrow"><?php echo $en ? 'Good to know' : 'Полезна информация'; ?></p>
                 <h2><?php echo $en ? 'Frequently asked questions' : 'Често задавани въпроси'; ?></h2>
             </div>
         </div>
@@ -422,9 +435,9 @@ add_shortcode('marevstars_coaches', function () {
             'img'  => 'marev.png',
             'name' => $en ? 'Blagovest Marev' : 'Благовест Марев',
             'role' => $en ? 'Head Coach' : 'Главен треньор',
-            'hi'   => $en ? 'Maltese champion & Bulgaria futsal international' : 'Шампион на Малта и национал по футзал · Юноша на „Черно море“',
+            'hi'   => $en ? 'Maltese Champion & Bulgaria Futsal International' : 'Шампион на Малта и национал по футзал',
             'tags' => $en ? ['Maltese Champion', 'Bulgaria Futsal Int.', 'Cherno More Academy'] : ['Шампион на Малта', 'Национал по футзал', 'Юноша на „Черно море“'],
-            'sum'  => $en ? 'Cherno More academy graduate with an accomplished career in football and futsal in Bulgaria and abroad.' : 'Юноша на „Черно море“ с дългогодишна кариера във футбола и футзала в България и чужбина.',
+            'sum'  => $en ? 'Long-time footballer and futsal international with championship experience in Bulgaria, Croatia, and Malta.' : 'Дългогодишен състезател и национал с опит във футбола и футзала в България, Хърватия и Малта.',
             'bio'  => $en
                 ? 'Blagovest Todorov Marev was born on 21 April 1983 in Varna. A Cherno More academy graduate, he later played for Dobrudzha and Kaliakra. From 2007 to 2009 he was part of MFC Varna, one of Bulgaria’s leading futsal sides. In 2009–2010 he played for Bitumina in Croatia before returning to Bulgaria to represent Grand Pro, MFC Varna and Odessos Hidroremont. In 2013 he joined Hibernians in Malta, winning the Maltese championship, and played a key part in the Bulgarian national futsal team’s strongest era.'
                 : 'Благовест Тодоров Марев е роден на 21 април 1983 г. в град Варна. Юноша е на ПФК „Черно море“ (Варна), след което преминава през клубовете „Добруджа“ и „Калиакра“. От 2007 до 2009 г. е част от един от водещите български отбори по футзал - МФК „Варна“. През 2009-2010 г. се състезава за хърватския „Битумина“, а след завръщането си в България играе последователно за „Гранд Про“, МФК „Варна“ и „Одесос Хидроремонт“. През 2013 г. преминава в малтийския „Хибърниънс“, с който става шампион на Малта. С него са свързани и едни от най-големите успехи на националния ни отбор по футзал.',
@@ -481,7 +494,7 @@ add_shortcode('marevstars_coaches', function () {
             <p><?php echo $en ? 'Call to book your child’s free first session.' : 'Обадете се да уговорим безплатната първа тренировка.'; ?></p>
         </div>
         <div class="actions" style="margin-top:0;">
-            <a class="button" href="tel:+359899173417">089 917 3417 ↗</a>
+            <a class="button" href="tel:+359899173417">089 917 3417</a>
             <a class="button button-outline" href="<?php echo esc_url($en ? home_url('/en/training/') : home_url('/trenirovki/')); ?>"><?php echo $en ? 'Schedule' : 'График'; ?></a>
         </div>
     </section>
@@ -523,8 +536,8 @@ add_shortcode('marevstars_contact', function () {
                     : 'Обадете се директно, за да изберем групата (7-12 или 13-16 г.) и да уговорим безплатна първа тренировка.'; ?>
             </p>
             <div class="contact-cta-row">
-                <a class="button" href="tel:+359899173417">089 917 3417 ↗</a>
-                <a class="button button-outline" href="mailto:support@marevstars.com">support@marevstars.com ↗</a>
+                <a class="button" href="tel:+359899173417">089 917 3417</a>
+                <a class="button button-outline" href="mailto:support@marevstars.com">support@marevstars.com</a>
             </div>
             <dl class="contact-info-list">
                 <div>
@@ -537,13 +550,21 @@ add_shortcode('marevstars_contact', function () {
                 </div>
                 <div>
                     <dt><?php echo $en ? 'Age groups' : 'Възрастови групи'; ?></dt>
-                    <dd>7-12 &amp; 13-16 <?php echo $en ? 'yrs' : 'г.'; ?></dd>
+                    <dd><?php echo $en ? '7-12 &amp; 13-16 yrs' : '7-12 и 13-16 г.'; ?></dd>
                 </div>
                 <div>
-                    <dt><?php echo $en ? 'Email' : 'Имейл'; ?></dt>
-                    <dd><a href="mailto:support@marevstars.com">support@marevstars.com</a></dd>
+                    <dt><?php echo $en ? 'Legal ID (EIK)' : 'ЕИК / БУЛСТАТ'; ?></dt>
+                    <dd>177117526</dd>
                 </div>
             </dl>
+            <div class="ms-contact-legal">
+                <strong><?php echo $en ? 'Official Club Identification' : 'Официални данни на клуба'; ?></strong>
+                <p>
+                    <?php echo $en
+                        ? 'Association "Football Club Marev Stars" · EIK: 177117526 · Registered seat: 4 Baucher St., Entr. B, Fl. 8, Apt. 44, Primorski District, 9000 Varna, Bulgaria'
+                        : 'Сдружение „Футболен клуб Марев Старс“ · ЕИК: 177117526 · Седалище: гр. Варна, п.к. 9000, р-н Приморски, ул. „Баучер“ № 4, вх. В, ет. 8, ап. 44'; ?>
+                </p>
+            </div>
             <div class="contact-social-row">
                 <a class="social-pill" href="https://www.facebook.com/marevstars/?locale=bg_BG" target="_blank" rel="noopener noreferrer">Facebook ↗</a>
                 <a class="social-pill" href="https://www.youtube.com/@marevstars" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
@@ -631,7 +652,6 @@ add_filter('gettext', function ($translated, $text, $domain) {
         'Your cart is currently empty.'             => 'Количката е празна в момента.',
         'Return to shop'                            => 'Към профила и таксата',
         'Billing details'                           => 'Данни на родител',
-        'Additional information'                    => 'Информация за състезателя',
         'Order notes'                               => 'Име на детето, група и месец',
         'Dashboard'                                 => 'Табло и такса',
         'Orders'                                    => 'Моите плащания',
@@ -1121,7 +1141,7 @@ add_filter('woocommerce_checkout_fields', function ($fields) {
         'priority' => 26,
     ];
     if (isset($fields['order']['order_comments'])) {
-        $fields['order']['order_comments']['label'] = $en ? 'Additional notes (optional)' : 'Допълнителна бележка (по избор)';
+        $fields['order']['order_comments']['label'] = $en ? 'Additional notes' : 'Допълнителна бележка';
         $fields['order']['order_comments']['placeholder'] = $en ? 'Optional note for the coach' : 'По избор бележка към треньора';
     }
     return $fields;
@@ -1667,12 +1687,14 @@ add_action('wp_footer', function () {
     (function(){
       function enhancePasswords(){
         document.querySelectorAll('input[type="password"]').forEach(function(inp){
+          var container = inp.closest('.password-input, .ms-pw-wrap, p, div') || inp.parentElement;
+          if (container) {
+            container.querySelectorAll('.show-password-input').forEach(function(oldBtn){ oldBtn.remove(); });
+          }
           if (inp.dataset.msPwInit) return;
           inp.dataset.msPwInit = '1';
           var parent = inp.parentElement;
           if (!parent) return;
-          // Remove broken WooCommerce empty toggle if present
-          parent.querySelectorAll('.show-password-input').forEach(function(oldBtn){ oldBtn.remove(); });
           var wrap = parent;
           if (!wrap.classList.contains('ms-pw-wrap')) {
             wrap = document.createElement('span');
@@ -1680,6 +1702,7 @@ add_action('wp_footer', function () {
             parent.insertBefore(wrap, inp);
             wrap.appendChild(inp);
           }
+          if (wrap.querySelector('.ms-pw-toggle')) return;
           var btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'ms-pw-toggle';
@@ -1696,10 +1719,11 @@ add_action('wp_footer', function () {
           wrap.appendChild(btn);
         });
       }
+      function run(){ enhancePasswords(); setTimeout(enhancePasswords, 200); setTimeout(enhancePasswords, 650); }
       if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', enhancePasswords);
+        document.addEventListener('DOMContentLoaded', run);
       } else {
-        enhancePasswords();
+        run();
       }
     })();
     </script>
@@ -1730,4 +1754,41 @@ add_filter('wp_nav_menu_objects', function ($items) {
         }
         return $item;
     }, $items)));
+});
+
+/* Clean public XML Sitemap & noindex gated/internal/empty utility pages */
+function ms_hidden_utility_slugs() {
+    $slugs = ['magazin', 'shop', 'kolichka', 'cart', 'porachka', 'checkout', 'moyat-profil', 'my-account', 'admin-portal', 'admin-panel', 'support'];
+    $p_cnt = wp_count_posts('player');
+    if (empty($p_cnt->publish) || (int) $p_cnt->publish === 0) {
+        $slugs[] = 'igrachi';
+        $slugs[] = 'players';
+    }
+    return $slugs;
+}
+add_filter('wp_sitemaps_post_types', function ($post_types) {
+    unset($post_types['product']);
+    return $post_types;
+});
+add_filter('wp_sitemaps_posts_query_args', function ($args, $post_type) {
+    if ($post_type === 'page') {
+        $exclude = [];
+        foreach (ms_hidden_utility_slugs() as $sl) {
+            $p = get_page_by_path($sl, OBJECT, 'page');
+            if ($p) {
+                $exclude[] = (int) $p->ID;
+            }
+        }
+        if (!empty($exclude)) {
+            $args['post__not_in'] = array_merge((array) ($args['post__not_in'] ?? []), $exclude);
+        }
+    }
+    return $args;
+}, 10, 2);
+add_filter('wp_robots', function ($robots) {
+    if (is_page(ms_hidden_utility_slugs()) || (function_exists('is_woocommerce') && (is_cart() || is_checkout() || is_account_page() || is_shop()))) {
+        $robots['noindex']  = true;
+        $robots['nofollow'] = true;
+    }
+    return $robots;
 });

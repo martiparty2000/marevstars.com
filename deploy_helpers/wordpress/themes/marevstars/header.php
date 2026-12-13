@@ -17,7 +17,7 @@ $account_url = function_exists('wc_get_page_permalink') ? wc_get_page_permalink(
 <header class="site-header">
     <div class="club-topbar">
         <div class="club-topbar-inner">
-            <span><?php echo $en ? 'Varna · Youth Football Academy (7-16 yrs)' : 'Варна · Детско-юношеска футболна школа (7-16 г.)'; ?></span>
+            <span><?php echo $en ? 'Varna · Academy (7-16 yrs)' : 'Варна · Футболна школа (7-16 г.)'; ?></span>
             <a href="tel:+359899173417">089 917 3417</a>
         </div>
     </div>

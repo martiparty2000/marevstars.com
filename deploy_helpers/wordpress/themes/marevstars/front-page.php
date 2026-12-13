@@ -52,7 +52,7 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
         <div class="wrap hero-strip-grid">
             <div>
                 <span><?php echo $is_en ? 'Age groups' : 'Възрастови групи'; ?></span>
-                <strong>7-12 &amp; 13-16 <?php echo $is_en ? 'years' : 'години'; ?></strong>
+                <strong><?php echo $is_en ? '7-12 &amp; 13-16 years' : '7-12 и 13-16 години'; ?></strong>
             </div>
             <div>
                 <span><?php echo $is_en ? 'Main pitch' : 'Основен терен'; ?></span>
@@ -75,11 +75,11 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
         <div class="section-heading">
             <div>
                 <p class="eyebrow eyebrow-pitch"><?php echo $is_en ? 'BFU Championship · Season 2026/27 · U15' : 'Първенство на БФС · Сезон 2026/27 · U15'; ?></p>
-                <h2 id="home-matches-title"><?php echo $is_en ? 'U15 Championship Fixtures' : 'Мачове от сезона (U15)'; ?></h2>
+                <h2 id="home-matches-title"><?php echo $is_en ? 'Recent U15 Matches' : 'Последни мачове (U15)'; ?></h2>
             </div>
             <a class="text-link" href="<?php echo esc_url($fixtures_url); ?>"><?php echo $is_en ? 'Full match schedule' : 'Виж цялата програма'; ?> →</a>
         </div>
-        <?php if (function_exists('marevstars_render_fixture_cards')) { echo marevstars_render_fixture_cards(4); } ?>
+        <?php if (function_exists('marevstars_render_fixture_cards')) { echo marevstars_render_fixture_cards(4, 'DESC'); } ?>
     </div>
 </section>
 
@@ -253,7 +253,7 @@ if ($news_q->have_posts()) : ?>
             <h2><?php echo $is_en ? 'Ready to hit the pitch? Book a free trial' : 'Готови ли сте да излезем на терена?'; ?></h2>
             <p><?php echo $is_en ? 'Call Head Coach Blagovest Marev directly to pick the right group and schedule a first session.' : 'Свържете се директно с главния треньор Благовест Марев за избор на група и първа тренировка.'; ?></p>
         </div>
-        <a class="button" href="tel:+359899173417">089 917 3417 <span aria-hidden="true">↗</span></a>
+        <a class="button" href="tel:+359899173417">089 917 3417</a>
     </div>
 </section>
 </main>

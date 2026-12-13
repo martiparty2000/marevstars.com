@@ -16,8 +16,8 @@ $assets = get_template_directory_uri() . '/assets';
             </p>
             <p class="footer-legal-id">
                 <?php echo $en
-                    ? 'Association "Football Club Marev Stars" · UIC: 177117526<br>Seat: 4 Baucher St., 9000 Varna, Bulgaria<br>Email: <a href="mailto:support@marevstars.com">support@marevstars.com</a>'
-                    : 'Сдружение „Футболен клуб Марев Старс“ · ЕИК: 177117526<br>Седалище: гр. Варна, п.к. 9000, ул. „Баучер“ № 4<br>Имейл: <a href="mailto:support@marevstars.com">support@marevstars.com</a>'; ?>
+                    ? 'Association "Football Club Marev Stars" · UIC: 177117526<br>Seat: 4 Baucher St., Entr. B, Fl. 8, Apt. 44, 9000 Varna, Bulgaria'
+                    : 'Сдружение „Футболен клуб Марев Старс“ · ЕИК: 177117526<br>Седалище: гр. Варна, п.к. 9000, р-н Приморски, ул. „Баучер“ № 4, вх. В, ет. 8, ап. 44'; ?>
             </p>
         </div>
 

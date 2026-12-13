@@ -23,7 +23,7 @@ do_action('woocommerce_before_customer_login_form');
             <img src="<?php echo esc_url($assets . '/logo.png'); ?>" alt="Marev Stars FC" width="52" height="52">
             <div>
                 <p class="eyebrow"><?php echo $en ? 'Member Portal · Varna' : 'Клубен портал · Варна'; ?></p>
-                <h2>
+                <h1>
                     <?php
                     if ($tfa_state && is_array($tfa_state)) {
                         echo $en ? 'Email Verification' : 'Потвърждение на входа';
@@ -31,7 +31,7 @@ do_action('woocommerce_before_customer_login_form');
                         echo $en ? 'Sign in to your account' : 'Вход в профила';
                     }
                     ?>
-                </h2>
+                </h1>
             </div>
         </div>
 
