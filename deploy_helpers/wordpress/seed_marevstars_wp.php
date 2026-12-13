@@ -460,17 +460,22 @@ if ($email_host !== '' && $email_pass !== '') {
 }
 
 // 8. Configure Simple Cloudflare Turnstile if keys exist in .env
-$ts_key    = getenv('TURNSTILE_SITEKEY') ?: '';
-$ts_secret = getenv('TURNSTILE_SECRET') ?: '';
+$ts_key    = trim((string) (getenv('TURNSTILE_SITEKEY') ?: ''));
+$ts_secret = trim((string) (getenv('TURNSTILE_SECRET') ?: ''));
 if ($ts_key !== '' && $ts_secret !== '') {
     update_option('cfturnstile_key', $ts_key);
     update_option('cfturnstile_secret', $ts_secret);
+    update_option('cfturnstile_tested', 'yes');
+    update_option('cfturnstile_guest_only', 0);
     update_option('cfturnstile_login', 1);
     update_option('cfturnstile_woo_login', 1);
-    update_option('cfturnstile_woo_register', 1);
+    update_option('cfturnstile_woo_reset', 1);
     update_option('cfturnstile_woo_checkout', 1);
+    update_option('cfturnstile_woo_account', 0);
     update_option('cfturnstile_theme', 'dark');
-    echo "[seed] Cloudflare Turnstile enabled on Login & Checkout.\n";
+    echo "[seed] Cloudflare Turnstile enabled on Login & Checkout (tested=yes, guest_only=0).\n";
+} else {
+    echo "[seed] WARN: TURNSTILE_SITEKEY / TURNSTILE_SECRET not found in environment.\n";
 }
 
 // 9. General WordPress Polish (Permalinks + Bulgaria timezone)

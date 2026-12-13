@@ -152,6 +152,7 @@ PLUGINS=(
   polylang
   wp-mail-smtp
   simple-cloudflare-turnstile
+  two-factor
   updraftplus
   wordfence
 )

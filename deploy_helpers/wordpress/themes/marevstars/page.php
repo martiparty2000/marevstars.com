@@ -9,7 +9,9 @@ $en = (function_exists('marevstars_lang') && marevstars_lang() === 'en');
     <div class="wrap">
         <?php while (have_posts()) : the_post();
             $raw = get_the_content();
+            $is_account_guest = (strpos($raw, '[woocommerce_my_account]') !== false && !is_user_logged_in());
             $is_full_club_page = (
+                $is_account_guest ||
                 strpos($raw, '[marevstars_schedule]') !== false ||
                 strpos($raw, '[marevstars_coaches]') !== false ||
                 strpos($raw, '[marevstars_contact]') !== false

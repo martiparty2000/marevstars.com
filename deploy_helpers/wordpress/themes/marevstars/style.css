@@ -235,12 +235,13 @@ h3 { font-size: 1.35rem; font-weight: 700; }
 }
 .hero-crest-stage { display: flex; justify-content: center; align-items: center; }
 .crest-frame {
-  padding: 24px;
-  border-radius: 8px;
-  background: rgba(10, 29, 46, .6);
-  border: 1px solid rgba(231, 189, 83, .28);
+  padding: 20px;
+  border-radius: 12px;
+  background: radial-gradient(circle at center, rgba(65, 127, 171, .16), rgba(10, 29, 46, .75));
+  border: 1px solid rgba(231, 189, 83, .34);
+  box-shadow: 0 18px 40px rgba(4, 13, 22, .45);
 }
-.crest-frame img { width: 210px; height: 210px; object-fit: contain; }
+.crest-frame img { width: 155px; height: 155px; object-fit: contain; }
 
 .hero-strip {
   background: #05111c;
@@ -866,7 +867,7 @@ body.logged-in.woocommerce-account .woocommerce > .woocommerce-notices-wrapper {
 }
 .woocommerce-order ul.woocommerce-order-overview {
   display: grid !important;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
   list-style: none !important;
   margin: 0 !important;
   padding: 0 !important;
@@ -875,17 +876,22 @@ body.logged-in.woocommerce-account .woocommerce > .woocommerce-notices-wrapper {
   background: #081827;
   overflow: hidden;
 }
+.woocommerce-order ul.woocommerce-order-overview::before,
+.woocommerce-order ul.woocommerce-order-overview::after { display: none !important; content: none !important; }
 .woocommerce-order ul.woocommerce-order-overview li {
   float: none !important;
+  min-width: 0 !important;
   border-right: 1px solid #1e3a52 !important;
   margin: 0 !important;
   padding: 16px 18px !important;
   font-size: .74rem !important;
   text-transform: uppercase;
   color: #93aab9;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .woocommerce-order ul.woocommerce-order-overview li:last-child { border-right: 0 !important; }
-.woocommerce-order ul.woocommerce-order-overview li strong { display: block; margin-top: 4px; font-size: 1rem; color: #ffffff; text-transform: none; }
+.woocommerce-order ul.woocommerce-order-overview li strong { display: block; margin-top: 5px; font-size: .96rem; color: #ffffff; text-transform: none; line-height: 1.35; }
 .ms-order-meta-box {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -906,8 +912,16 @@ body.logged-in.woocommerce-account .woocommerce > .woocommerce-notices-wrapper {
   background: #0a1f32;
 }
 .woocommerce-order-details h2, .woocommerce-customer-details h2 { margin-bottom: 14px; font-size: 1.6rem; }
-.woocommerce-customer-details address { border: 1px solid #1e3a52 !important; border-radius: 6px; padding: 16px 18px !important; background: #081827; color: var(--muted); font-style: normal; line-height: 1.7; margin: 0; }
+.woocommerce-customer-details address { border: 1px solid #1e3a52 !important; border-radius: 8px; padding: 18px 20px !important; background: #081827; color: #dce6ef; font-style: normal; line-height: 1.85; margin: 0; font-size: .94rem; }
+.woocommerce-customer-details .woocommerce-customer-details--phone,
+.woocommerce-customer-details .woocommerce-customer-details--email { color: var(--gold); font-weight: 600; margin-top: 4px; }
 .woocommerce-LostPassword a { color: var(--gold); font-size: .88rem; }
+input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus, textarea:-webkit-autofill, select:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #081827 inset !important;
+  -webkit-text-fill-color: #ffffff !important;
+  caret-color: #ffffff !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
 
 /* Restored Footer + Card Badges (always pinned at bottom) */
 .site-footer { background: #081a2a; border-top: 1px solid var(--line); color: var(--muted); font-size: .86rem; margin-top: auto; }
@@ -944,7 +958,9 @@ body.logged-in.woocommerce-account .woocommerce > .woocommerce-notices-wrapper {
   .woocommerce-account .u-columns.col2-set,
   .ms-account-shortcuts { grid-template-columns: 1fr; }
   .woocommerce-MyAccount-navigation, .woocommerce-MyAccount-content { grid-column: 1 !important; }
-  .hero-crest-stage { display: none; }
+  .hero-crest-stage { justify-content: flex-start; margin-top: 6px; }
+  .crest-frame { padding: 12px; }
+  .crest-frame img { width: 88px; height: 88px; }
   .hero-strip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .offer-grid { grid-template-columns: 1fr; }
   .coach-grid, .info-cards-grid, .news-grid, .card-grid-3, .woocommerce ul.products { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }

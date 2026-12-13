@@ -676,10 +676,35 @@ add_filter('woocommerce_my_account_get_addresses', function ($addresses) {
     return ['billing' => $en ? 'Parent / Billing Details' : 'Данни на родител / платец'];
 });
 
-/* Allow saving Display Name / Password in Account Details even if First/Last name are not set yet */
+/* Allow saving Display Name / Email in Account Details even if First/Last name are blank or Chrome autofilled password_current */
 add_filter('woocommerce_save_account_details_required_fields', function ($required) {
     unset($required['account_first_name'], $required['account_last_name']);
     return $required;
+});
+
+add_action('wp_loaded', function () {
+    if (isset($_POST['action']) && $_POST['action'] === 'save_account_details') {
+        $p1 = trim((string) ($_POST['password_1'] ?? ''));
+        $p2 = trim((string) ($_POST['password_2'] ?? ''));
+        if ($p1 === '' && $p2 === '') {
+            unset($_POST['password_current']);
+        }
+    }
+}, 15);
+
+add_action('wp_footer', function () {
+    if (function_exists('is_wc_endpoint_url') && is_wc_endpoint_url('edit-account')) {
+        echo '<script>setTimeout(function(){var el=document.getElementById("password_current");if(el){el.value="";el.setAttribute("autocomplete","new-password");}},120);</script>';
+    }
+});
+
+/* Register Coach role with WooCommerce Order + Players/Fixtures/News access */
+add_action('init', function () {
+    if (!get_role('ms_coach')) {
+        $sm = get_role('shop_manager');
+        $caps = $sm ? $sm->capabilities : ['read' => true, 'edit_posts' => true];
+        add_role('ms_coach', 'Треньор (ФК Марев Старс)', $caps);
+    }
 });
 
 /* Admin Orders Table: show Player / Group / Month note directly in WooCommerce -> Orders */
@@ -879,20 +904,22 @@ add_action('woocommerce_order_details_before_order_table', function ($order) {
     echo '</div>';
 });
 
-/* WooCommerce & WordPress Email Styling: White card, Navy/Blue/Gold branding, Club Logo, Support Email */
+/* WooCommerce & WordPress Email Styling: White card, Navy/Blue/Gold branding, CID inline Club Logo, Support Email */
+add_filter('woocommerce_email_mobile_messaging', '__return_empty_string');
+
 add_filter('woocommerce_placeholder_img_src', function () {
     return get_template_directory_uri() . '/assets/logo.png';
 });
 
 add_filter('woocommerce_email_order_items_args', function ($args) {
     $args['show_image'] = true;
-    $args['image_size'] = [44, 44];
+    $args['image_size'] = [42, 42];
     return $args;
 });
 
 add_filter('woocommerce_order_item_thumbnail', function ($img_html) {
     $logo = get_template_directory_uri() . '/assets/logo.png';
-    return '<img src="' . esc_url($logo) . '" width="44" height="44" alt="Marev Stars FC" style="width:44px;height:44px;object-fit:contain;vertical-align:middle;margin-right:10px;border-radius:6px;display:inline-block;">';
+    return '<img src="' . esc_url($logo) . '" width="42" height="42" alt="Marev Stars FC" style="width:42px;height:42px;object-fit:contain;vertical-align:middle;margin-right:10px;border-radius:6px;display:inline-block;border:0;">';
 }, 20);
 
 add_filter('woocommerce_email_from_name', function () {
@@ -909,40 +936,72 @@ add_filter('woocommerce_email_footer_text', function ($text) {
 
 add_filter('woocommerce_email_styles', function ($css) {
     return $css . '
-        #wrapper { background-color: #f2f5f9 !important; padding: 36px 0 !important; }
-        #template_container { border: 1px solid #d7e0ea !important; border-radius: 10px !important; overflow: hidden !important; background-color: #ffffff !important; box-shadow: 0 8px 24px rgba(11,32,51,0.08) !important; }
+        #wrapper { background-color: #f2f5f9 !important; padding: 24px 0 !important; }
+        #template_header_image { text-align: center !important; padding: 0 0 12px !important; margin: 0 !important; }
+        #template_header_image p { margin: 0 !important; }
+        #template_header_image img { width: 56px !important; height: 56px !important; object-fit: contain !important; border: 0 !important; outline: none !important; display: inline-block !important; }
+        #template_container { max-width: 580px !important; border: 1px solid #d7e0ea !important; border-radius: 10px !important; overflow: hidden !important; background-color: #ffffff !important; box-shadow: 0 6px 20px rgba(11,32,51,0.06) !important; }
         #template_header { background-color: #0b2033 !important; border-bottom: 3px solid #e7bd53 !important; color: #ffffff !important; }
-        #template_header h1 { color: #ffffff !important; font-family: "Segoe UI", Arial, sans-serif !important; font-weight: 800 !important; }
+        #template_header h1 { color: #ffffff !important; font-family: "Segoe UI", Arial, sans-serif !important; font-weight: 800 !important; font-size: 24px !important; padding: 20px 28px !important; margin: 0 !important; }
         #body_content { background-color: #ffffff !important; }
-        #body_content_inner, #body_content_inner p, #body_content_inner td, #body_content_inner th { color: #102b42 !important; font-family: "Segoe UI", Arial, sans-serif !important; line-height: 1.6 !important; }
+        #body_content_inner { padding: 28px 30px !important; }
+        #body_content_inner, #body_content_inner p, #body_content_inner td, #body_content_inner th { color: #102b42 !important; font-family: "Segoe UI", Arial, sans-serif !important; line-height: 1.55 !important; font-size: 14px !important; }
         #body_content_inner a, .link { color: #144d7e !important; font-weight: 700 !important; }
-        #template_footer td { color: #5b7287 !important; font-size: 12px !important; }
+        #template_footer td { color: #5b7287 !important; font-size: 12px !important; padding: 14px 20px !important; }
     ';
 });
 
+/* Clean duplicate Varna lines in formatted addresses */
+add_filter('woocommerce_formatted_address_force_country_display', '__return_false');
+add_filter('woocommerce_my_account_my_address_formatted_address', function ($args, $customer_id, $name) {
+    if (!empty($args['city']) && !empty($args['state']) && mb_strtolower(trim($args['state'])) === 'varna' && mb_strtolower(trim($args['city'])) === 'варна') {
+        $args['state'] = '';
+    }
+    return $args;
+}, 10, 3);
+
 add_filter('wp_mail', function ($args) {
     if (!empty($args['message']) && is_string($args['message'])) {
-        $logo_url = get_template_directory_uri() . '/assets/logo.png';
-        // Replace any WooCommerce default purple (#7f54b3 / #96588a / #720eec / #852be2) with club Blue/Navy + Gold accents
+        // Strip WooCommerce mobile app promo ("Process your orders on the go. Get the app.")
+        $args['message'] = preg_replace('/<p[^>]*>[^<]*Process your orders on the go\.[\s\S]*?<\/p>/i', '', $args['message']);
+        $args['message'] = preg_replace('/Process your orders on the go\.\s*<a[^>]*>Get the app<\/a>\.?/i', '', $args['message']);
+
+        // Replace any WooCommerce default purple (#7f54b3 / #96588a / #720eec / #852be2) with club Blue/Navy
         $args['message'] = str_ireplace(
             ['#7f54b3', '#96588a', '#720eec', '#852be2', '#6e479c'],
             ['#144d7e', '#144d7e', '#144d7e', '#144d7e', '#0b2033'],
             $args['message']
         );
-        // Never leak personal Gmail inside support footer sentences
+
+        // Replace personal Gmail in footer/support sentences with support@marevstars.com
         $args['message'] = preg_replace(
             '/(contact us at[^<\n]*)(?:<a[^>]*>)?martin\.dimitrov1020@gmail\.com(?:<\/a>)?/i',
             '$1<a href="mailto:support@marevstars.com" style="color:#144d7e;font-weight:700;">support@marevstars.com</a>',
             $args['message']
         );
-        // Ensure clean Marev Stars club badge/logo appears at top of plain/WP confirmation HTML emails if no header img
-        if (strpos($args['message'], '<body') !== false && strpos($args['message'], 'logo.png') === false) {
-            $header_badge = '<div style="margin-bottom:18px;padding:14px 18px;background:#0b2033;border-bottom:3px solid #e7bd53;border-radius:8px;display:inline-block;"><img src="' . esc_url($logo_url) . '" width="36" height="36" alt="Marev Stars FC" style="vertical-align:middle;margin-right:10px;"><span style="color:#ffffff;font-weight:800;font-size:16px;vertical-align:middle;">Marev Stars FC</span></div><br>';
+
+        // Embed club logo using inline CID (cid:marevstars-logo) so Gmail NEVER blocks/breaks the image
+        $args['message'] = preg_replace(
+            '/https?:\/\/marevstars\.com\/wp-content\/(?:themes\/marevstars\/assets|uploads\/[^"\'\s>]+)\/logo[^"\'\s>]*\.png/i',
+            'cid:marevstars-logo',
+            $args['message']
+        );
+
+        // Add sleek header badge to plain WordPress/WooCommerce confirmation emails if missing
+        if (strpos($args['message'], '<body') !== false && strpos($args['message'], 'cid:marevstars-logo') === false) {
+            $header_badge = '<div style="margin-bottom:18px;padding:12px 18px;background:#0b2033;border-bottom:3px solid #e7bd53;border-radius:8px;display:inline-block;"><img src="cid:marevstars-logo" width="34" height="34" alt="Marev Stars FC" style="vertical-align:middle;margin-right:10px;border:0;"><span style="color:#ffffff;font-weight:800;font-size:15px;vertical-align:middle;">Marev Stars FC</span></div><br>';
             $args['message'] = preg_replace('/(<body[^>]*>)/i', '$1<div style="background:#f2f5f9;padding:24px;"><div style="max-width:580px;margin:0 auto;background:#ffffff;padding:28px;border:1px solid #dce4ed;border-radius:10px;">' . $header_badge, $args['message'], 1);
             $args['message'] = preg_replace('/(<\/body>)/i', '</div></div>$1', $args['message'], 1);
         }
     }
     return $args;
+});
+
+add_action('phpmailer_init', function ($phpmailer) {
+    $logo_path = get_template_directory() . '/assets/logo.png';
+    if (file_exists($logo_path) && is_string($phpmailer->Body) && strpos($phpmailer->Body, 'cid:marevstars-logo') !== false) {
+        $phpmailer->addEmbeddedImage($logo_path, 'marevstars-logo', 'logo.png');
+    }
 });
 
 /* Auto-hide Players (when empty) & Shop/Cart links (for guests), and toggle Account link text */

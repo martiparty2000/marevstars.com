@@ -49,7 +49,7 @@ do_action('woocommerce_before_customer_login_form');
             </div>
 
             <?php wp_nonce_field('woocommerce-login', 'woocommerce-login-nonce'); ?>
-            <button type="submit" class="button ms-login-submit" name="login" value="<?php echo esc_attr($en ? 'Log in' : 'Вход'); ?>">
+            <button type="submit" class="button woocommerce-button woocommerce-form-login__submit ms-login-submit" name="login" value="<?php echo esc_attr($en ? 'Log in' : 'Вход'); ?>">
                 <?php echo $en ? 'Sign in' : 'Вход в профила'; ?> →
             </button>
 

@@ -23,6 +23,8 @@ echo "    EMAIL_HOST=${EMAIL_HOST:-<EMPTY>}"
 echo "    EMAIL_PORT=${EMAIL_PORT:-<EMPTY>}"
 echo "    EMAIL_HOST_USER=${EMAIL_HOST_USER:-<EMPTY>}"
 echo "    EMAIL_HOST_PASSWORD_SET=$([ -n "${EMAIL_HOST_PASSWORD:-}" ] && echo YES || echo NO)"
+echo "    TURNSTILE_SITEKEY_SET=$([ -n "${TURNSTILE_SITEKEY:-}" ] && echo YES || echo NO)"
+echo "    TURNSTILE_SECRET_SET=$([ -n "${TURNSTILE_SECRET:-}" ] && echo YES || echo NO)"
 
 if [[ -n "${EMAIL_HOST:-}" && -n "${EMAIL_HOST_PASSWORD:-}" ]]; then
   SMTP_PORT="${EMAIL_PORT:-587}"
@@ -45,6 +47,8 @@ if [[ -n "${EMAIL_HOST:-}" && -n "${EMAIL_HOST_PASSWORD:-}" ]]; then
 fi
 
 wp plugin is-active wp-mail-smtp --path="${WP_DIR}" --allow-root || wp plugin install wp-mail-smtp --activate --path="${WP_DIR}" --allow-root
+wp plugin is-active two-factor --path="${WP_DIR}" --allow-root || wp plugin install two-factor --activate --path="${WP_DIR}" --allow-root
+wp plugin is-active simple-cloudflare-turnstile --path="${WP_DIR}" --allow-root || wp plugin install simple-cloudflare-turnstile --activate --path="${WP_DIR}" --allow-root
 
 echo "==> 3. Running seed & fixing file permissions..."
 wp eval-file "${REPO_DIR}/deploy_helpers/wordpress/seed_marevstars_wp.php" --path="${WP_DIR}" --allow-root
