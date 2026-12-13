@@ -1,6 +1,6 @@
 <?php
 /**
- * Marev Stars FC — Frontend Staff & Coach Admin Portal + Support Inbound Webhook.
+ * Marev Stars FC - Frontend Staff & Coach Admin Portal + Support Inbound Webhook.
  * Tabs:
  *  1) profiles : Create parent/coach accounts, manage members, toggle Email 2FA
  *  2) inbox    : Inbound emails from support@marevstars.com (Waiting / In Progress / Archived)
@@ -988,7 +988,7 @@ add_shortcode('marevstars_admin_portal', function () {
                                 <div class="ms-quick-chips">
                                     <span>Бърз отговор:</span>
                                     <button type="button" class="ms-chip-btn" data-target="#ms-reply-txt" data-text="Здравейте, потвърждаваме, че месечната такса е отчетена. Очакваме ви на тренировка!">Потвърди такса</button>
-                                    <button type="button" class="ms-chip-btn" data-target="#ms-reply-txt" data-text="Здравейте, тренировките се провеждат на СК Студентска — 7-12 г. (Пон, Сря, Четв 18:00-19:00) и 13-16 г. (Пон, Сря, Пет 20:00-21:00).">График</button>
+                                    <button type="button" class="ms-chip-btn" data-target="#ms-reply-txt" data-text="Здравейте, тренировките се провеждат на СК Студентска - 7-12 г. (Пон, Сря, Четв 18:00-19:00) и 13-16 г. (Пон, Сря, Пет 20:00-21:00).">График</button>
                                     <button type="button" class="ms-chip-btn" data-target="#ms-reply-txt" data-text="Здравейте, заповядайте на безплатна първа тренировка! Обадете се на 089 917 3417 за точен час.">Пробна тренировка</button>
                                 </div>
                                 <textarea id="ms-reply-txt" name="reply_body" rows="4" required placeholder="Отговор до <?php echo esc_attr($selected->sender_email); ?> (изпраща се от support@marevstars.com)..."></textarea>
@@ -1033,7 +1033,7 @@ add_shortcode('marevstars_admin_portal', function () {
                             <label>Съобщение *</label>
                             <div class="ms-quick-chips">
                                 <button type="button" class="ms-chip-btn" data-subj="Напомняне за месечна такса" data-target="#ms-comp-body" data-text="Здравейте, напомняме ви за месечната тренировъчна такса (65,00 €). Можете да я отчетете в профила си на marevstars.com или на терена преди тренировка.">Такса</button>
-                                <button type="button" class="ms-chip-btn" data-subj="График на тренировките — ФК Марев Старс" data-target="#ms-comp-body" data-text="Здравейте, тренировките тази седмица са по редовния график на СК Студентска. При въпроси пишете или се обадете на 089 917 3417.">График</button>
+                                <button type="button" class="ms-chip-btn" data-subj="График на тренировките - ФК Марев Старс" data-target="#ms-comp-body" data-text="Здравейте, тренировките тази седмица са по редовния график на СК Студентска. При въпроси пишете или се обадете на 089 917 3417.">График</button>
                             </div>
                             <textarea id="ms-comp-body" name="email_body" rows="6" required placeholder="Здравейте,..."></textarea>
                         </div>
@@ -1139,13 +1139,13 @@ add_shortcode('marevstars_admin_portal', function () {
                                 <span id="ms-prev-status" class="status-badge status-paid">Ще се публикува веднага</span>
                             </div>
                         </div>
-                        <p class="small news-preview-hint">Това е само примерен изглед — обновява се на живо докато попълвате формата вляво, преди нищо да бъде публикувано.</p>
+                        <p class="small news-preview-hint">Това е само примерен изглед - обновява се на живо докато попълвате формата вляво, преди нищо да бъде публикувано.</p>
                         <div class="news-preview-card-wrap">
                             <article class="news-card news-preview-card is-sample">
                                 <div class="news-card-media news-preview-media">
                                     <img id="ms-prev-img" src="<?php echo esc_url($assets . '/privateteren.png'); ?>" alt="Преглед" hidden>
                                     <div id="ms-prev-placeholder" class="news-preview-placeholder">
-                                        <span>Примерно място за снимка — качете кадър вляво или ще се ползва снимката на терена</span>
+                                        <span>Примерно място за снимка - качете кадър вляво или ще се ползва снимката на терена</span>
                                     </div>
                                 </div>
                                 <div class="news-card-body">
@@ -1233,7 +1233,20 @@ add_shortcode('marevstars_admin_portal', function () {
 
         <?php elseif ($tab === 'fees') : ?>
             <?php
-            $fee_filter = sanitize_key($_GET['f'] ?? 'all');
+            $fee_filter = sanitize_key($_GET['f'] ?? 'pending');
+            if (!in_array($fee_filter, ['pending', 'completed', 'all'], true)) {
+                $fee_filter = 'pending';
+            }
+            $cnt_pending   = 0;
+            $cnt_completed = 0;
+            foreach ($recent_orders as $co_ord) {
+                if (!is_object($co_ord) || !method_exists($co_ord, 'get_status')) continue;
+                if ($co_ord->get_status() === 'completed') {
+                    $cnt_completed++;
+                } else {
+                    $cnt_pending++;
+                }
+            }
             $filtered_orders = array_values(array_filter($recent_orders, function ($o) use ($fee_filter) {
                 if (!is_object($o) || !method_exists($o, 'get_status')) return false;
                 $s = $o->get_status();
@@ -1244,20 +1257,20 @@ add_shortcode('marevstars_admin_portal', function () {
             ?>
             <div class="ms-subtabs-row" style="margin-bottom:16px;">
                 <div class="ms-subtabs-nav">
-                    <a class="ms-subtab <?php echo $fee_filter === 'all' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg(['tab' => 'fees', 'f' => 'all'], $base_url)); ?>">Всички (<?php echo count($recent_orders); ?>)</a>
-                    <a class="ms-subtab <?php echo $fee_filter === 'pending' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg(['tab' => 'fees', 'f' => 'pending'], $base_url)); ?>">Чакащи</a>
-                    <a class="ms-subtab <?php echo $fee_filter === 'completed' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg(['tab' => 'fees', 'f' => 'completed'], $base_url)); ?>">Приключени</a>
+                    <a class="ms-subtab <?php echo $fee_filter === 'pending' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg(['tab' => 'fees', 'f' => 'pending'], $base_url)); ?>">Обработва се <span class="tab-count"><?php echo $cnt_pending; ?></span></a>
+                    <a class="ms-subtab <?php echo $fee_filter === 'completed' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg(['tab' => 'fees', 'f' => 'completed'], $base_url)); ?>">Приключени <span class="tab-count"><?php echo $cnt_completed; ?></span></a>
+                    <a class="ms-subtab <?php echo $fee_filter === 'all' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg(['tab' => 'fees', 'f' => 'all'], $base_url)); ?>">Всички <span class="tab-count"><?php echo count($recent_orders); ?></span></a>
                 </div>
             </div>
             <section class="club-surface">
                 <div class="club-surface-head">
-                    <h2>Месечни такси и плащания (65,00 €)</h2>
+                    <h2><?php echo $fee_filter === 'completed' ? 'Приключени плащания' : ($fee_filter === 'all' ? 'Всички плащания (65,00 €)' : 'Поръчки за обработка (65,00 €)'); ?></h2>
                     <span class="small"><?php echo count($filtered_orders); ?> поръчки</span>
                 </div>
                 <?php if (empty($filtered_orders)) : ?>
                     <p style="color:var(--muted);">Няма поръчки в тази категория.</p>
                 <?php else : ?>
-                    <div style="overflow-x:auto;">
+                    <div class="ms-table-scroll">
                         <table class="shop_table ms-fees-table" style="width:100%;">
                             <thead>
                                 <tr>
@@ -1276,28 +1289,28 @@ add_shortcode('marevstars_admin_portal', function () {
                                     $is_done = ($st === 'completed');
                                 ?>
                                 <tr>
-                                    <td><strong>#<?php echo esc_html($ord->get_order_number()); ?></strong></td>
-                                    <td><?php echo esc_html($ord->get_customer_note() ?: '—'); ?></td>
-                                    <td><?php echo esc_html($ord->get_formatted_billing_full_name()); ?><br><small style="color:var(--muted);"><?php echo esc_html($ord->get_billing_email()); ?></small></td>
-                                    <td><strong style="white-space:nowrap;"><?php echo wp_kses_post($ord->get_formatted_order_total()); ?></strong></td>
-                                    <td><?php echo esc_html($ord->get_payment_method_title()); ?></td>
-                                    <td>
+                                    <td data-label="#"><strong>#<?php echo esc_html($ord->get_order_number()); ?></strong></td>
+                                    <td data-label="Дете / Месец"><?php echo esc_html($ord->get_customer_note() ?: '-'); ?></td>
+                                    <td data-label="Родител"><?php echo esc_html($ord->get_formatted_billing_full_name()); ?><br><small style="color:var(--muted);"><?php echo esc_html($ord->get_billing_email()); ?></small></td>
+                                    <td data-label="Сума"><strong style="white-space:nowrap;"><?php echo wp_kses_post($ord->get_formatted_order_total()); ?></strong></td>
+                                    <td data-label="Метод"><?php echo esc_html($ord->get_payment_method_title()); ?></td>
+                                    <td data-label="Статус">
                                         <?php if ($is_done) : ?>
-                                            <span class="status-badge status-paid">Приключено</span>
+                                            <span class="status-badge status-paid">Приключена</span>
                                         <?php else : ?>
                                             <span class="status-badge status-pending"><?php echo esc_html(wc_get_order_status_name($st)); ?></span>
                                         <?php endif; ?>
                                     </td>
-                                    <td>
+                                    <td data-label="Действие">
                                         <?php if (!$is_done) : ?>
                                             <form method="post" style="margin:0;">
                                                 <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
                                                 <input type="hidden" name="ms_portal_action" value="mark_paid">
                                                 <input type="hidden" name="order_id" value="<?php echo (int) $ord->get_id(); ?>">
-                                                <button class="button" type="submit" style="min-height:34px;padding:6px 12px;white-space:nowrap;">Отбележи Платено</button>
+                                                <button class="button" type="submit" style="min-height:36px;padding:6px 12px;white-space:nowrap;">Приключи ✓</button>
                                             </form>
                                         <?php else : ?>
-                                            <span class="ms-done-tag">Приключено ✓</span>
+                                            <span class="ms-done-tag">Приключена ✓</span>
                                         <?php endif; ?>
                                     </td>
                                 </tr>
@@ -1314,6 +1327,6 @@ add_shortcode('marevstars_admin_portal', function () {
         if (ob_get_level() > 0) {
             ob_end_clean();
         }
-        return '<div class="entry-card"><h2>Админ панел — грешка при зареждане</h2><p>' . esc_html($e->getMessage()) . '</p></div>';
+        return '<div class="entry-card"><h2>Админ панел - грешка при зареждане</h2><p>' . esc_html($e->getMessage()) . '</p></div>';
     }
 });

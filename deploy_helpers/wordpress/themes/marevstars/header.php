@@ -2,8 +2,6 @@
 $lang = marevstars_lang();
 $en = ($lang === 'en');
 $assets = get_template_directory_uri() . '/assets';
-$cart_count = (function_exists('WC') && WC()->cart) ? WC()->cart->get_cart_contents_count() : 0;
-$cart_url = function_exists('wc_get_cart_url') ? wc_get_cart_url() : home_url('/cart/');
 $account_url = function_exists('wc_get_page_permalink') ? wc_get_page_permalink('myaccount') : wp_login_url();
 ?>
 <!DOCTYPE html>
@@ -32,11 +30,6 @@ $account_url = function_exists('wc_get_page_permalink') ? wc_get_page_permalink(
             </span>
         </a>
         <div class="nav-controls">
-            <?php if (is_user_logged_in() && $cart_count > 0) : ?>
-                <a class="header-pill-btn" href="<?php echo esc_url($cart_url); ?>">
-                    <?php echo $en ? 'Cart' : 'Количка'; ?> (<?php echo intval($cart_count); ?>)
-                </a>
-            <?php endif; ?>
             <a class="header-pill-btn" href="<?php echo esc_url($account_url); ?>">
                 <?php echo is_user_logged_in() ? ($en ? 'Profile' : 'Профил') : ($en ? 'Login' : 'Вход'); ?>
             </a>
@@ -71,8 +64,7 @@ $account_url = function_exists('wc_get_page_permalink') ? wc_get_page_permalink(
                 'fallback_cb'    => function () use ($en, $account_url) {
                     echo '<ul>';
                     echo '<li><a href="' . esc_url(home_url('/')) . '">' . ($en ? 'Home' : 'Начало') . '</a></li>';
-                    echo '<li><a href="' . esc_url(home_url('/shop/')) . '">' . ($en ? 'Shop & Fees' : 'Магазин и такса') . '</a></li>';
-                    echo '<li><a href="' . esc_url($account_url) . '">' . ($en ? 'My Account' : 'Профил и поръчки') . '</a></li>';
+                    echo '<li><a href="' . esc_url($account_url) . '">' . ($en ? 'My Account' : 'Профил и плащания') . '</a></li>';
                     echo '</ul>';
                 },
             ]);

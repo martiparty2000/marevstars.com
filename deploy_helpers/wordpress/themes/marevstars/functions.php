@@ -199,7 +199,7 @@ function marevstars_render_fixture_cards($limit = 30) {
             $venue = get_post_meta($id, '_ms_venue', true);
             $score = trim((string) get_post_meta($id, '_ms_score', true));
             $raw_title = html_entity_decode(get_the_title(), ENT_QUOTES, 'UTF-8');
-            $parts = preg_split('/\s+(?:-|–|—)\s+/u', $raw_title, 2);
+            $parts = preg_split('/\s+(?:-|\x{2013}|\x{2014})\s+/u', $raw_title, 2);
             $home_team = trim($parts[0] ?? $raw_title);
             $away_team = trim($parts[1] ?? '');
             $is_home   = (mb_stripos($home_team, 'Марев') !== false || stripos($home_team, 'Marev') !== false);
@@ -772,7 +772,7 @@ add_action('wp_loaded', function () {
                 set_transient('ms_2fa_' . $token, $state, 600);
                 wp_mail(
                     $u->user_email,
-                    'Код за потвърждение — ФК Марев Старс',
+                    'Код за потвърждение - ФК Марев Старс',
                     "Здравейте,\n\nВашият нов 6-цифрен код за вход в клубния портал е:\n\n{$new_code}\n\nКодът е валиден 10 минути. Ако не сте правили опит за вход, сменете паролата си.\n\nПоздрави,\nФК Марев Старс · Варна"
                 );
                 wp_safe_redirect(add_query_arg(['ms_2fa' => $token, 'ms_2fa_resent' => '1'], $acct_url));
@@ -820,7 +820,7 @@ add_action('wp_loaded', function () {
             ], 600);
             wp_mail(
                 $user->user_email,
-                'Код за вход в профила — ФК Марев Старс',
+                'Код за вход в профила - ФК Марев Старс',
                 "Здравейте,\n\nВашият 6-цифрен код за потвърждение при вход е:\n\n{$code}\n\nКодът е валиден 10 минути.\n\nПоздрави,\nФК Марев Старс · Варна"
             );
             wp_safe_redirect(add_query_arg('ms_2fa', $token, $acct_url));
@@ -884,7 +884,7 @@ $ms_render_player_col = function ($col, $order_or_id) {
         return;
     }
     $note = trim((string) $order->get_customer_note());
-    echo $note !== '' ? esc_html($note) : '<span style="color:#888;">—</span>';
+    echo $note !== '' ? esc_html($note) : '<span style="color:#888;">-</span>';
 };
 add_action('manage_shop_order_posts_custom_column', $ms_render_player_col, 20, 2);
 add_action('manage_woocommerce_page_wc-orders_custom_column', $ms_render_player_col, 20, 2);
@@ -912,7 +912,7 @@ add_filter('woocommerce_return_to_shop_redirect', function () {
     return function_exists('wc_get_page_permalink') ? wc_get_page_permalink('myaccount') : home_url('/');
 });
 
-/* Require login for Shop / Cart / Checkout & handle 1-click Pay Monthly Fee (?ms_pay_fee=1) */
+/* Disable Shop / Single Product / Cart screens completely -> send logged-in users directly to Checkout (with 65 EUR fee loaded), guests to Login */
 add_action('template_redirect', function () {
     if (!function_exists('WC') || !function_exists('is_woocommerce')) {
         return;
@@ -930,7 +930,19 @@ add_action('template_redirect', function () {
             exit;
         }
     }
-    if (!is_user_logged_in() && (is_shop() || is_product() || is_cart() || is_checkout())) {
+    if (is_shop() || is_product() || is_cart()) {
+        if (!is_user_logged_in()) {
+            wp_safe_redirect(wc_get_page_permalink('myaccount'));
+            exit;
+        }
+        $fee_id = function_exists('wc_get_product_id_by_sku') ? wc_get_product_id_by_sku('MS-FEE-65') : 0;
+        if ($fee_id && WC()->cart && WC()->cart->is_empty()) {
+            WC()->cart->add_to_cart($fee_id, 1);
+        }
+        wp_safe_redirect(wc_get_checkout_url());
+        exit;
+    }
+    if (!is_user_logged_in() && is_checkout()) {
         wp_safe_redirect(wc_get_page_permalink('myaccount'));
         exit;
     }
@@ -1040,7 +1052,7 @@ add_action('woocommerce_checkout_create_order', function ($order, $data) {
     $existing_note = trim((string) $order->get_customer_note());
     if (!empty($summary_parts)) {
         $prefix = implode(' · ', $summary_parts);
-        $order->set_customer_note($existing_note !== '' ? ($prefix . ' — ' . $existing_note) : $prefix);
+        $order->set_customer_note($existing_note !== '' ? ($prefix . ' - ' . $existing_note) : $prefix);
     }
 }, 10, 2);
 
@@ -1111,9 +1123,25 @@ add_filter('wc_product_sku_enabled', '__return_false');
 add_filter('woocommerce_email_mobile_messaging', '__return_empty_string');
 add_filter('woocommerce_email_header_image_url', '__return_empty_string');
 add_filter('woocommerce_feature_email_improvements_enabled', '__return_false');
+/* Keep new online & cash orders in "Обработва се" (processing) until manually completed by staff; separate Completed in WP Admin & Portal */
+add_filter('wc_order_statuses', function ($statuses) {
+    if (marevstars_lang() !== 'en') {
+        if (isset($statuses['wc-processing'])) $statuses['wc-processing'] = 'Обработва се';
+        if (isset($statuses['wc-completed']))  $statuses['wc-completed']  = 'Приключена';
+    }
+    return $statuses;
+}, 20);
+
 add_filter('woocommerce_payment_complete_order_status', function ($status, $order_id, $order) {
-    return 'completed';
+    return 'processing';
 }, 20, 3);
+
+add_filter('woocommerce_shop_order_list_table_prepare_items_query_args', function ($query_args) {
+    if (is_admin() && empty($_GET['status']) && empty($_GET['s'])) {
+        $query_args['status'] = ['wc-processing', 'wc-on-hold', 'wc-pending'];
+    }
+    return $query_args;
+});
 
 add_filter('woocommerce_email_additional_content_new_order', '__return_empty_string');
 add_filter('woocommerce_email_additional_content_customer_processing_order', '__return_empty_string');
@@ -1358,7 +1386,7 @@ add_filter('wp_nav_menu_objects', function ($items) {
         if ($published === 0 && (strpos($url, '/igrachi') !== false || strpos($url, '/players') !== false)) {
             return null;
         }
-        if (!$logged_in && (strpos($url, '/magazin') !== false || strpos($url, '/shop') !== false || strpos($url, '/kolichka') !== false || strpos($url, '/cart') !== false)) {
+        if (strpos($url, '/magazin') !== false || strpos($url, '/shop') !== false || strpos($url, '/kolichka') !== false || strpos($url, '/cart') !== false || strpos($url, '/produkt') !== false || strpos($url, '/product') !== false) {
             return null;
         }
         if (!$is_staff && (strpos($url, '/admin-portal') !== false || strpos($url, '/admin-panel') !== false)) {
