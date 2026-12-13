@@ -1291,6 +1291,60 @@ add_filter('wp_mail', function ($args) {
     return $args;
 });
 
+/* Visible Cart quantity & clean universal Password Eye Toggle across Login, Account & Admin Portal */
+add_filter('woocommerce_cart_item_quantity', function ($html, $cart_item_key, $cart_item) {
+    $qty = isset($cart_item['quantity']) ? (int) $cart_item['quantity'] : 1;
+    if (stripos($html, 'type="hidden"') !== false || trim(wp_strip_all_tags($html)) === '') {
+        return '<span class="ms-cart-qty">' . max(1, $qty) . '</span>';
+    }
+    return $html;
+}, 10, 3);
+
+add_action('wp_footer', function () {
+    ?>
+    <script>
+    (function(){
+      function enhancePasswords(){
+        document.querySelectorAll('input[type="password"]').forEach(function(inp){
+          if (inp.dataset.msPwInit) return;
+          inp.dataset.msPwInit = '1';
+          var parent = inp.parentElement;
+          if (!parent) return;
+          // Remove broken WooCommerce empty toggle if present
+          parent.querySelectorAll('.show-password-input').forEach(function(oldBtn){ oldBtn.remove(); });
+          var wrap = parent;
+          if (!wrap.classList.contains('ms-pw-wrap')) {
+            wrap = document.createElement('span');
+            wrap.className = 'ms-pw-wrap';
+            parent.insertBefore(wrap, inp);
+            wrap.appendChild(inp);
+          }
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'ms-pw-toggle';
+          btn.setAttribute('aria-label', 'Покажи / скрий паролата');
+          var eyeOpen = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+          var eyeClosed = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+          btn.innerHTML = eyeOpen;
+          btn.addEventListener('click', function(e){
+            e.preventDefault();
+            var show = (inp.type === 'password');
+            inp.type = show ? 'text' : 'password';
+            btn.innerHTML = show ? eyeClosed : eyeOpen;
+          });
+          wrap.appendChild(btn);
+        });
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', enhancePasswords);
+      } else {
+        enhancePasswords();
+      }
+    })();
+    </script>
+    <?php
+});
+
 /* Auto-hide Players (when empty), Shop/Cart (guests), Admin Portal (non-staff) & toggle Account link */
 add_filter('wp_nav_menu_objects', function ($items) {
     $counts    = wp_count_posts('player');

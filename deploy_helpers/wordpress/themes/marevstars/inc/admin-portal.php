@@ -62,21 +62,30 @@ add_action('init', function () {
     update_option('ms_support_db_ver', $ver);
 });
 
-/* One-time cleanup of old Resend bounce noise tickets */
+/* One-time cleanup of old Resend bounce & automated WooCommerce order notification tickets */
 add_action('init', function () {
-    if (get_option('ms_support_bounce_cleaned') === '1') {
+    if (get_option('ms_support_cleanup_v2') === '1') {
         return;
     }
     global $wpdb;
     $t_tickets = $wpdb->prefix . 'ms_support_tickets';
     $t_msgs    = $wpdb->prefix . 'ms_support_messages';
-    $bad_ids   = $wpdb->get_col("SELECT id FROM {$t_tickets} WHERE sender_email LIKE '%resend.marevstars.com%' OR sender_email LIKE '%mailer-daemon%' OR sender_email LIKE '%bounce%'");
+    $bad_ids   = $wpdb->get_col(
+        "SELECT id FROM {$t_tickets}
+         WHERE sender_email LIKE '%resend.marevstars.com%'
+            OR sender_email LIKE '%mailer-daemon%'
+            OR sender_email LIKE '%bounce%'
+            OR subject LIKE 'Нова онлайн поръчка%'
+            OR subject LIKE 'Разписка за месечна такса%'
+            OR subject LIKE 'Плащането на таксата%'
+            OR subject LIKE '=?UTF-8?%'"
+    );
     if (!empty($bad_ids)) {
         $in = implode(',', array_map('intval', $bad_ids));
         $wpdb->query("DELETE FROM {$t_msgs} WHERE ticket_id IN ({$in})");
         $wpdb->query("DELETE FROM {$t_tickets} WHERE id IN ({$in})");
     }
-    update_option('ms_support_bounce_cleaned', '1');
+    update_option('ms_support_cleanup_v2', '1');
 }, 20);
 
 function ms_decode_mime_header($str) {
@@ -104,8 +113,22 @@ function ms_decode_mime_header($str) {
 }
 
 function ms_clean_email_body($text) {
-    $text = str_replace("\r\n", "\n", trim((string) $text));
-    // Remove leading/inline raw MIME boundary/header noise if Cloudflare forwarded raw headers
+    $text = str_replace(["\r\n", "\r"], "\n", trim((string) $text));
+    if ($text === '') {
+        return '';
+    }
+    // Cut standard Gmail / Outlook / Apple Mail quoted reply chains
+    $quote_patterns = [
+        '/\n+\s*На\s+[^\n]{5,140}?\s+написа\s*:[\s\S]*/iu',
+        '/\n+\s*On\s+[^\n]{5,140}?\s+wrote\s*:[\s\S]*/iu',
+        '/\n+\s*-{3,}\s*(?:Original Message|Оригинално съобщение|Forwarded message)[\s\S]*/iu',
+        '/\n+\s*_{10,}[\s\S]*/u',
+        '/\n+\s*--\s*\n[\s\S]*/u',
+    ];
+    foreach ($quote_patterns as $pat) {
+        $text = (string) preg_replace($pat, '', $text);
+    }
+
     $lines = explode("\n", $text);
     $clean = [];
     $skip_headers = true;
@@ -114,10 +137,16 @@ function ms_clean_email_body($text) {
         if ($skip_headers && $trim === '') {
             continue;
         }
-        if ($skip_headers && preg_match('/^(Content-Type|Content-Transfer-Encoding|MIME-Version|Return-Path|Delivered-To):/i', $trim)) {
+        if ($skip_headers && preg_match('/^(Content-Type|Content-Transfer-Encoding|MIME-Version|Return-Path|Delivered-To|From|To|Subject|Date):/i', $trim)) {
             continue;
         }
-        if (preg_match('/^--[A-Za-z0-9_=.-]{12,}(--)?$/', $trim)) {
+        if (preg_match('/^--[A-Za-z0-9_=.-]{10,}(--)?$/', $trim)) {
+            continue;
+        }
+        if (preg_match('/^>/', $trim)) {
+            continue;
+        }
+        if ($trim === 'MAREV STARS FC · ВАРНА' || preg_match('/^ФК Марев Старс\s*·\s*Варна\s*·/u', $trim)) {
             continue;
         }
         $skip_headers = false;
@@ -205,6 +234,10 @@ add_action('init', function () {
             $is_blocked = true;
             break;
         }
+    }
+    // Never ingest automated WooCommerce order emails or login 2FA codes into Support Inbox
+    if (!$is_blocked && preg_match('/^(Нова онлайн поръчка|Плащането на таксата|Разписка за месечна такса|New order|Order #|Код за вход|Код за потвърждение|\[.*\].*(?:поръчка|order))/iu', $subject)) {
+        $is_blocked = true;
     }
     if ($is_blocked) {
         header('Content-Type: application/json');
@@ -431,6 +464,18 @@ add_action('template_redirect', function () {
         exit;
     }
 
+    if ($act === 'delete_ticket') {
+        $tid  = (int) ($_POST['ticket_id'] ?? 0);
+        $back = sanitize_key($_POST['back_tab'] ?? 'inbox');
+        $box  = sanitize_key($_POST['box'] ?? 'waiting');
+        if ($tid > 0) {
+            $wpdb->delete($t_msgs, ['ticket_id' => $tid]);
+            $wpdb->delete($t_tickets, ['id' => $tid]);
+        }
+        wp_safe_redirect($redir . '?tab=' . $back . '&box=' . $box . '&notice=deleted_ticket');
+        exit;
+    }
+
     if ($act === 'compose_email') {
         $to_raw  = sanitize_email(wp_unslash($_POST['to_email'] ?? ''));
         $subject = sanitize_text_field(wp_unslash($_POST['email_subject'] ?? ''));
@@ -633,8 +678,9 @@ add_shortcode('marevstars_admin_portal', function () {
                     'replied'      => 'Отговорът беше изпратен от support@marevstars.com.',
                     'sent'         => 'Имейлът беше изпратен успешно от support@marevstars.com.',
                     'mail_err'     => 'Внимание: записът е запазен, но SMTP изпращането върна грешка. Проверете WP Mail SMTP настройките.',
-                    'status'       => 'Статусът на запитването е обновен.',
-                    'published'    => 'Новината беше публикувана успешно.',
+                    'status'         => 'Статусът на запитването е обновен.',
+                    'deleted_ticket' => 'Съобщението беше изтрито.',
+                    'published'      => 'Новината беше публикувана успешно.',
                     'deleted'      => 'Новината беше премахната.',
                     'paid'         => 'Месечната такса е приключена и отбелязана като платена.',
                     'err'          => 'Моля попълнете валиден имейл, тема и текст.',
@@ -901,22 +947,35 @@ add_shortcode('marevstars_admin_portal', function () {
                                 <h3><?php echo esc_html($sel_subj); ?></h3>
                                 <small style="color:var(--muted);">От: <?php echo esc_html(ms_decode_mime_header($selected->sender_name)); ?> · <?php echo esc_html($selected->updated_at); ?></small>
                             </div>
-                            <form method="post" style="display:flex;gap:8px;flex-wrap:wrap;">
-                                <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
-                                <input type="hidden" name="ms_portal_action" value="ticket_status">
-                                <input type="hidden" name="ticket_id" value="<?php echo (int) $selected->id; ?>">
-                                <?php if ($box !== 'archived') : ?>
-                                    <button class="button button-outline" type="submit" name="new_status" value="archived" style="min-height:36px;padding:6px 12px;">Архивирай</button>
-                                <?php else : ?>
-                                    <button class="button button-outline" type="submit" name="new_status" value="waiting" style="min-height:36px;padding:6px 12px;">Отвори отново</button>
-                                <?php endif; ?>
-                            </form>
+                            <div class="ms-ticket-head-actions">
+                                <form method="post" style="display:flex;gap:8px;flex-wrap:wrap;margin:0;">
+                                    <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
+                                    <input type="hidden" name="ms_portal_action" value="ticket_status">
+                                    <input type="hidden" name="ticket_id" value="<?php echo (int) $selected->id; ?>">
+                                    <?php if ($box !== 'archived') : ?>
+                                        <button class="button button-outline" type="submit" name="new_status" value="archived" style="min-height:36px;padding:6px 12px;">Архивирай</button>
+                                    <?php else : ?>
+                                        <button class="button button-outline" type="submit" name="new_status" value="waiting" style="min-height:36px;padding:6px 12px;">Отвори отново</button>
+                                    <?php endif; ?>
+                                </form>
+                                <form method="post" style="margin:0;" onsubmit="return confirm('Да изтрием ли това запитване завинаги?');">
+                                    <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
+                                    <input type="hidden" name="ms_portal_action" value="delete_ticket">
+                                    <input type="hidden" name="ticket_id" value="<?php echo (int) $selected->id; ?>">
+                                    <input type="hidden" name="back_tab" value="inbox">
+                                    <input type="hidden" name="box" value="<?php echo esc_attr($box); ?>">
+                                    <button class="button button-outline" type="submit" style="min-height:36px;padding:6px 12px;border-color:#7d303c !important;color:#ffb4be !important;">Изтрий</button>
+                                </form>
+                            </div>
                         </div>
                         <div class="ms-ticket-thread">
-                            <?php foreach ($msgs as $m) : ?>
+                            <?php foreach ($msgs as $m) :
+                                $clean_m = ms_clean_email_body($m->body);
+                                if ($clean_m === '') $clean_m = trim((string) $m->body);
+                            ?>
                                 <div class="ms-msg <?php echo $m->is_staff ? 'is-staff' : 'is-user'; ?>">
-                                    <strong><?php echo esc_html(ms_decode_mime_header($m->author_label)); ?> <small>(<?php echo esc_html($m->created_at); ?>)</small></strong>
-                                    <p><?php echo nl2br(esc_html(ms_clean_email_body($m->body))); ?></p>
+                                    <strong><?php echo esc_html(ms_decode_mime_header($m->author_label)); ?> <small><?php echo esc_html(mysql2date('d.m H:i', $m->created_at)); ?></small></strong>
+                                    <p><?php echo nl2br(esc_html($clean_m)); ?></p>
                                 </div>
                             <?php endforeach; ?>
                         </div>
@@ -926,13 +985,27 @@ add_shortcode('marevstars_admin_portal', function () {
                                 <input type="hidden" name="ms_portal_action" value="reply_ticket">
                                 <input type="hidden" name="ticket_id" value="<?php echo (int) $selected->id; ?>">
                                 <input type="hidden" name="box" value="<?php echo esc_attr($box); ?>">
-                                <textarea name="reply_body" rows="4" required placeholder="Отговор до <?php echo esc_attr($selected->sender_email); ?> (изпраща се от support@marevstars.com)..."></textarea>
-                                <button class="button" type="submit" style="margin-top:10px;">Изпрати отговор →</button>
+                                <div class="ms-quick-chips">
+                                    <span>Бърз отговор:</span>
+                                    <button type="button" class="ms-chip-btn" data-target="#ms-reply-txt" data-text="Здравейте, потвърждаваме, че месечната такса е отчетена. Очакваме ви на тренировка!">Потвърди такса</button>
+                                    <button type="button" class="ms-chip-btn" data-target="#ms-reply-txt" data-text="Здравейте, тренировките се провеждат на СК Студентска — 7-12 г. (Пон, Сря, Четв 18:00-19:00) и 13-16 г. (Пон, Сря, Пет 20:00-21:00).">График</button>
+                                    <button type="button" class="ms-chip-btn" data-target="#ms-reply-txt" data-text="Здравейте, заповядайте на безплатна първа тренировка! Обадете се на 089 917 3417 за точен час.">Пробна тренировка</button>
+                                </div>
+                                <textarea id="ms-reply-txt" name="reply_body" rows="4" required placeholder="Отговор до <?php echo esc_attr($selected->sender_email); ?> (изпраща се от support@marevstars.com)..."></textarea>
+                                <button class="button" type="submit" style="margin-top:8px;">Изпрати отговор →</button>
                             </form>
                         <?php endif; ?>
                     <?php endif; ?>
                 </section>
             </div>
+            <script>
+            document.querySelectorAll('.ms-chip-btn').forEach(function(btn){
+              btn.addEventListener('click', function(){
+                var target = document.querySelector(btn.getAttribute('data-target'));
+                if (target) { target.value = btn.getAttribute('data-text'); target.focus(); }
+              });
+            });
+            </script>
 
         <?php elseif ($tab === 'compose') : ?>
             <div class="admin-workspace">
@@ -947,18 +1020,22 @@ add_shortcode('marevstars_admin_portal', function () {
                             <label>До (Имейл на родител / получател) *</label>
                             <input type="email" name="to_email" list="ms-parent-emails" required placeholder="parent@example.com">
                             <datalist id="ms-parent-emails">
-                                <?php foreach ($parent_emails as $em => $lbl) : ?>
-                                    <option value="<?php echo esc_attr($em); ?>"><?php echo esc_html($lbl); ?></option>
-                                <?php endforeach; ?>
+                                <?php foreach ($all_users as $pu) : if (!empty($pu->user_email)) : ?>
+                                    <option value="<?php echo esc_attr($pu->user_email); ?>"><?php echo esc_html(($pu->display_name ?: $pu->user_login) . ' (' . $pu->user_email . ')'); ?></option>
+                                <?php endif; endforeach; ?>
                             </datalist>
                         </div>
                         <div class="form-group">
                             <label>Тема (Относно) *</label>
-                            <input type="text" name="email_subject" required placeholder="Относно поръчка / месечна такса">
+                            <input id="ms-comp-subj" type="text" name="email_subject" required placeholder="Относно тренировка / месечна такса">
                         </div>
                         <div class="form-group">
                             <label>Съобщение *</label>
-                            <textarea name="email_body" rows="6" required placeholder="Здравейте,..."></textarea>
+                            <div class="ms-quick-chips">
+                                <button type="button" class="ms-chip-btn" data-subj="Напомняне за месечна такса" data-target="#ms-comp-body" data-text="Здравейте, напомняме ви за месечната тренировъчна такса (65,00 €). Можете да я отчетете в профила си на marevstars.com или на терена преди тренировка.">Такса</button>
+                                <button type="button" class="ms-chip-btn" data-subj="График на тренировките — ФК Марев Старс" data-target="#ms-comp-body" data-text="Здравейте, тренировките тази седмица са по редовния график на СК Студентска. При въпроси пишете или се обадете на 089 917 3417.">График</button>
+                            </div>
+                            <textarea id="ms-comp-body" name="email_body" rows="6" required placeholder="Здравейте,..."></textarea>
                         </div>
                         <button class="button btn-full" type="submit">Изпрати от support@marevstars.com →</button>
                     </form>
@@ -972,31 +1049,44 @@ add_shortcode('marevstars_admin_portal', function () {
                     <?php if (empty($outbound_list)) : ?>
                         <p style="color:var(--muted);">Все още няма изпратени директни имейли от тази форма.</p>
                     <?php else : ?>
-                        <div class="ms-ticket-list">
+                        <div class="ms-sent-list">
                             <?php foreach ($outbound_list as $ob) :
                                 $msgs = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$t_msgs} WHERE ticket_id = %d ORDER BY id ASC", (int) $ob->id));
                                 $msgs = is_array($msgs) ? $msgs : [];
+                                $first_msg = !empty($msgs) ? ms_clean_email_body($msgs[0]->body) : '';
                             ?>
-                            <article class="ms-ticket-card">
-                                <div class="ms-ticket-head">
-                                    <div>
-                                        <span class="eyebrow">До: <?php echo esc_html($ob->sender_email); ?></span>
-                                        <h3><?php echo esc_html($ob->subject); ?></h3>
-                                        <small style="color:var(--muted);"><?php echo esc_html($ob->created_at); ?></small>
-                                    </div>
+                            <details class="ms-sent-item">
+                                <summary>
+                                    <span class="ms-sent-subj"><?php echo esc_html(ms_decode_mime_header($ob->subject)); ?></span>
+                                    <span class="ms-sent-meta">До: <?php echo esc_html($ob->sender_email); ?> · <?php echo esc_html(mysql2date('d.m H:i', $ob->created_at)); ?></span>
+                                </summary>
+                                <div class="ms-sent-body">
+                                    <p><?php echo nl2br(esc_html($first_msg)); ?></p>
+                                    <form method="post" style="margin-top:10px;text-align:right;" onsubmit="return confirm('Да изтрием ли този запис?');">
+                                        <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
+                                        <input type="hidden" name="ms_portal_action" value="delete_ticket">
+                                        <input type="hidden" name="ticket_id" value="<?php echo (int) $ob->id; ?>">
+                                        <input type="hidden" name="back_tab" value="compose">
+                                        <button class="button button-outline" type="submit" style="min-height:32px;padding:4px 10px;font-size:.76rem;">Изтрий</button>
+                                    </form>
                                 </div>
-                                <?php foreach ($msgs as $m) : ?>
-                                    <div class="ms-msg is-staff">
-                                        <strong><?php echo esc_html($m->author_label); ?></strong>
-                                        <p><?php echo nl2br(esc_html($m->body)); ?></p>
-                                    </div>
-                                <?php endforeach; ?>
-                            </article>
+                            </details>
                             <?php endforeach; ?>
                         </div>
                     <?php endif; ?>
                 </section>
             </div>
+            <script>
+            document.querySelectorAll('.ms-chip-btn').forEach(function(btn){
+              btn.addEventListener('click', function(){
+                var target = document.querySelector(btn.getAttribute('data-target'));
+                var subj   = btn.getAttribute('data-subj');
+                var subjEl = document.getElementById('ms-comp-subj');
+                if (subj && subjEl && !subjEl.value.trim()) subjEl.value = subj;
+                if (target) { target.value = btn.getAttribute('data-text'); target.focus(); }
+              });
+            });
+            </script>
 
         <?php elseif ($tab === 'news') : ?>
             <div class="admin-workspace">
