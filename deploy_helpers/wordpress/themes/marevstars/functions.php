@@ -857,24 +857,6 @@ add_action('wp_loaded', function () {
     }
 }, 15);
 
-function ms_send_2fa_email($to_email, $code, $is_resend = false) {
-    $en      = (marevstars_lang() === 'en');
-    $subject = $en ? 'Verification Code - Marev Stars FC' : ($is_resend ? 'Нов код за потвърждение - ФК Марев Старс' : 'Код за вход в профила - ФК Марев Старс');
-    $heading = $en ? 'Confirm your sign-in' : 'Потвърдете входа си';
-    $intro   = $en ? 'Use the 6-digit security code below to finish signing in to the club portal:' : 'Използвайте 6-цифрения код по-долу, за да завършите входа си в клубния портал:';
-    $note    = $en ? 'This code expires in 10 minutes. If you did not attempt to sign in, ignore this email.' : 'Кодът е валиден 10 минути. Ако не сте правили опит за вход, игнорирайте това писмо.';
-    $html = '<!DOCTYPE html><html><body style="margin:0;padding:0;background-color:#f3f5f8;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Arial,sans-serif;">'
-          . '<table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color:#f3f5f8;padding:28px 14px;"><tr><td align="center">'
-          . '<table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:520px;background-color:#ffffff;border:1px solid #dfe6ee;border-top:4px solid #0b2033;border-radius:10px;overflow:hidden;">'
-          . '<tr><td style="padding:24px 30px 16px;border-bottom:1px solid #eef2f6;"><div style="font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#144d7e;margin:0 0 6px;">' . ($en ? 'MAREV STARS FC · VARNA' : 'ФК МАРЕВ СТАРС · ВАРНА') . '</div><h1 style="margin:0;font-size:20px;font-weight:700;color:#0f172a;">' . esc_html($heading) . '</h1></td></tr>'
-          . '<tr><td style="padding:24px 30px;color:#1e293b;font-size:15px;line-height:1.6;"><p style="margin:0 0 18px;">' . esc_html($intro) . '</p>'
-          . '<div style="margin:0 0 18px;padding:16px 20px;text-align:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;font-family:Consolas,Monaco,monospace;font-size:30px;font-weight:800;letter-spacing:10px;color:#0b2033;">' . esc_html($code) . '</div>'
-          . '<p style="margin:0;font-size:13px;color:#64748b;">' . esc_html($note) . '</p></td></tr>'
-          . '<tr><td style="padding:14px 30px;background:#f8fafc;border-top:1px solid #eef2f6;font-size:12px;color:#64748b;">support@marevstars.com · 089 917 3417 · marevstars.com</td></tr>'
-          . '</table></td></tr></table></body></html>';
-    return wp_mail($to_email, $subject, $html, ['Content-Type: text/html; charset=UTF-8']);
-}
-
 add_action('wp_loaded', function () {
     if (isset($_POST['action']) && $_POST['action'] === 'save_account_details') {
         $p1 = trim((string) ($_POST['password_1'] ?? ''));
