@@ -65,13 +65,57 @@ echo "==> 3. Running seed & fixing file permissions..."
 wp eval-file "${REPO_DIR}/deploy_helpers/wordpress/seed_marevstars_wp.php" --path="${WP_DIR}" --allow-root
 chown -R www-data:www-data "${WP_DIR}"
 
-echo "==> 4. Restarting PHP-FPM so wp-config.php opcache refreshes immediately..."
+echo "==> 4. Securing Nginx WooCommerce uploads, static cache headers & system WP-Cron..."
+NGINX_SITE="/etc/nginx/sites-available/marevstars_wp"
+if [[ -f "${NGINX_SITE}" ]] && ! grep -q "woocommerce_uploads" "${NGINX_SITE}"; then
+  cp -a "${NGINX_SITE}" "${NGINX_SITE}.bak.$(date +%s)"
+  python3 - "${NGINX_SITE}" <<'PY'
+import sys, pathlib
+p = pathlib.Path(sys.argv[1])
+txt = p.read_text()
+snippet = r"""
+    # Block direct web access to WooCommerce downloadable uploads & private Nashenski PDF/XML exports
+    location ~* ^/wp-content/uploads/(woocommerce_uploads|nashenski[^/]*)/ {
+        return 403;
+    }
+
+    # Static asset browser caching (without caching dynamic HTML/WooCommerce sessions)
+    location ~* \.(css|js|png|jpg|jpeg|gif|webp|svg|ico|woff2?)$ {
+        expires 30d;
+        add_header Cache-Control "public, max-age=2592000";
+        try_files $uri =404;
+    }
+"""
+if "location ~ /\\." in txt:
+    txt = txt.replace("    location ~ /\\.", snippet + "\n    location ~ /\\.", 1)
+    p.write_text(txt)
+PY
+  if nginx -t; then
+    systemctl reload nginx
+    echo "    Nginx hardened & reloaded."
+  else
+    cp -a "$(ls -t ${NGINX_SITE}.bak.* | head -n1)" "${NGINX_SITE}"
+    echo "    WARN: nginx -t failed; restored backup Nginx config."
+  fi
+fi
+
+# System WP-Cron every 5 min so Action Scheduler (WooCommerce & Nashenski N-18) never falls behind
+cat > /etc/cron.d/marevstars-wp-cron <<EOF
+*/5 * * * * root /usr/local/bin/wp cron event run --due-now --path=${WP_DIR} --allow-root >/dev/null 2>&1
+EOF
+chmod 644 /etc/cron.d/marevstars-wp-cron
+
+echo "==> 5. Restarting PHP-FPM so wp-config.php opcache refreshes immediately..."
 PHP_FPM_SERVICE=$(systemctl list-units --type=service --all 'php*-fpm*' --no-legend | awk '{print $1}' | head -n1 || true)
 if [[ -n "${PHP_FPM_SERVICE}" ]]; then
   systemctl restart "${PHP_FPM_SERVICE}"
 fi
 
-echo "==> 5. Smoke-testing Admin Portal shortcode..."
+echo "==> 6. Site Health Plugin/Theme Hygiene Check (inactive items you can safely clean in WP Admin):"
+wp plugin list --status=inactive --fields=name,version --path="${WP_DIR}" --allow-root || true
+wp theme list --status=inactive --fields=name,version --path="${WP_DIR}" --allow-root || true
+
+echo "==> 7. Smoke-testing Admin Portal shortcode..."
 wp eval 'wp_set_current_user(1); $out = do_shortcode("[marevstars_admin_portal]"); echo "admin_portal_chars=" . strlen($out) . PHP_EOL;' --path="${WP_DIR}" --allow-root
 echo "    Staff Admin Portal: https://marevstars.com/admin-portal/"
 echo "    Inbound Email Webhook: https://marevstars.com/support/inbound-email/"

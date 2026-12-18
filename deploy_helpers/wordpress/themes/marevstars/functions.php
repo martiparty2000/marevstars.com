@@ -1792,3 +1792,51 @@ add_filter('wp_robots', function ($robots) {
     }
     return $robots;
 });
+
+/* SEO Meta Description, OpenGraph Preview & Schema.org SportsClub Structured Data for Google Search */
+add_action('wp_head', function () {
+    $en     = (function_exists('marevstars_lang') && marevstars_lang() === 'en');
+    $assets = get_template_directory_uri() . '/assets';
+    $title  = wp_get_document_title();
+    $desc   = $en
+        ? 'Marev Stars FC (Varna) - Youth football academy for ages 7-16 with Blagovest Marev and Todor Marev at Studentska Sports Ground. First training session is free.'
+        : 'ФК Марев Старс (Marev Stars FC) Варна - Детско-юношеска футболна школа за деца и юноши (7-16 г.) на СК „Студентска“ с Тодор Марев и Благовест Марев. Първата тренировка е безплатна.';
+    $url    = home_url(add_query_arg([], $GLOBALS['wp']->request ?? ''));
+    $img    = is_singular() && has_post_thumbnail() ? get_the_post_thumbnail_url(null, 'large') : ($assets . '/logo.png');
+
+    echo '<meta name="description" content="' . esc_attr($desc) . '">' . "\n";
+    echo '<meta property="og:site_name" content="' . esc_attr($en ? 'Marev Stars FC' : 'ФК Марев Старс') . '">' . "\n";
+    echo '<meta property="og:type" content="' . (is_single() ? 'article' : 'website') . '">' . "\n";
+    echo '<meta property="og:title" content="' . esc_attr($title) . '">' . "\n";
+    echo '<meta property="og:description" content="' . esc_attr($desc) . '">' . "\n";
+    echo '<meta property="og:url" content="' . esc_url($url) . '">' . "\n";
+    echo '<meta property="og:image" content="' . esc_url($img) . '">' . "\n";
+
+    if (is_front_page()) {
+        $schema = [
+            '@context'      => 'https://schema.org',
+            '@type'         => 'SportsClub',
+            'name'          => 'ФК Марев Старс (Marev Stars FC)',
+            'alternateName' => ['Marev Stars', 'Marev Stars FC', 'MarevStars', 'Футболен клуб Марев Старс'],
+            'url'           => 'https://marevstars.com/',
+            'logo'          => $assets . '/logo.png',
+            'image'         => $assets . '/logo.png',
+            'sport'         => 'Football',
+            'telephone'     => '+359899173417',
+            'email'         => 'support@marevstars.com',
+            'taxID'         => '177117526',
+            'address'       => [
+                '@type'           => 'PostalAddress',
+                'streetAddress'   => 'СК „Студентска“ (игрище „Жечка Карамфилова“)',
+                'addressLocality' => 'Варна',
+                'postalCode'      => '9000',
+                'addressCountry'  => 'BG',
+            ],
+            'sameAs'        => [
+                'https://www.facebook.com/marevstars/',
+                'https://www.youtube.com/@marevstars',
+            ],
+        ];
+        echo '<script type="application/ld+json">' . wp_json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>' . "\n";
+    }
+}, 5);
