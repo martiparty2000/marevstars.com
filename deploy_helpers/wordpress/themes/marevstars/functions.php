@@ -1586,17 +1586,68 @@ add_filter('wc_product_sku_enabled', '__return_false');
 add_filter('woocommerce_email_mobile_messaging', '__return_empty_string');
 add_filter('woocommerce_email_header_image_url', '__return_empty_string');
 add_filter('woocommerce_feature_email_improvements_enabled', '__return_false');
-/* Keep new online & cash orders in "Обработва се" (processing) until manually completed by staff; separate Completed in WP Admin & Portal */
-add_filter('wc_order_statuses', function ($statuses) {
-    if (marevstars_lang() !== 'en') {
-        if (isset($statuses['wc-processing'])) $statuses['wc-processing'] = 'Обработва се';
-        if (isset($statuses['wc-on-hold']))    $statuses['wc-on-hold']    = 'Задържана';
-        if (isset($statuses['wc-completed']))  $statuses['wc-completed']  = 'Приключена';
-        if (isset($statuses['wc-cancelled']))  $statuses['wc-cancelled']  = 'Отказана';
-        if (isset($statuses['wc-failed']))     $statuses['wc-failed']     = 'Провалена';
-    }
-    return $statuses;
+/* Register custom WooCommerce statuses: В процес на доставка & Очакване да се вземе от клиент */
+add_action('init', function () {
+    $en = (marevstars_lang() === 'en');
+    register_post_status('wc-in-delivery', [
+        'label'                     => $en ? 'In delivery' : 'В процес на доставка',
+        'public'                    => true,
+        'show_in_admin_status_list' => true,
+        'show_in_admin_all_list'    => true,
+        'exclude_from_search'       => false,
+        'label_count'               => _n_noop('В процес на доставка <span class="count">(%s)</span>', 'В процес на доставка <span class="count">(%s)</span>', 'marevstars'),
+    ]);
+    register_post_status('wc-ready-pickup', [
+        'label'                     => $en ? 'Ready for pickup' : 'Очакване да се вземе от клиент',
+        'public'                    => true,
+        'show_in_admin_status_list' => true,
+        'show_in_admin_all_list'    => true,
+        'exclude_from_search'       => false,
+        'label_count'               => _n_noop('Очаква вземане <span class="count">(%s)</span>', 'Очаква вземане <span class="count">(%s)</span>', 'marevstars'),
+    ]);
 }, 20);
+
+add_filter('wc_order_statuses', function ($statuses) {
+    $en  = (marevstars_lang() === 'en');
+    $out = [];
+    foreach ($statuses as $k => $v) {
+        if (!$en) {
+            if ($k === 'wc-processing') $v = 'Обработва се';
+            elseif ($k === 'wc-on-hold') $v = 'Задържана';
+            elseif ($k === 'wc-completed') $v = 'Приключена';
+            elseif ($k === 'wc-cancelled') $v = 'Отказана';
+            elseif ($k === 'wc-failed') $v = 'Провалена';
+        }
+        $out[$k] = $v;
+        if ($k === 'wc-on-hold') {
+            $out['wc-in-delivery']  = $en ? 'In delivery' : 'В процес на доставка';
+            $out['wc-ready-pickup'] = $en ? 'Ready for pickup' : 'Очакване да се вземе от клиент';
+        }
+    }
+    if (!isset($out['wc-in-delivery'])) {
+        $out['wc-in-delivery'] = $en ? 'In delivery' : 'В процес на доставка';
+    }
+    if (!isset($out['wc-ready-pickup'])) {
+        $out['wc-ready-pickup'] = $en ? 'Ready for pickup' : 'Очакване да се вземе от клиент';
+    }
+    return $out;
+}, 20);
+
+add_filter('wc_order_is_editable', function ($editable, $order) {
+    if ($order && is_object($order) && in_array($order->get_status(), ['in-delivery', 'ready-pickup'], true)) {
+        return true;
+    }
+    return $editable;
+}, 10, 2);
+
+add_action('admin_head', function () {
+    ?>
+    <style>
+        .order-status.status-in-delivery { background: #dbeafe; color: #1e40af; }
+        .order-status.status-ready-pickup { background: #fef3c7; color: #92400e; }
+    </style>
+    <?php
+});
 
 add_filter('woocommerce_payment_complete_order_status', function ($status, $order_id, $order) {
     return 'processing';
@@ -1604,41 +1655,197 @@ add_filter('woocommerce_payment_complete_order_status', function ($status, $orde
 
 add_filter('woocommerce_shop_order_list_table_prepare_items_query_args', function ($query_args) {
     if (is_admin() && empty($_GET['status']) && empty($_GET['s'])) {
-        $query_args['status'] = ['wc-processing', 'wc-on-hold', 'wc-pending'];
+        $query_args['status'] = ['wc-processing', 'wc-on-hold', 'wc-pending', 'wc-in-delivery', 'wc-ready-pickup'];
     }
     return $query_args;
+});
+
+/* Order shipping / waybill (Товарителница) helpers & HPOS-compatible Edit Order Meta Box */
+function ms_get_order_shipping_info($order) {
+    $courier = ($order && is_object($order)) ? trim((string) $order->get_meta('_ms_courier')) : '';
+    $waybill = ($order && is_object($order)) ? trim((string) $order->get_meta('_ms_waybill_number')) : '';
+    $note    = ($order && is_object($order)) ? trim((string) $order->get_meta('_ms_delivery_note')) : '';
+    if (is_admin() && isset($_POST['ms_delivery_nonce']) && wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['ms_delivery_nonce'])), 'ms_save_order_delivery')) {
+        if (isset($_POST['ms_courier']))        $courier = sanitize_text_field(wp_unslash($_POST['ms_courier']));
+        if (isset($_POST['ms_waybill_number'])) $waybill = sanitize_text_field(wp_unslash($_POST['ms_waybill_number']));
+        if (isset($_POST['ms_delivery_note']))  $note    = sanitize_text_field(wp_unslash($_POST['ms_delivery_note']));
+    }
+    return [
+        'courier' => $courier,
+        'waybill' => $waybill,
+        'note'    => $note,
+    ];
+}
+
+function ms_set_order_admin_notice(string $type, string $msg): void {
+    $uid = get_current_user_id();
+    if ($uid > 0) {
+        set_transient('ms_wc_act_notice_' . $uid, ['type' => $type, 'msg' => $msg], 90);
+    }
+}
+
+add_action('admin_notices', function () {
+    $uid = get_current_user_id();
+    if (!$uid) {
+        return;
+    }
+    $n = get_transient('ms_wc_act_notice_' . $uid);
+    if (is_array($n) && !empty($n['msg'])) {
+        delete_transient('ms_wc_act_notice_' . $uid);
+        $cls = ($n['type'] === 'error') ? 'notice-error' : (($n['type'] === 'warning') ? 'notice-warning' : 'notice-success');
+        echo '<div class="notice ' . esc_attr($cls) . ' is-dismissible"><p>' . esc_html($n['msg']) . '</p></div>';
+    }
+});
+
+add_action('add_meta_boxes', function () {
+    $screens = ['shop_order'];
+    if (function_exists('wc_get_page_screen_id')) {
+        $screens[] = wc_get_page_screen_id('shop-order');
+    }
+    foreach (array_unique(array_filter($screens)) as $scr) {
+        add_meta_box(
+            'ms_order_delivery_box',
+            'Доставка и товарителница (ФК Марев Старс)',
+            function ($post_or_order) {
+                $order = is_a($post_or_order, 'WC_Order') ? $post_or_order : (function_exists('wc_get_order') ? wc_get_order($post_or_order->ID) : null);
+                if (!$order) {
+                    return;
+                }
+                $info = ms_get_order_shipping_info($order);
+                wp_nonce_field('ms_save_order_delivery', 'ms_delivery_nonce');
+                $couriers = [
+                    ''                           => '- Изберете куриер / метод -',
+                    'Еконт'                      => 'Еконт Експрес',
+                    'Спиди'                      => 'Спиди',
+                    'На стадиона (СК Студентска)' => 'Вземане от стадиона (СК „Студентска“)',
+                    'Друг куриер'                => 'Друг куриер',
+                ];
+                ?>
+                <p style="margin:4px 0 8px;">
+                    <label for="ms_courier" style="display:block;font-weight:600;margin-bottom:4px;">Куриер / Начин на получаване</label>
+                    <select id="ms_courier" name="ms_courier" style="width:100%;">
+                        <?php foreach ($couriers as $ck => $cl) : ?>
+                            <option value="<?php echo esc_attr($ck); ?>" <?php selected($info['courier'], $ck); ?>><?php echo esc_html($cl); ?></option>
+                        <?php endforeach; ?>
+                        <?php if ($info['courier'] !== '' && !isset($couriers[$info['courier']])) : ?>
+                            <option value="<?php echo esc_attr($info['courier']); ?>" selected><?php echo esc_html($info['courier']); ?></option>
+                        <?php endif; ?>
+                    </select>
+                </p>
+                <p style="margin:0 0 8px;">
+                    <label for="ms_waybill_number" style="display:block;font-weight:600;margin-bottom:4px;">Номер на товарителница</label>
+                    <input type="text" id="ms_waybill_number" name="ms_waybill_number" value="<?php echo esc_attr($info['waybill']); ?>" placeholder="напр. 1050012345678" style="width:100%;font-family:monospace;">
+                </p>
+                <p style="margin:0 0 6px;">
+                    <label for="ms_delivery_note" style="display:block;font-weight:600;margin-bottom:4px;">Офис / адрес или бележка за взимане</label>
+                    <input type="text" id="ms_delivery_note" name="ms_delivery_note" value="<?php echo esc_attr($info['note']); ?>" placeholder="напр. Офис Еконт Чайка / Преди тренировка" style="width:100%;">
+                </p>
+                <p class="description" style="margin:6px 0 0;">Номерът на товарителницата се запазва с поръчката и се изпраща автоматично при статус „В процес на доставка“.</p>
+                <?php
+            },
+            $scr,
+            'side',
+            'high'
+        );
+    }
+});
+
+/* Save waybill BEFORE WC_Meta_Box_Order_Data::save (priority 10) so status emails see the updated waybill immediately */
+add_action('woocommerce_process_shop_order_meta', function ($order_id) {
+    if (!isset($_POST['ms_delivery_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['ms_delivery_nonce'])), 'ms_save_order_delivery')) {
+        return;
+    }
+    $order = function_exists('wc_get_order') ? wc_get_order($order_id) : null;
+    if (!$order) {
+        return;
+    }
+    $courier = isset($_POST['ms_courier']) ? sanitize_text_field(wp_unslash($_POST['ms_courier'])) : '';
+    $waybill = isset($_POST['ms_waybill_number']) ? sanitize_text_field(wp_unslash($_POST['ms_waybill_number'])) : '';
+    $note    = isset($_POST['ms_delivery_note']) ? sanitize_text_field(wp_unslash($_POST['ms_delivery_note'])) : '';
+    $order->update_meta_data('_ms_courier', $courier);
+    $order->update_meta_data('_ms_waybill_number', $waybill);
+    $order->update_meta_data('_ms_delivery_note', $note);
+    $order->save_meta_data();
+}, 5);
+
+add_action('woocommerce_admin_order_data_after_shipping_address', function ($order) {
+    $info = ms_get_order_shipping_info($order);
+    if ($info['waybill'] === '' && $info['courier'] === '' && $info['note'] === '') {
+        return;
+    }
+    echo '<div style="margin-top:8px;padding:8px 10px;background:#f0f6fc;border-left:3px solid #2271b1;">';
+    if ($info['courier'] !== '') {
+        echo '<div><strong>Куриер:</strong> ' . esc_html($info['courier']) . '</div>';
+    }
+    if ($info['waybill'] !== '') {
+        echo '<div><strong>Товарителница:</strong> <code>' . esc_html($info['waybill']) . '</code></div>';
+    }
+    if ($info['note'] !== '') {
+        echo '<div><strong>Бележка доставка:</strong> ' . esc_html($info['note']) . '</div>';
+    }
+    echo '</div>';
+});
+
+add_action('woocommerce_order_details_after_order_table', function ($order) {
+    $info = ms_get_order_shipping_info($order);
+    if ($info['waybill'] === '' && $info['courier'] === '' && $info['note'] === '') {
+        return;
+    }
+    $en = (marevstars_lang() === 'en');
+    echo '<section class="club-surface" style="margin-top:16px;">';
+    echo '<h2 style="margin:0 0 10px;font-size:1.1rem;">' . ($en ? 'Delivery & Tracking' : 'Доставка и товарителница') . '</h2>';
+    if ($info['courier'] !== '') {
+        echo '<p style="margin:4px 0;"><strong>' . ($en ? 'Courier:' : 'Куриер:') . '</strong> ' . esc_html($info['courier']) . '</p>';
+    }
+    if ($info['waybill'] !== '') {
+        echo '<p style="margin:4px 0;"><strong>' . ($en ? 'Tracking number:' : 'Номер на товарителница:') . '</strong> <code>' . esc_html($info['waybill']) . '</code></p>';
+    }
+    if ($info['note'] !== '') {
+        echo '<p style="margin:4px 0;"><strong>' . ($en ? 'Pickup / note:' : 'Уточнение:') . '</strong> ' . esc_html($info['note']) . '</p>';
+    }
+    echo '</section>';
 });
 
 add_filter('woocommerce_email_additional_content_new_order', '__return_empty_string');
 add_filter('woocommerce_email_additional_content_customer_processing_order', '__return_empty_string');
 add_filter('woocommerce_email_additional_content_customer_completed_order', '__return_empty_string');
 add_filter('woocommerce_email_additional_content_customer_on_hold_order', '__return_empty_string');
+add_filter('woocommerce_email_additional_content_customer_invoice', '__return_empty_string');
 
 add_filter('woocommerce_email_heading_customer_processing_order', function ($heading, $order) {
-    return (marevstars_lang() === 'en') ? 'Monthly Training Fee Processing' : 'Плащането на таксата се обработва';
+    return (marevstars_lang() === 'en') ? 'Order Processing' : 'Поръчката се обработва';
 }, 10, 2);
 
 add_filter('woocommerce_email_subject_customer_processing_order', function ($subject, $order) {
     $num = $order ? (' #' . $order->get_order_number()) : '';
-    return (marevstars_lang() === 'en') ? ('Marev Stars FC - Fee Processing' . $num) : ('ФК Марев Старс - Таксата се обработва' . $num);
+    return (marevstars_lang() === 'en') ? ('Marev Stars FC - Order Processing' . $num) : ('ФК Марев Старс - Поръчката се обработва' . $num);
 }, 10, 2);
 
 add_filter('woocommerce_email_heading_customer_on_hold_order', function ($heading, $order) {
-    return (marevstars_lang() === 'en') ? 'Training Fee Request On Hold' : 'Заявката за месечна такса е задържана';
+    return (marevstars_lang() === 'en') ? 'Order On Hold' : 'Поръчката е задържана';
 }, 10, 2);
 
 add_filter('woocommerce_email_subject_customer_on_hold_order', function ($subject, $order) {
     $num = $order ? (' #' . $order->get_order_number()) : '';
-    return (marevstars_lang() === 'en') ? ('Marev Stars FC - Request On Hold' . $num) : ('ФК Марев Старс - Задържана поръчка' . $num);
+    return (marevstars_lang() === 'en') ? ('Marev Stars FC - Order On Hold' . $num) : ('ФК Марев Старс - Задържана поръчка' . $num);
 }, 10, 2);
 
 add_filter('woocommerce_email_heading_customer_completed_order', function ($heading, $order) {
-    return (marevstars_lang() === 'en') ? 'Monthly Training Fee Completed' : 'Месечната такса е отчетена и приключена';
+    return (marevstars_lang() === 'en') ? 'Order Completed' : 'Поръчката е приключена';
 }, 10, 2);
 
 add_filter('woocommerce_email_subject_customer_completed_order', function ($subject, $order) {
     $num = $order ? (' #' . $order->get_order_number()) : '';
-    return (marevstars_lang() === 'en') ? ('Marev Stars FC - Fee Completed' . $num) : ('ФК Марев Старс - Таксата е приключена' . $num);
+    return (marevstars_lang() === 'en') ? ('Marev Stars FC - Order Completed' . $num) : ('ФК Марев Старс - Приключена поръчка' . $num);
+}, 10, 2);
+
+add_filter('woocommerce_email_heading_customer_invoice', function ($heading, $order) {
+    return (marevstars_lang() === 'en') ? 'Order Details' : 'Данни и статус на поръчката';
+}, 10, 2);
+
+add_filter('woocommerce_email_subject_customer_invoice', function ($subject, $order) {
+    $num = $order ? (' #' . $order->get_order_number()) : '';
+    return (marevstars_lang() === 'en') ? ('Marev Stars FC - Order Details' . $num) : ('ФК Марев Старс - Данни за поръчка' . $num);
 }, 10, 2);
 
 add_filter('woocommerce_email_heading_new_order', function ($heading, $order) {
@@ -1659,7 +1866,7 @@ add_filter('woocommerce_order_item_permalink', function ($link, $item, $order) {
     return $link;
 }, 999, 3);
 
-/* Unified sleek receipt-card HTML for Processing / Completed / On-Hold / Cancelled / Failed emails */
+/* Unified sleek receipt-card HTML for all order status emails & manual order actions */
 function ms_render_receipt_email_card($order, $type, $en = false) {
     if (!$order || !is_object($order)) {
         return '';
@@ -1671,43 +1878,77 @@ function ms_render_receipt_email_card($order, $type, $en = false) {
     $group  = $order->get_meta('_ms_age_group');
     $total  = wp_strip_all_tags($order->get_formatted_order_total());
     $method = $order->get_payment_method_title();
+    $ship   = ms_get_order_shipping_info($order);
     $orders_url = function_exists('wc_get_account_endpoint_url') ? wc_get_account_endpoint_url('orders') : home_url('/moyat-profil/');
 
+    $items_list = [];
+    foreach ($order->get_items() as $item) {
+        $items_list[] = $item->get_name() . ' × ' . $item->get_quantity();
+    }
+    $items_txt = implode(', ', $items_list);
+
     $cfg = [
-        'completed'  => [
+        'completed'    => [
             'pill' => $en ? 'Completed' : 'Приключена',
             'p_bg' => '#dcfce7', 'p_fg' => '#15803d',
-            'msg'  => $en ? "Your monthly training fee (#{$num}) has been verified and marked as completed." : "Плащането ви за месечна тренировъчна такса (№{$num}) беше проверено и приключено успешно.",
-            'foot' => $en ? 'This payment is recorded in your account. No further action is required.' : 'Плащането е отчетено и записано в профила ви. Не е нужно да предприемате нищо повече.',
+            'msg'  => $en ? "Your order (#{$num}) has been verified and marked as completed." : "Поръчка №{$num} беше проверена и приключена успешно.",
+            'foot' => $en ? 'Everything is recorded in your account. Thank you!' : 'Поръчката е отчетена и записана в профила ви. Благодарим ви!',
         ],
-        'processing' => [
-            'pill' => $en ? 'In progress' : 'Обработва се',
+        'processing'   => [
+            'pill' => $en ? 'Processing' : 'Обработва се',
             'p_bg' => '#e0f2fe', 'p_fg' => '#0369a1',
-            'msg'  => $en ? "Your monthly training fee payment (#{$num}) has been received and is now being processed." : "Плащането ви за месечна тренировъчна такса (№{$num}) беше получено и се обработва.",
-            'foot' => $en ? 'You will receive a final email once the club completes the entry.' : 'Ще получите финален имейл за потвърждение веднага след приключване от клуба.',
+            'msg'  => $en ? "Your order (#{$num}) has been received and is now being processed." : "Поръчка №{$num} беше получена и в момента се обработва.",
+            'foot' => $en ? 'We will send you an email as soon as the status updates.' : 'Ще получите имейл веднага при следваща промяна в статуса.',
         ],
-        'on-hold'    => [
+        'in-delivery'  => [
+            'pill' => $en ? 'In delivery' : 'В процес на доставка',
+            'p_bg' => '#dbeafe', 'p_fg' => '#1e40af',
+            'msg'  => $en ? "Great news! Your order (#{$num}) is now in delivery." : "Страхотни новини! Поръчка №{$num} е предадена за доставка.",
+            'foot' => $en ? 'Use the tracking number above to follow your shipment.' : 'Използвайте номера на товарителницата по-горе, за да проследите пратката.',
+        ],
+        'ready-pickup' => [
+            'pill' => $en ? 'Ready for pickup' : 'Очаква получаване',
+            'p_bg' => '#fef3c7', 'p_fg' => '#92400e',
+            'msg'  => $en ? "Your order (#{$num}) is ready and waiting to be picked up." : "Поръчка №{$num} е готова и очаква да бъде взета.",
+            'foot' => $en ? 'If you have questions about pickup time, reply to support@marevstars.com or call 089 917 3417.' : 'При въпроси относно получаването пишете на support@marevstars.com или се обадете на 089 917 3417.',
+        ],
+        'on-hold'      => [
             'pill' => $en ? 'On hold' : 'Задържана',
             'p_bg' => '#fef3c7', 'p_fg' => '#b45309',
-            'msg'  => $en ? "Your monthly training fee request (#{$num}) is currently on hold pending confirmation." : "Заявката ви за месечна такса (№{$num}) е временно задържана и очаква потвърждение.",
+            'msg'  => $en ? "Your order (#{$num}) is currently on hold pending confirmation." : "Поръчка №{$num} е временно задържана и очаква потвърждение.",
             'foot' => $en ? 'We will notify you as soon as there is an update.' : 'Ще ви уведомим веднага щом статусът бъде обновен.',
         ],
-        'cancelled'  => [
+        'cancelled'    => [
             'pill' => $en ? 'Cancelled' : 'Отказана',
             'p_bg' => '#fee2e2', 'p_fg' => '#b91c1c',
-            'msg'  => $en ? "Your monthly training fee order (#{$num}) has been cancelled. No payment is due." : "Поръчката за месечна такса (№{$num}) беше отказана. Не се дължи плащане по нея.",
+            'msg'  => $en ? "Your order (#{$num}) has been cancelled. No payment is due." : "Поръчка №{$num} беше отказана. Не се дължи плащане по нея.",
             'foot' => $en ? 'If this was unexpected, reply to support@marevstars.com or call 089 917 3417.' : 'Ако имате въпроси, пишете на support@marevstars.com или се обадете на 089 917 3417.',
         ],
-        'failed'     => [
+        'refunded'     => [
+            'pill' => $en ? 'Refunded' : 'Възстановена сума',
+            'p_bg' => '#ede9fe', 'p_fg' => '#5b21b6',
+            'msg'  => $en ? "A refund has been issued for your order (#{$num})." : "Сумата по поръчка №{$num} беше възстановена.",
+            'foot' => $en ? 'Card refunds usually appear within 5-14 business days depending on your bank.' : 'Възстановяването по карта обикновено се отразява в рамките на 5-14 работни дни според банката.',
+        ],
+        'failed'       => [
             'pill' => $en ? 'Failed' : 'Провалена',
             'p_bg' => '#fee2e2', 'p_fg' => '#b91c1c',
-            'msg'  => $en ? "The card payment for order (#{$num}) failed or was declined." : "Плащането по поръчка №{$num} се провали или беше отхвърлено.",
+            'msg'  => $en ? "Payment for order (#{$num}) failed or was declined." : "Плащането по поръчка №{$num} не беше успешно.",
             'foot' => $en ? 'You can try again from your member profile or pay in cash at the pitch.' : 'Можете да опитате отново през профила си или да заплатите в брой на терена.',
+        ],
+        'pending'      => [
+            'pill' => $en ? 'Pending payment' : 'Очаква плащане',
+            'p_bg' => '#fef3c7', 'p_fg' => '#b45309',
+            'msg'  => $en ? "Your order (#{$num}) is awaiting payment." : "Поръчка №{$num} очаква потвърждение на плащането.",
+            'foot' => $en ? 'You can view or complete your order from your profile.' : 'Можете да прегледате поръчката от профила си.',
         ],
     ];
     $c = $cfg[$type] ?? $cfg['processing'];
 
     $kv_rows = '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:10px 0;color:#64748b;font-size:13px;">' . ($en ? 'Order' : 'Поръчка') . '</td><td style="padding:10px 0;color:#0f172a;font-size:13px;font-weight:700;text-align:right;">#' . esc_html($num) . '</td></tr>';
+    if ($items_txt !== '') {
+        $kv_rows .= '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:10px 0;color:#64748b;font-size:13px;">' . ($en ? 'Items' : 'Артикули') . '</td><td style="padding:10px 0;color:#0f172a;font-size:13px;font-weight:700;text-align:right;">' . esc_html($items_txt) . '</td></tr>';
+    }
     if ($month) {
         $kv_rows .= '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:10px 0;color:#64748b;font-size:13px;">' . ($en ? 'Month' : 'Месец') . '</td><td style="padding:10px 0;color:#0f172a;font-size:13px;font-weight:700;text-align:right;">' . esc_html($month) . '</td></tr>';
     }
@@ -1715,8 +1956,17 @@ function ms_render_receipt_email_card($order, $type, $en = false) {
         $p_disp = $player . ($group ? ' (' . $group . ($en ? ' yrs' : ' г.') . ')' : '');
         $kv_rows .= '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:10px 0;color:#64748b;font-size:13px;">' . ($en ? 'Player' : 'Състезател') . '</td><td style="padding:10px 0;color:#0f172a;font-size:13px;font-weight:700;text-align:right;">' . esc_html($p_disp) . '</td></tr>';
     }
+    if ($ship['courier'] !== '') {
+        $kv_rows .= '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:10px 0;color:#64748b;font-size:13px;">' . ($en ? 'Courier / Method' : 'Доставка') . '</td><td style="padding:10px 0;color:#0f172a;font-size:13px;font-weight:700;text-align:right;">' . esc_html($ship['courier']) . '</td></tr>';
+    }
+    if ($ship['waybill'] !== '') {
+        $kv_rows .= '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:10px 0;color:#64748b;font-size:13px;">' . ($en ? 'Tracking number' : 'Товарителница №') . '</td><td style="padding:10px 0;color:#144d7e;font-size:14px;font-weight:800;font-family:monospace;text-align:right;">' . esc_html($ship['waybill']) . '</td></tr>';
+    }
+    if ($ship['note'] !== '') {
+        $kv_rows .= '<tr style="border-bottom:1px solid #e2e8f0;"><td style="padding:10px 0;color:#64748b;font-size:13px;">' . ($en ? 'Note' : 'Уточнение') . '</td><td style="padding:10px 0;color:#0f172a;font-size:13px;font-weight:600;text-align:right;">' . esc_html($ship['note']) . '</td></tr>';
+    }
     if ($method) {
-        $kv_rows .= '<tr><td style="padding:10px 0;color:#64748b;font-size:13px;">' . ($en ? 'Method' : 'Метод') . '</td><td style="padding:10px 0;color:#0f172a;font-size:13px;font-weight:600;text-align:right;">' . esc_html($method) . '</td></tr>';
+        $kv_rows .= '<tr><td style="padding:10px 0;color:#64748b;font-size:13px;">' . ($en ? 'Payment' : 'Плащане') . '</td><td style="padding:10px 0;color:#0f172a;font-size:13px;font-weight:600;text-align:right;">' . esc_html($method) . '</td></tr>';
     }
 
     $html  = '<p style="margin:0 0 10px;color:#0f172a;font-weight:600;">' . esc_html(($en ? 'Hello ' : 'Здравейте, ') . $name . ',') . '</p>';
@@ -1737,63 +1987,239 @@ function ms_render_receipt_email_card($order, $type, $en = false) {
     return $html;
 }
 
-/* Send clean concise customer status emails for Cancelled (Отказана) and Failed (Провалена) orders */
+/* Send clean customer status / tracking / details emails reliably without per-request duplicates */
 function ms_send_customer_status_notice($order_id, $type) {
+    static $sent_req = [];
+    $req_key = (int) $order_id . ':' . (string) $type;
+    if (isset($sent_req[$req_key])) {
+        return false;
+    }
     if (!function_exists('wc_get_order') || !function_exists('WC')) {
-        return;
+        return false;
     }
     $order = wc_get_order($order_id);
     if (!$order || !is_object($order)) {
-        return;
+        return false;
     }
     $to = $order->get_billing_email();
     if (!$to || !is_email($to)) {
-        return;
+        return false;
     }
-    $guard_key = '_ms_sent_notice_' . $type;
-    if ($order->get_meta($guard_key) === 'yes') {
-        return;
-    }
-    $order->update_meta_data($guard_key, 'yes');
-    $order->save();
+    $sent_req[$req_key] = true;
 
-    $en  = (marevstars_lang() === 'en');
-    $num = $order->get_order_number();
-    if ($type === 'cancelled') {
-        $subject = $en ? "Marev Stars FC - Order Cancelled #{$num}" : "ФК Марев Старс - Отказана поръчка #{$num}";
-        $heading = $en ? 'Training Fee Order Cancelled' : 'Поръчката за месечна такса е отказана';
-    } else {
-        $subject = $en ? "Marev Stars FC - Payment Failed #{$num}" : "ФК Марев Старс - Провалено плащане #{$num}";
-        $heading = $en ? 'Monthly Fee Payment Failed' : 'Плащането за месечна такса не беше успешно';
-    }
+    $en   = (marevstars_lang() === 'en');
+    $num  = $order->get_order_number();
+    $ship = ms_get_order_shipping_info($order);
+
+    $titles = [
+        'in-delivery'  => [
+            's' => $en ? "Marev Stars FC - Order In Delivery #{$num}" : "ФК Марев Старс - Поръчката пътува #{$num}",
+            'h' => $en ? 'Order In Delivery' : ('Поръчката е в процес на доставка' . ($ship['waybill'] !== '' ? ' · ' . $ship['waybill'] : '')),
+        ],
+        'ready-pickup' => [
+            's' => $en ? "Marev Stars FC - Ready for Pickup #{$num}" : "ФК Марев Старс - Поръчката очаква получаване #{$num}",
+            'h' => $en ? 'Order Ready for Pickup' : 'Поръчката очаква да бъде взета',
+        ],
+        'processing'   => [
+            's' => $en ? "Marev Stars FC - Order Processing #{$num}" : "ФК Марев Старс - Поръчката се обработва #{$num}",
+            'h' => $en ? 'Order Processing' : 'Поръчката се обработва',
+        ],
+        'on-hold'      => [
+            's' => $en ? "Marev Stars FC - Order On Hold #{$num}" : "ФК Марев Старс - Задържана поръчка #{$num}",
+            'h' => $en ? 'Order On Hold' : 'Поръчката е задържана',
+        ],
+        'completed'    => [
+            's' => $en ? "Marev Stars FC - Order Completed #{$num}" : "ФК Марев Старс - Приключена поръчка #{$num}",
+            'h' => $en ? 'Order Completed' : 'Поръчката е приключена',
+        ],
+        'cancelled'    => [
+            's' => $en ? "Marev Stars FC - Order Cancelled #{$num}" : "ФК Марев Старс - Отказана поръчка #{$num}",
+            'h' => $en ? 'Order Cancelled' : 'Поръчката е отказана',
+        ],
+        'refunded'     => [
+            's' => $en ? "Marev Stars FC - Order Refunded #{$num}" : "ФК Марев Старс - Възстановена сума #{$num}",
+            'h' => $en ? 'Order Refunded' : 'Възстановена сума по поръчката',
+        ],
+        'failed'       => [
+            's' => $en ? "Marev Stars FC - Payment Failed #{$num}" : "ФК Марев Старс - Провалено плащане #{$num}",
+            'h' => $en ? 'Payment Failed' : 'Плащането не беше успешно',
+        ],
+    ];
+    $t = $titles[$type] ?? [
+        's' => $en ? "Marev Stars FC - Order Update #{$num}" : "ФК Марев Старс - Актуализация на поръчка #{$num}",
+        'h' => $en ? 'Order Details' : 'Данни за поръчката',
+    ];
 
     $mailer  = WC()->mailer();
-    $wrapped = $mailer->wrap_message($heading, ms_render_receipt_email_card($order, $type, $en));
-    $mailer->send($to, $subject, $wrapped, "Content-Type: text/html; charset=UTF-8\r\n", []);
+    $wrapped = $mailer->wrap_message($t['h'], ms_render_receipt_email_card($order, $type, $en));
+    return (bool) $mailer->send($to, $t['s'], $wrapped, "Content-Type: text/html; charset=UTF-8\r\n", []);
 }
 
-add_action('woocommerce_order_status_cancelled', function ($order_id) {
-    ms_send_customer_status_notice($order_id, 'cancelled');
-}, 20);
+/* Always email customer when order status changes in WP Admin (or custom statuses anywhere) */
+add_action('woocommerce_order_status_changed', function ($order_id, $old_status, $new_status, $order) {
+    if ($old_status === $new_status) {
+        return;
+    }
+    if (in_array($new_status, ['in-delivery', 'ready-pickup', 'cancelled', 'failed', 'refunded'], true)) {
+        ms_send_customer_status_notice($order_id, $new_status);
+        return;
+    }
+    if (is_admin() && in_array($new_status, ['processing', 'on-hold', 'completed'], true)) {
+        ms_send_customer_status_notice($order_id, $new_status);
+    }
+}, 25, 4);
 
-add_action('woocommerce_order_status_failed', function ($order_id) {
-    ms_send_customer_status_notice($order_id, 'failed');
-}, 20);
-
-/* ONLY skip automatic Cash ('cod') emails on new checkout orders; allow explicit status notifications (On-Hold/Cancelled/Failed) */
-$ms_skip_cash_email = function ($enabled, $order) {
-    if ($order && is_a($order, 'WC_Order') && $order->get_payment_method() === 'cod') {
+/* Prevent duplicate built-in WC email when WP Admin status change already calls ms_send_customer_status_notice above; only skip initial cash checkout spam on frontend */
+$ms_skip_cash_or_dup_email = function ($enabled, $order) {
+    if (!$enabled || !$order || !is_a($order, 'WC_Order')) {
+        return $enabled;
+    }
+    if (is_admin()) {
+        return false;
+    }
+    if ($order->get_payment_method() === 'cod') {
         return false;
     }
     return $enabled;
 };
-add_filter('woocommerce_email_enabled_customer_processing_order', $ms_skip_cash_email, 10, 2);
-add_filter('woocommerce_email_enabled_customer_completed_order', $ms_skip_cash_email, 10, 2);
-add_filter('woocommerce_email_enabled_customer_invoice', $ms_skip_cash_email, 10, 2);
-add_filter('woocommerce_email_enabled_new_order', $ms_skip_cash_email, 10, 2);
+add_filter('woocommerce_email_enabled_customer_processing_order', $ms_skip_cash_or_dup_email, 10, 2);
+add_filter('woocommerce_email_enabled_customer_completed_order', $ms_skip_cash_or_dup_email, 10, 2);
 add_filter('woocommerce_email_enabled_customer_on_hold_order', function ($enabled, $order) {
+    if (is_admin()) {
+        return false;
+    }
     return $enabled;
 }, 10, 2);
+add_filter('woocommerce_email_enabled_customer_refunded_order', function ($enabled, $order) {
+    if (is_admin()) {
+        return false;
+    }
+    return $enabled;
+}, 10, 2);
+/* Always allow manual "Customer Invoice / Order Details" and admin notifications */
+add_filter('woocommerce_email_enabled_customer_invoice', '__return_true', 99);
+add_filter('woocommerce_email_enabled_new_order', function ($enabled, $order) {
+    if (!is_admin() && $order && is_a($order, 'WC_Order') && $order->get_payment_method() === 'cod') {
+        return false;
+    }
+    return $enabled;
+}, 10, 2);
+
+/* Clean up broken/irrelevant WooCommerce Order Actions & provide clear working club actions */
+add_filter('woocommerce_order_actions', function ($actions) {
+    unset($actions['regenerate_download_permissions'], $actions['send_order_details']);
+    foreach (array_keys($actions) as $k) {
+        if (stripos($k, 'nashenski') !== false || stripos($k, 'invoice') !== false || stripos($k, 'pdf') !== false || stripos($k, 'translit') !== false) {
+            unset($actions[$k]);
+        }
+    }
+    $actions['ms_send_order_details']    = 'Изпрати данни и статус на поръчката до клиента (имейл)';
+    $actions['send_order_details_admin'] = 'Изпрати известие за поръчката до клуба';
+    $actions['ms_send_tracking']         = 'Изпрати номер на товарителница до клиента (имейл)';
+    $actions['ms_mark_in_delivery']      = 'Смени статус -> В процес на доставка + изпрати имейл';
+    $actions['ms_mark_ready_pickup']     = 'Смени статус -> Очаква да се вземе + изпрати имейл';
+    $actions['ms_mark_completed_email']  = 'Смени статус -> Приключена + изпрати потвърждение';
+    $actions['ms_sync_member_portal']    = 'Обнови статуса в профила на родителя';
+    return $actions;
+}, 999);
+
+add_action('woocommerce_order_action_send_order_details_admin', function ($order) {
+    if ($order && is_object($order)) {
+        ms_set_order_admin_notice('success', 'Известието за поръчка #' . $order->get_order_number() . ' беше изпратено до имейла на клуба.');
+    }
+}, 20);
+
+add_action('woocommerce_order_action_ms_send_order_details', function ($order) {
+    if (!$order || !is_object($order)) {
+        return;
+    }
+    $ok = ms_send_customer_status_notice($order->get_id(), $order->get_status());
+    if ($ok) {
+        $order->add_order_note('Изпратен имейл с данни и статус на поръчката до ' . $order->get_billing_email() . '.');
+        ms_set_order_admin_notice('success', 'Данните за поръчка #' . $order->get_order_number() . ' бяха изпратени до ' . $order->get_billing_email() . '.');
+    } else {
+        ms_set_order_admin_notice('error', 'Неуспешно изпращане: проверете дали клиентът има валиден имейл адрес.');
+    }
+}, 5);
+
+add_action('woocommerce_order_action_ms_send_tracking', function ($order) {
+    if (!$order || !is_object($order)) {
+        return;
+    }
+    $info = ms_get_order_shipping_info($order);
+    if ($info['waybill'] === '') {
+        ms_set_order_admin_notice('error', 'Липсва номер на товарителница! Въведете го в полето „Доставка и товарителница“ и опитайте отново.');
+        return;
+    }
+    $ok = ms_send_customer_status_notice($order->get_id(), 'in-delivery');
+    if ($ok) {
+        $order->add_order_note('Изпратен номер на товарителница (' . $info['waybill'] . ') до ' . $order->get_billing_email() . '.');
+        ms_set_order_admin_notice('success', 'Товарителница №' . $info['waybill'] . ' беше изпратена по имейл до ' . $order->get_billing_email() . '.');
+    } else {
+        ms_set_order_admin_notice('error', 'Неуспешно изпращане: проверете имейла на клиента.');
+    }
+});
+
+add_action('woocommerce_order_action_ms_mark_in_delivery', function ($order) {
+    if (!$order || !is_object($order)) {
+        return;
+    }
+    $info = ms_get_order_shipping_info($order);
+    $note = 'Поръчката е преместена в „В процес на доставка“.' . ($info['waybill'] !== '' ? ' Товарителница: ' . $info['waybill'] : '');
+    if ($order->get_status() === 'in-delivery') {
+        $ok = ms_send_customer_status_notice($order->get_id(), 'in-delivery');
+    } else {
+        $order->update_status('in-delivery', $note, true);
+        $ok = true;
+    }
+    ms_set_order_admin_notice(
+        !$ok ? 'warning' : ($info['waybill'] === '' ? 'warning' : 'success'),
+        $info['waybill'] === ''
+            ? 'Статусът е сменен на „В процес на доставка“, но все още няма номер на товарителница - попълнете го в полето „Доставка и товарителница“.'
+            : 'Статусът е „В процес на доставка“ (Товарителница: ' . $info['waybill'] . ') и клиентът е уведомен по имейл.'
+    );
+});
+
+add_action('woocommerce_order_action_ms_mark_ready_pickup', function ($order) {
+    if (!$order || !is_object($order)) {
+        return;
+    }
+    if ($order->get_status() === 'ready-pickup') {
+        ms_send_customer_status_notice($order->get_id(), 'ready-pickup');
+    } else {
+        $order->update_status('ready-pickup', 'Поръчката очаква да бъде взета от клиент.', true);
+    }
+    ms_set_order_admin_notice('success', 'Статусът е „Очакване да се вземе от клиент“ и клиентът беше уведомен по имейл.');
+});
+
+add_action('woocommerce_order_action_ms_mark_completed_email', function ($order) {
+    if (!$order || !is_object($order)) {
+        return;
+    }
+    if ($order->get_status() === 'completed') {
+        ms_send_customer_status_notice($order->get_id(), 'completed');
+    } else {
+        $order->update_status('completed', 'Поръчката е приключена и клиентът е уведомен.', true);
+    }
+    ms_set_order_admin_notice('success', 'Поръчката е приключена и финалният имейл беше изпратен.');
+});
+
+add_action('woocommerce_order_action_ms_sync_member_portal', function ($order) {
+    if (!$order || !is_object($order)) {
+        return;
+    }
+    $uid = (int) $order->get_customer_id();
+    if ($uid <= 0 && $order->get_billing_email()) {
+        $u = get_user_by('email', $order->get_billing_email());
+        if ($u) {
+            $order->set_customer_id($u->ID);
+            $uid = (int) $u->ID;
+        }
+    }
+    $order->save();
+    $order->add_order_note('Синхронизирано към профила на клиента (Потребител #' . $uid . ', Статус: ' . $order->get_status() . ').');
+    ms_set_order_admin_notice('success', 'Данните на поръчка #' . $order->get_order_number() . ' са обновени и свързани с профила на клиента (#' . $uid . ').');
+});
 
 
 add_filter('woocommerce_email_from_name', function () {
