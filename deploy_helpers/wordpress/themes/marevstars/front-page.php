@@ -215,7 +215,7 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
                 <div class="coach-copy">
                     <p class="eyebrow"><?php echo $is_en ? 'Coach' : 'Треньор'; ?></p>
                     <h3><?php echo $is_en ? 'Lyuben Lyubenov' : 'Любен Любенов'; ?></h3>
-                    <p class="coach-highlight"><?php echo $is_en ? 'Former Chernomorets Balchik Midfielder' : 'Екс полузащитник на „Черноморец“ (Балчик)'; ?></p>
+                    <p class="coach-highlight"><?php echo $is_en ? 'Former Chernomorets Balchik Midfielder' : 'Бивш полузащитник на „Черноморец“ (Балчик)'; ?></p>
                     <p><?php echo $is_en ? 'Former Chernomorets Balchik midfielder in Bulgaria’s Second League, now coaching children and youth players at Marev Stars.' : 'Бивш полузащитник на „Черноморец“ (Балчик) във Втора лига, работещ за развитието на децата и юношите в клуба.'; ?></p>
                 </div>
             </article>

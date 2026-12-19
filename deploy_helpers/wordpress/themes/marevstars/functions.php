@@ -628,7 +628,7 @@ add_shortcode('marevstars_coaches', function () {
             'img'  => 'luben.jpg',
             'name' => $en ? 'Lyuben Lyubenov' : 'Любен Любенов',
             'role' => $en ? 'Coach' : 'Треньор',
-            'hi'   => $en ? 'Former Chernomorets Balchik Midfielder' : 'Екс полузащитник на „Черноморец“ (Балчик)',
+            'hi'   => $en ? 'Former Chernomorets Balchik Midfielder' : 'Бивш полузащитник на „Черноморец“ (Балчик)',
             'tags' => $en ? ['Chernomorets Balchik', 'Second League 2018-2020', 'Midfielder'] : ['„Черноморец“ (Балчик)', 'Втора лига 2018-2020', 'Полузащитник'],
             'sum'  => $en ? 'Former Chernomorets Balchik Second League midfielder working with Marev Stars FC youth players.' : 'Бивш полузащитник на ФК „Черноморец“ (Балчик) във Втора лига, работещ с децата и юношите в клуба.',
             'bio'  => $en

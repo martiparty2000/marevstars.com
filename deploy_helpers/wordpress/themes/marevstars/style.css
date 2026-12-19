@@ -443,11 +443,13 @@ h3 { font-size: 1.35rem; font-weight: 700; }
 .club-checklist strong { display: block; font-size: .96rem; color: var(--text); }
 .club-checklist span { display: block; margin-top: 4px; color: var(--muted); font-size: .88rem; }
 
-/* Coaches Grid & Cards (Home + /trenyori/) */
-.coach-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
-.coach-grid-club { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
-.coach-grid-club:has(details[open]) { align-items: start; }
+/* Coaches Grid & Cards (Home + /trenyori/): 3 on row 1 + 2 centered on row 2, all 5 always visible */
+.coach-grid,
+.coach-grid-club { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; align-items: stretch; }
+.coach-grid-club:has(details[open]) { align-items: flex-start; }
 .coach-card {
+  flex: 0 1 calc((100% - 48px) / 3);
+  min-width: 0;
   overflow: hidden;
   border-radius: 8px;
   background: var(--panel);
@@ -455,24 +457,22 @@ h3 { font-size: 1.35rem; font-weight: 700; }
   box-shadow: var(--shadow);
   display: flex;
   flex-direction: column;
-  height: 100%;
 }
-.coach-grid-club:has(details[open]) .coach-card { height: auto; }
-.coach-image { width: 100%; height: 210px; object-fit: cover; object-position: center 20%; }
-.coach-grid-club .coach-image { height: 210px; }
+.coach-image,
+.coach-grid-club .coach-image { width: 100%; height: 265px; object-fit: cover; object-position: center 20%; }
 .coach-image[src*="todor.jpg"] { object-position: 75% 18%; }
 .coach-image[src*="yonko.jpg"] { object-position: center 16%; }
 .coach-image[src*="luben.jpg"] { object-position: 52% 16%; }
-.coach-copy { padding: 16px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
-.coach-copy h2, .coach-copy h3 { font-size: 1.24rem; margin: 0; color: #ffffff; line-height: 1.2; }
-.coach-copy p { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.5; }
-.coach-highlight { color: var(--gold-soft) !important; font-size: .78rem !important; font-weight: 600; margin-bottom: 2px !important; }
-.coach-tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0; }
-.coach-tags span { padding: 3px 7px; border-radius: 4px; border: 1px solid #32536e; background: #0c2134; color: #dce8f2; font-size: .68rem; font-weight: 600; }
-.coach-bio { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+.coach-copy { padding: 20px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.coach-copy h2, .coach-copy h3 { font-size: 1.45rem; margin: 0; color: #ffffff; line-height: 1.22; }
+.coach-copy p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.55; }
+.coach-highlight { color: var(--gold-soft) !important; font-size: .82rem !important; font-weight: 600; margin-bottom: 4px !important; }
+.coach-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.coach-tags span { padding: 4px 8px; border-radius: 4px; border: 1px solid #32536e; background: #0c2134; color: #dce8f2; font-size: .72rem; font-weight: 600; }
+.coach-bio { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
 .coach-grid-club:not(:has(details[open])) .coach-bio { margin-top: auto; }
-.coach-bio summary { cursor: pointer; color: var(--gold); font-size: .8rem; font-weight: 700; }
-.coach-bio p { margin-top: 8px; font-size: .82rem; line-height: 1.55; }
+.coach-bio summary { cursor: pointer; color: var(--gold); font-size: .84rem; font-weight: 700; }
+.coach-bio p { margin-top: 8px; font-size: .86rem; line-height: 1.58; }
 
 /* Inner Page Headings, Schedule Cards & News */
 .page-heading {
@@ -1514,7 +1514,8 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
   .crest-frame img { width: 106px; height: 106px; }
   .hero-strip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .offer-grid { grid-template-columns: 1fr; }
-  .coach-grid, .info-cards-grid, .news-grid, .card-grid-3, .woocommerce ul.products { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .info-cards-grid, .news-grid, .card-grid-3, .woocommerce ul.products { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .coach-card { flex: 0 1 calc((100% - 24px) / 2); }
   .club-stat-strip:not(.club-stat-strip-4) { grid-template-columns: 1fr; }
   .club-stat-cell { border-right: 0; border-bottom: 1px solid #1e3a52; }
   .club-stat-cell:last-child { border-bottom: 0; }
@@ -1542,7 +1543,8 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
   .nav-toggle { min-height: 34px; padding: 5px 9px; }
   .nav-drawer { right: 14px; width: calc(100vw - 28px); }
   .hero-grid { padding-top: 32px; padding-bottom: 32px; }
-  .hero-strip-grid, .match-strip-grid, .coach-grid, .info-cards-grid, .faq-grid, .news-grid, .card-grid-2, .card-grid-3, .woocommerce ul.products, .admin-news-item { grid-template-columns: 1fr !important; }
+  .hero-strip-grid, .match-strip-grid, .info-cards-grid, .faq-grid, .news-grid, .card-grid-2, .card-grid-3, .woocommerce ul.products, .admin-news-item { grid-template-columns: 1fr !important; }
+  .coach-card { flex: 1 1 100%; }
   .club-stat-strip-4 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .club-stat-cell { padding: 12px 12px; }
   .club-stat-cell strong { font-size: 1.35rem; }
