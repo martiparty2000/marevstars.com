@@ -865,6 +865,7 @@ add_action('wp_loaded', function () {
 
         $uid      = (int) $state['user_id'];
         $remember = !empty($state['remember']);
+        $post_2fa = !empty($state['redirect']) ? wp_validate_redirect((string) $state['redirect'], $acct_url) : $acct_url;
         delete_transient('ms_2fa_' . $token);
         wp_set_current_user($uid);
         wp_set_auth_cookie($uid, $remember);
@@ -872,7 +873,7 @@ add_action('wp_loaded', function () {
         if ($user) {
             do_action('wp_login', $user->user_login, $user);
         }
-        wp_safe_redirect($acct_url);
+        wp_safe_redirect($post_2fa);
         exit;
     }
 
@@ -925,6 +926,9 @@ add_action('wp_loaded', function () {
             return;
         }
 
+        $raw_redir = !empty($_POST['redirect']) ? wp_unslash($_POST['redirect']) : (!empty($_REQUEST['redirect_to']) ? wp_unslash($_REQUEST['redirect_to']) : '');
+        $redir     = $raw_redir !== '' ? wp_validate_redirect((string) $raw_redir, $acct_url) : $acct_url;
+
         if (ms_user_has_2fa($user->ID)) {
             $code  = (string) wp_rand(100000, 999999);
             $token = wp_generate_password(24, false, false);
@@ -932,6 +936,7 @@ add_action('wp_loaded', function () {
                 'user_id'   => (int) $user->ID,
                 'code_hash' => wp_hash_password($code),
                 'remember'  => !empty($creds['remember']),
+                'redirect'  => $redir,
                 'attempts'  => 0,
             ], 600);
             ms_send_2fa_email($user->user_email, $code, false);
@@ -942,7 +947,6 @@ add_action('wp_loaded', function () {
         wp_set_current_user($user->ID);
         wp_set_auth_cookie($user->ID, !empty($creds['remember']));
         do_action('wp_login', $user->user_login, $user);
-        $redir = !empty($_POST['redirect']) ? wp_validate_redirect(wp_unslash($_POST['redirect']), $acct_url) : $acct_url;
         wp_safe_redirect($redir);
         exit;
     }

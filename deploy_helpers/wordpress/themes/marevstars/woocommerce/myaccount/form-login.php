@@ -13,6 +13,9 @@ $tfa_token = isset($_GET['ms_2fa']) ? sanitize_text_field(wp_unslash($_GET['ms_2
 $tfa_err   = isset($_GET['ms_2fa_err']) ? sanitize_key($_GET['ms_2fa_err']) : '';
 $tfa_sent  = !empty($_GET['ms_2fa_resent']);
 $tfa_state = ($tfa_token !== '') ? get_transient('ms_2fa_' . $tfa_token) : false;
+$acct_def  = function_exists('wc_get_page_permalink') ? wc_get_page_permalink('myaccount') : home_url('/moyat-profil/');
+$raw_redir = isset($_REQUEST['redirect_to']) ? wp_unslash($_REQUEST['redirect_to']) : (isset($_POST['redirect']) ? wp_unslash($_POST['redirect']) : '');
+$redir_to  = $raw_redir !== '' ? wp_validate_redirect((string) $raw_redir, '') : '';
 
 do_action('woocommerce_before_customer_login_form');
 ?>
@@ -119,6 +122,9 @@ do_action('woocommerce_before_customer_login_form');
                 </div>
 
                 <?php wp_nonce_field('woocommerce-login', 'woocommerce-login-nonce'); ?>
+                <?php if ($redir_to !== '') : ?>
+                    <input type="hidden" name="redirect" value="<?php echo esc_attr($redir_to); ?>" />
+                <?php endif; ?>
                 <button type="submit" class="button woocommerce-button woocommerce-form-login__submit ms-login-submit" name="login" value="<?php echo esc_attr($en ? 'Log in' : 'Вход'); ?>">
                     <?php echo $en ? 'Sign in' : 'Вход в профила'; ?> →
                 </button>

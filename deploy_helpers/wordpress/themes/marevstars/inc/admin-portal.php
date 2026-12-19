@@ -14,11 +14,15 @@ if (!defined('ABSPATH')) {
 }
 
 function ms_user_is_staff() {
-    return is_user_logged_in() && (
-        current_user_can('manage_options') ||
-        current_user_can('manage_woocommerce') ||
-        in_array('ms_coach', (array) wp_get_current_user()->roles, true)
-    );
+    if (!is_user_logged_in()) {
+        return false;
+    }
+    $roles = (array) wp_get_current_user()->roles;
+    return current_user_can('manage_options')
+        || current_user_can('manage_woocommerce')
+        || in_array('administrator', $roles, true)
+        || in_array('shop_manager', $roles, true)
+        || in_array('ms_coach', $roles, true);
 }
 
 /* Create Support Ticket tables cleanly once */

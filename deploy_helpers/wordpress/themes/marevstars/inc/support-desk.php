@@ -41,39 +41,22 @@ add_action('template_redirect', function () {
     header('X-Robots-Tag: noindex, nofollow', true);
     nocache_headers();
 
-    $assets    = get_template_directory_uri() . '/assets';
-    $login_err = '';
-
-    // 1. Standalone Staff Login POST
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && ($_POST['ms_sd_action'] ?? '') === 'login') {
-        if (!isset($_POST['ms_sd_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['ms_sd_nonce'])), 'ms_sd_login')) {
-            $login_err = 'Невалидна сесия. Опитайте отново.';
-        } else {
-            $creds = [
-                'user_login'    => sanitize_text_field(wp_unslash($_POST['log'] ?? '')),
-                'user_password' => (string) wp_unslash($_POST['pwd'] ?? ''),
-                'remember'      => !empty($_POST['rememberme']),
-            ];
-            $signon = wp_signon($creds, is_ssl());
-            if (is_wp_error($signon)) {
-                $login_err = 'Грешен имейл/потребител или парола.';
-            } else {
-                wp_set_current_user($signon->ID);
-                if (!ms_user_is_staff()) {
-                    wp_logout();
-                    $login_err = 'Достъпът е разрешен само за треньори и администратори.';
-                } else {
-                    wp_safe_redirect(ms_support_desk_url());
-                    exit;
-                }
-            }
-        }
+    $assets   = get_template_directory_uri() . '/assets';
+    $acct_url = function_exists('wc_get_page_permalink') ? wc_get_page_permalink('myaccount') : home_url('/moyat-profil/');
+    if (function_exists('marevstars_lang') && marevstars_lang() === 'en') {
+        $acct_url = home_url('/moyat-profil/');
     }
 
-    // 2. Render Login / Denied Screen if not authenticated staff
+    // 1. Always sign in via main website login (includes Cloudflare Turnstile + Club Email 2FA)
+    if (!is_user_logged_in()) {
+        $login_redir = add_query_arg('redirect_to', ms_support_desk_url(), $acct_url);
+        wp_safe_redirect($login_redir);
+        exit;
+    }
+
+    // 2. Render Access Denied screen if logged in as parent/non-staff
     if (!ms_user_is_staff()) {
-        $is_logged_non_staff = is_user_logged_in();
-        ms_render_support_desk_login($assets, $login_err, $is_logged_non_staff);
+        ms_render_support_desk_denied($assets, $acct_url);
         exit;
     }
 
@@ -249,7 +232,8 @@ add_action('template_redirect', function () {
     exit;
 }, 2);
 
-function ms_render_support_desk_login($assets, $login_err = '', $is_logged_non_staff = false) {
+function ms_render_support_desk_denied($assets, $acct_url) {
+    $switch_url = wp_logout_url(add_query_arg('redirect_to', ms_support_desk_url(), $acct_url));
     ?>
     <!DOCTYPE html>
     <html lang="bg">
@@ -257,61 +241,27 @@ function ms_render_support_desk_login($assets, $login_err = '', $is_logged_non_s
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="robots" content="noindex, nofollow">
-        <title>Вход · Marev Stars Support</title>
+        <title>Достъп · Marev Stars Support</title>
         <link rel="icon" type="image/png" href="<?php echo esc_url($assets . '/favicon.ico.png'); ?>">
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Condensed:wght@700&display=swap&subset=cyrillic,latin">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Roboto+Condensed:wght@700&display=swap&subset=cyrillic,latin">
         <style>
-            :root { --bg: #05111c; --card: #0b1f31; --line: #213e58; --gold: #e7bd53; --text: #f3f6fa; --muted: #98b1c7; }
             * { box-sizing: border-box; }
-            body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px; background: radial-gradient(circle at top right, #0e2c47 0%, var(--bg) 62%); color: var(--text); font-family: 'Inter', sans-serif; }
-            .sd-login-box { width: 100%; max-width: 410px; padding: 32px 28px; border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: 12px; background: var(--card); box-shadow: 0 22px 48px rgba(0, 0, 0, .48); }
-            .sd-login-head { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
-            .sd-login-head img { width: 48px; height: 48px; object-fit: contain; }
-            .sd-login-head h1 { margin: 0; font-family: 'Roboto Condensed', sans-serif; font-size: 1.65rem; letter-spacing: .02em; }
-            .sd-login-head small { display: block; color: var(--gold); font-size: .78rem; font-weight: 700; margin-top: 2px; }
-            .sd-err { padding: 11px 14px; border-radius: 7px; border: 1px solid #8a3542; background: #2c151a; color: #ffbfc6; font-size: .86rem; margin-bottom: 16px; }
-            label { display: block; font-size: .82rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
-            input[type="text"], input[type="password"] { width: 100%; padding: 11px 13px; border: 1px solid #2e506e; border-radius: 7px; background: #071625; color: #fff; font-size: .95rem; margin-bottom: 14px; }
-            input:focus { outline: 2px solid var(--gold); border-color: var(--gold); }
-            .pw-wrap { position: relative; }
-            .pw-wrap input { padding-right: 44px; }
-            .pw-btn { position: absolute; right: 8px; top: 8px; width: 32px; height: 28px; border: 0; background: transparent; color: var(--gold); cursor: pointer; display: grid; place-items: center; }
-            .chk { display: flex; align-items: center; gap: 8px; font-size: .84rem; color: var(--muted); margin-bottom: 18px; cursor: pointer; }
-            .btn { width: 100%; padding: 12px 16px; border: 0; border-radius: 7px; background: var(--gold); color: #06131f; font-weight: 800; font-size: .94rem; cursor: pointer; text-decoration: none; display: inline-block; text-align: center; }
-            .btn:hover { background: #f3d787; }
-            .sd-foot { margin-top: 18px; text-align: center; font-size: .8rem; color: var(--muted); }
-            .sd-foot a { color: var(--gold); text-decoration: none; font-weight: 600; }
+            body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 20px; background: #05111c; color: #f3f6fa; font-family: 'Inter', sans-serif; }
+            .box { width: 100%; max-width: 410px; padding: 30px 26px; border: 1px solid #213e58; border-top: 3px solid #e7bd53; border-radius: 12px; background: #0b1f31; text-align: center; }
+            img { width: 52px; height: 52px; margin: 0 auto 14px; display: block; object-fit: contain; }
+            h1 { margin: 0 0 10px; font-family: 'Roboto Condensed', sans-serif; font-size: 1.55rem; }
+            p { margin: 0 0 20px; color: #98b1c7; font-size: .92rem; line-height: 1.55; }
+            .btn { display: block; width: 100%; padding: 12px 16px; border-radius: 7px; background: #e7bd53; color: #06131f; font-weight: 800; text-decoration: none; margin-bottom: 10px; }
+            .link { color: #e7bd53; text-decoration: none; font-size: .85rem; font-weight: 600; }
         </style>
     </head>
     <body>
-        <main class="sd-login-box">
-            <div class="sd-login-head">
-                <img src="<?php echo esc_url($assets . '/logo.png'); ?>" alt="ФК Марев Старс">
-                <div>
-                    <h1>Marev Stars Support</h1>
-                    <small>support@marevstars.com · Служебен вход</small>
-                </div>
-            </div>
-            <?php if ($is_logged_non_staff) : ?>
-                <div class="sd-err">Този профил няма права за Support Desk. Влезте с треньорски или администраторски профил.</div>
-                <a class="btn" href="<?php echo esc_url(wp_logout_url(ms_support_desk_url())); ?>">Смени профил →</a>
-            <?php else : ?>
-                <?php if ($login_err !== '') : ?><div class="sd-err"><?php echo esc_html($login_err); ?></div><?php endif; ?>
-                <form method="post">
-                    <?php wp_nonce_field('ms_sd_login', 'ms_sd_nonce'); ?>
-                    <input type="hidden" name="ms_sd_action" value="login">
-                    <label for="sd_log">Имейл или потребителско име</label>
-                    <input id="sd_log" name="log" type="text" required autofocus autocomplete="username">
-                    <label for="sd_pwd">Парола</label>
-                    <div class="pw-wrap">
-                        <input id="sd_pwd" name="pwd" type="password" required autocomplete="current-password">
-                        <button type="button" class="pw-btn" aria-label="Покажи паролата" onclick="var i=document.getElementById('sd_pwd');i.type=(i.type==='password'?'text':'password');">👁</button>
-                    </div>
-                    <label class="chk"><input type="checkbox" name="rememberme" value="1" checked> Запомни ме на това устройство</label>
-                    <button class="btn" type="submit">Вход в Support Desk →</button>
-                </form>
-            <?php endif; ?>
-            <div class="sd-foot"><a href="<?php echo esc_url(home_url('/')); ?>">← Обратно към marevstars.com</a></div>
+        <main class="box">
+            <img src="<?php echo esc_url($assets . '/logo.png'); ?>" alt="ФК Марев Старс">
+            <h1>Само за треньори и администратори</h1>
+            <p>Влезли сте с родителски профил, който няма достъп до Support Desk.</p>
+            <a class="btn" href="<?php echo esc_url($switch_url); ?>">Влез с треньорски / админ профил →</a>
+            <a class="link" href="<?php echo esc_url($acct_url); ?>">← Към моя профил</a>
         </main>
     </body>
     </html>
@@ -486,7 +436,7 @@ function ms_render_support_desk_app(array $d) {
                 .sd-rail { border-right: 0; border-bottom: 1px solid var(--line); padding: 12px; }
                 .sd-nav { flex-direction: row; flex-wrap: wrap; gap: 6px; }
                 .sd-nav-item { padding: 7px 10px; font-size: .8rem; }
-                .sd-rail-foot { display: none; }
+                .sd-rail-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; padding-top: 10px; }
                 .sd-list-col { height: auto; border-right: 0; <?php echo $has_open_mobile ? 'display:none;' : ''; ?> }
                 .sd-stage { <?php echo $has_open_mobile ? '' : 'display:none;'; ?> min-height: 75vh; }
                 .sd-mobile-back { display: inline-flex; margin-bottom: 8px; }
@@ -525,10 +475,11 @@ function ms_render_support_desk_app(array $d) {
                 </nav>
 
                 <div class="sd-rail-foot">
+                    <?php $logout_dest = add_query_arg('redirect_to', ms_support_desk_url(), function_exists('wc_get_page_permalink') ? wc_get_page_permalink('myaccount') : home_url('/moyat-profil/')); ?>
                     <div class="sd-user"><?php echo esc_html($d['staff_lbl']); ?></div>
                     <a class="sd-rail-link" href="<?php echo esc_url(home_url('/admin-portal/')); ?>"><span>Клубен админ панел</span><span>↗</span></a>
                     <a class="sd-rail-link" href="<?php echo esc_url(home_url('/')); ?>"><span>Към сайта marevstars.com</span><span>↗</span></a>
-                    <a class="sd-rail-link" href="<?php echo esc_url(wp_logout_url(ms_support_desk_url())); ?>"><span>Изход</span><span>→</span></a>
+                    <a class="sd-rail-link" href="<?php echo esc_url(wp_logout_url($logout_dest)); ?>"><span>Изход</span><span>→</span></a>
                 </div>
             </aside>
 
