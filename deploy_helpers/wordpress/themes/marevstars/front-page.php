@@ -210,6 +210,15 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
                     <p><?php echo $is_en ? 'Primary-school PE teacher at Dobri Chintulov School (Varna), Varna Cup medalist coach and former BFU regional referee.' : 'Учител по ФВС в ОУ „Добри Чинтулов“ (Варна), треньор на ученически отбори с призови места в „Купа Варна“ и бивш съдия на БФС.'; ?></p>
                 </div>
             </article>
+            <article class="coach-card">
+                <img class="coach-image" src="<?php echo esc_url($assets . '/luben.jpg'); ?>" alt="<?php echo esc_attr($is_en ? 'Lyuben Lyubenov' : 'Любен Любенов'); ?>" width="560" height="434" loading="lazy" decoding="async">
+                <div class="coach-copy">
+                    <p class="eyebrow"><?php echo $is_en ? 'Coach' : 'Треньор'; ?></p>
+                    <h3><?php echo $is_en ? 'Lyuben Lyubenov' : 'Любен Любенов'; ?></h3>
+                    <p class="coach-highlight"><?php echo $is_en ? 'Former Chernomorets Balchik Midfielder' : 'Екс полузащитник на „Черноморец“ (Балчик)'; ?></p>
+                    <p><?php echo $is_en ? 'Former Chernomorets Balchik midfielder in Bulgaria’s Second League, now coaching children and youth players at Marev Stars.' : 'Бивш полузащитник на „Черноморец“ (Балчик) във Втора лига, работещ за развитието на децата и юношите в клуба.'; ?></p>
+                </div>
+            </article>
         </div>
     </div>
 </section>

@@ -624,6 +624,17 @@ add_shortcode('marevstars_coaches', function () {
                 ? 'Yonko Penev is a Physical Education and Sports teacher at Dobri Chintulov Primary School in Varna, working daily with children in primary grades. He leads and prepares the school’s youth football squads for municipal competitions, winning bronze medals and top-three finishes in the Varna Cup school games. Alongside his teaching and youth coaching, he spent years officiating matches in Bulgaria’s North-East Third League, regional divisions, and youth championships as a referee under the Varna Zonal Council of the BFU.'
                 : 'Йонко Пенев е учител по физическо възпитание и спорт в начален етап на ОУ „Добри Чинтулов“ – Варна, където ежедневно работи с деца от I до IV клас. Подготвя и ръководи училищните отбори по футбол (II–IV клас) в Ученическите игри, с които печели трети места и бронзови медали на градските турнири за „Купа Варна“. Успоредно с педагогическата дейност има дългогодишен опит като футболен съдия към Зоналния съвет на БФС – Варна с наряди в Североизточната Трета лига, областните групи и детско-юношеските първенства.',
         ],
+        [
+            'img'  => 'luben.jpg',
+            'name' => $en ? 'Lyuben Lyubenov' : 'Любен Любенов',
+            'role' => $en ? 'Coach' : 'Треньор',
+            'hi'   => $en ? 'Former Chernomorets Balchik Midfielder' : 'Екс полузащитник на „Черноморец“ (Балчик)',
+            'tags' => $en ? ['Chernomorets Balchik', 'Second League 2018-2020', 'Midfielder'] : ['„Черноморец“ (Балчик)', 'Втора лига 2018-2020', 'Полузащитник'],
+            'sum'  => $en ? 'Former Chernomorets Balchik Second League midfielder working with Marev Stars FC youth players.' : 'Бивш полузащитник на ФК „Черноморец“ (Балчик) във Втора лига, работещ с децата и юношите в клуба.',
+            'bio'  => $en
+                ? 'Lyuben Lazarov Lyubenov was born on 4 December 2000 and played as a midfielder. At senior level he joined FC Chernomorets Balchik in early 2019 and was part of the squad in Bulgaria’s Second Professional League during the 2018/2019 and 2019/2020 seasons. After finishing his active playing career, he turned to coaching and joined Marev Stars FC (Varna), working on the development of the club’s children and youth players.'
+                : 'Любен Лазаров Любенов е роден на 4 декември 2000 г. и играе като полузащитник. В мъжкия футбол се присъединява към състава на ФК „Черноморец“ (Балчик) в началото на 2019 г. и е част от отбора във Втора професионална лига през сезоните 2018/2019 и 2019/2020. След приключване на активната си състезателна кариера се насочва към треньорската професия и става част от екипа на ФК „Марев Старс“ (Варна), където работи за развитието на децата и юношите в клуба.',
+        ],
     ];
     ob_start();
     ?>
