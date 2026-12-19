@@ -1103,51 +1103,65 @@ add_filter('woocommerce_email_enabled_new_order', function ($enabled, $order) {
     return $enabled;
 }, 10, 2);
 
+/* Automatically link any order to its parent WordPress account by billing email */
+function ms_auto_link_order_to_customer($order_id): void {
+    if (!function_exists('wc_get_order')) {
+        return;
+    }
+    $order = wc_get_order($order_id);
+    if (!$order || !is_object($order)) {
+        return;
+    }
+    if ((int) $order->get_customer_id() <= 0 && $order->get_billing_email()) {
+        $u = get_user_by('email', $order->get_billing_email());
+        if ($u) {
+            $order->set_customer_id((int) $u->ID);
+            $order->save();
+        }
+    }
+}
+add_action('woocommerce_checkout_order_created', 'ms_auto_link_order_to_customer', 20);
+add_action('woocommerce_process_shop_order_meta', 'ms_auto_link_order_to_customer', 30);
+add_action('woocommerce_order_status_changed', function ($order_id) {
+    ms_auto_link_order_to_customer($order_id);
+}, 15);
+
 /* Order Actions Dropdown (Поръчка действия) */
 add_filter('woocommerce_order_actions', function ($actions) {
-    unset($actions['regenerate_download_permissions'], $actions['send_order_details']);
+    unset($actions['regenerate_download_permissions'], $actions['send_order_details'], $actions['send_order_details_admin']);
     foreach (array_keys($actions) as $k) {
         if (stripos($k, 'nashenski') !== false || stripos($k, 'invoice') !== false || stripos($k, 'pdf') !== false || stripos($k, 'translit') !== false) {
             unset($actions[$k]);
         }
     }
-    $actions['ms_send_customer_bundle']  = 'Изпрати имейл до клиента (данни, бон PDF и товарителница)';
+    $actions['ms_send_club_notice']      = 'Изпрати известие за поръчката до клуба (данни и бон PDF)';
+    $actions['ms_mark_in_delivery']      = 'Смени статус -> В процес на доставка + изпрати имейл (PDF, данни, товарителница)';
+    $actions['ms_mark_ready_pickup']     = 'Смени статус -> Очаква да се вземе + изпрати имейл (PDF и данни)';
+    $actions['ms_mark_completed_email']  = 'Смени статус -> Завършена + изпрати имейл (PDF и данни)';
     $actions['ms_send_pickup_reminder']  = 'Изпрати напомняне: поръчката чака получаване';
     $actions['ms_send_unpaid_reminder']  = 'Изпрати напомняне за неплатена поръчка';
-    $actions['ms_mark_in_delivery']      = 'Смени статус -> В процес на доставка + изпрати имейл';
-    $actions['ms_mark_ready_pickup']     = 'Смени статус -> Очаква да се вземе + изпрати имейл';
-    $actions['ms_mark_completed_email']  = 'Смени статус -> Завършена + изпрати потвърждение и PDF';
-    $actions['ms_sync_member_portal']    = 'Обнови статуса в профила на родителя';
-    $actions['send_order_details_admin'] = 'Изпрати известие за поръчката до клуба';
     return $actions;
 }, 999);
 
-add_action('woocommerce_order_action_send_order_details_admin', function ($order) {
-    if ($order && is_object($order)) {
-        ms_set_order_admin_notice('success', 'Известието за поръчка #' . $order->get_order_number() . ' беше изпратено до имейла на клуба.');
-    }
-}, 20);
-
-add_action('woocommerce_order_action_ms_send_customer_bundle', function ($order) {
-    if (!$order || !is_object($order)) {
+add_action('woocommerce_order_action_ms_send_club_notice', function ($order) {
+    if (!$order || !is_object($order) || !function_exists('WC')) {
         return;
     }
-    $info = ms_get_order_shipping_info($order);
     $pdf  = ms_generate_order_receipt_pdf((int) $order->get_id(), true);
     $rno  = ms_ensure_receipt_number($order);
-    $ok   = ms_send_customer_status_notice($order->get_id(), $order->get_status(), true);
+    $num  = $order->get_order_number();
+    $to   = 'support@marevstars.com';
+    $att  = ($pdf !== '' && file_exists($pdf)) ? [$pdf] : [];
+    $subj = 'Клубно известие: Поръчка #' . $num . ' (' . $rno . ')';
+    $head = 'Данни за поръчка #' . $num . ' · ' . $rno;
+    $mailer  = WC()->mailer();
+    $wrapped = $mailer->wrap_message($head, ms_render_receipt_email_card($order, $order->get_status(), false));
+    $ok      = (bool) $mailer->send($to, $subj, $wrapped, "Content-Type: text/html; charset=UTF-8\r\n", $att);
     if ($ok) {
-        $extras = ['Бон ' . $rno . ($pdf !== '' ? ' (PDF прикачен)' : '')];
-        if ($info['waybill'] !== '') {
-            $extras[] = 'Товарителница ' . $info['waybill'];
-        }
-        $order->add_order_note('Изпратен пълен имейл до ' . $order->get_billing_email() . ' (' . implode(', ', $extras) . ').');
-        ms_set_order_admin_notice(
-            $pdf !== '' ? 'success' : 'warning',
-            'Имейлът за поръчка #' . $order->get_order_number() . ' беше изпратен до ' . $order->get_billing_email() . ' (' . implode(', ', $extras) . ').'
-        );
+        $order->add_order_note('Изпратено клубно известие с данни и бон ' . $rno . ($pdf !== '' ? ' (PDF прикачен)' : '') . ' до ' . $to . '.');
+        ms_set_order_admin_notice('success', 'Известието с данни и Електронен бон ' . $rno . ($pdf !== '' ? ' (PDF)' : '') . ' беше изпратено до клуба (' . $to . ').');
     } else {
-        ms_set_order_admin_notice('error', 'Неуспешно изпращане: проверете дали клиентът има валиден имейл адрес.');
+        ms_set_order_admin_notice('error', 'Неуспешно изпращане до клуба (' . $to . ').');
     }
 });
 
@@ -1221,19 +1235,3 @@ add_action('woocommerce_order_action_ms_mark_completed_email', function ($order)
     ms_set_order_admin_notice('success', 'Поръчката е отбелязана като „Завършена“ и електронният бон беше изпратен по имейл.');
 });
 
-add_action('woocommerce_order_action_ms_sync_member_portal', function ($order) {
-    if (!$order || !is_object($order)) {
-        return;
-    }
-    $uid = (int) $order->get_customer_id();
-    if ($uid <= 0 && $order->get_billing_email()) {
-        $u = get_user_by('email', $order->get_billing_email());
-        if ($u) {
-            $order->set_customer_id($u->ID);
-            $uid = (int) $u->ID;
-        }
-    }
-    $order->save();
-    $order->add_order_note('Синхронизирано към профила на клиента (Потребител #' . $uid . ', Статус: ' . $order->get_status() . ').');
-    ms_set_order_admin_notice('success', 'Данните на поръчка #' . $order->get_order_number() . ' са обновени и свързани с профила на клиента (#' . $uid . ').');
-});
