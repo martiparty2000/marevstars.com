@@ -32,8 +32,66 @@ add_action('wp_enqueue_scripts', function () {
         [],
         null
     );
-    wp_enqueue_style('marevstars-style', get_stylesheet_uri(), ['marevstars-fonts'], (string) filemtime(get_stylesheet_directory() . '/style.css'));
+    wp_enqueue_style('marevstars-style', get_stylesheet_uri(), [], (string) filemtime(get_stylesheet_directory() . '/style.css'));
 });
+
+/* Load Google Fonts non-blocking & add preconnect + hero LCP preload */
+add_filter('style_loader_tag', function ($html, $handle, $href) {
+    if ($handle === 'marevstars-fonts') {
+        $safe = esc_url($href);
+        return '<link rel="stylesheet" href="' . $safe . '" media="print" onload="this.media=\'all\'">' . "\n"
+            . '<noscript><link rel="stylesheet" href="' . $safe . '"></noscript>' . "\n";
+    }
+    return $html;
+}, 10, 3);
+
+add_action('wp_head', function () {
+    echo '<link rel="preconnect" href="https://fonts.googleapis.com">' . "\n";
+    echo '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' . "\n";
+    if (is_front_page()) {
+        $assets = get_template_directory_uri() . '/assets';
+        echo '<link rel="preload" as="image" href="' . esc_url($assets . '/privateteren.jpg') . '" fetchpriority="high">' . "\n";
+        echo '<link rel="preload" as="image" href="' . esc_url($assets . '/logo-hero.png') . '" fetchpriority="high">' . "\n";
+    }
+}, 1);
+
+/* Strip legacy WP emojis and unused WooCommerce/jQuery assets on public non-shop pages */
+add_action('init', function () {
+    if (!is_admin()) {
+        remove_action('wp_head', 'print_emoji_detection_script', 7);
+        remove_action('wp_print_styles', 'print_emoji_styles');
+        add_filter('emoji_svg_url', '__return_false');
+    }
+});
+
+add_action('wp_enqueue_scripts', function () {
+    if (is_admin() || (function_exists('ms_is_support_desk_request') && ms_is_support_desk_request())) {
+        return;
+    }
+    $is_wc = function_exists('is_woocommerce') && (is_woocommerce() || is_cart() || is_checkout() || is_account_page());
+    if ($is_wc || is_page(['admin-portal', 'admin-panel'])) {
+        return;
+    }
+    foreach ([
+        'woocommerce-general', 'woocommerce-layout', 'woocommerce-smallscreen', 'woocommerce-inline',
+        'wc-blocks-style', 'wc-blocks-packages-style', 'brands-styles',
+    ] as $st) {
+        wp_dequeue_style($st);
+        wp_deregister_style($st);
+    }
+    foreach ([
+        'wc-order-attribution', 'sourcebuster-js', 'wc-cart-fragments', 'woocommerce',
+        'jquery-blockui', 'js-cookie', 'jquery-migrate',
+    ] as $sc) {
+        wp_dequeue_script($sc);
+        wp_deregister_script($sc);
+    }
+    if (!is_user_logged_in()) {
+        wp_dequeue_script('jquery');
+        wp_dequeue_script('jquery-core');
+        wp_dequeue_style('wp-block-library');
+    }
+}, 99);
 
 /* Custom Post Type: Players (Играчи) with # / Position / Age Group */
 add_action('init', function () {
@@ -407,7 +465,7 @@ add_shortcode('marevstars_schedule', function () {
 
     <section class="private-panel">
         <div class="private-panel-media">
-            <img src="<?php echo esc_url($assets . '/privateteren.png'); ?>" alt="Игрище на ул. Фернандо Магелан" loading="lazy">
+            <img src="<?php echo esc_url($assets . '/privateteren.jpg'); ?>" alt="Игрище на ул. Фернандо Магелан" width="1202" height="501" loading="lazy" decoding="async">
         </div>
         <div class="private-panel-body">
             <p class="eyebrow"><?php echo $en ? '1-on-1 · By appointment' : '1 на 1 · По предварителна уговорка'; ?></p>
@@ -492,7 +550,7 @@ add_shortcode('marevstars_coaches', function () {
     $assets = get_template_directory_uri() . '/assets';
     $coaches = [
         [
-            'img'  => 'todor.png',
+            'img'  => 'todor.jpg',
             'name' => $en ? 'Todor Marev' : 'Тодор Марев',
             'role' => $en ? 'Senior Coach' : 'Старши треньор',
             'hi'   => $en ? '530 appearances for Cherno More · Club all-time record' : '530 мача за ПФК „Черно море“ · №1 в историята на клуба',
@@ -503,7 +561,7 @@ add_shortcode('marevstars_coaches', function () {
                 : 'Тодор Бойчев Марев е легендарен български футболист и защитник, рекордьор по участия за ПФК „Черно море“ (Варна) в А група с 422 мача. Роден е през 1953 г. и преминава през всички формации на „моряците“, като дебютира за мъжкия отбор през 1972 г. Изиграва общо 530 официални срещи за клуба, което е национален рекорд за мачове с един екип. В националния отбор на България записва 16 участия за „А“ тима и 36 за юношеските и младежки формации. Носител е на наградата „Футболист на Варна“ в три поредни сезона (1976, 1977, 1978). След края на състезателната си кариера се отдава на треньорска дейност в школата на „Черно море“ и успешно води дамския отбор „Грандхотел Варна“ до две шампионски титли.',
         ],
         [
-            'img'  => 'marev.png',
+            'img'  => 'marev.jpg',
             'name' => $en ? 'Blagovest Marev' : 'Благовест Марев',
             'role' => $en ? 'Head Coach' : 'Главен треньор',
             'hi'   => $en ? 'Maltese Champion & Bulgaria Futsal International' : 'Шампион на Малта и национал по футзал',
@@ -514,7 +572,7 @@ add_shortcode('marevstars_coaches', function () {
                 : 'Благовест Тодоров Марев е роден на 21 април 1983 г. в град Варна. Юноша е на ПФК „Черно море“ (Варна), след което преминава през клубовете „Добруджа“ и „Калиакра“. От 2007 до 2009 г. е част от един от водещите български отбори по футзал - МФК „Варна“. През 2009-2010 г. се състезава за хърватския „Битумина“, а след завръщането си в България играе последователно за „Гранд Про“, МФК „Варна“ и „Одесос Хидроремонт“. През 2013 г. преминава в малтийския „Хибърниънс“, с който става шампион на Малта. С него са свързани и едни от най-големите успехи на националния ни отбор по футзал.',
         ],
         [
-            'img'  => 'radev.png',
+            'img'  => 'radev.jpg',
             'name' => $en ? 'Yordan Radev' : 'Йордан Радев',
             'role' => $en ? 'Coach' : 'Треньор',
             'hi'   => $en ? 'Bulgarian U19 Champion & Cherno More Captain (2018)' : 'Шампион на България U19 и капитан на „Черно море“ (2018)',
@@ -644,7 +702,7 @@ add_shortcode('marevstars_contact', function () {
 
         <article class="contact-panel contact-panel-pitches">
             <div class="contact-pitch-media">
-                <img src="<?php echo esc_url($assets . '/privateteren.png'); ?>" alt="Футболно игрище във Варна" loading="lazy">
+                <img src="<?php echo esc_url($assets . '/privateteren.jpg'); ?>" alt="Футболно игрище във Варна" width="1202" height="501" loading="lazy" decoding="async">
             </div>
             <div class="contact-pitches-body">
                 <p class="eyebrow"><?php echo $en ? 'Training locations' : 'Тренировъчни бази'; ?></p>

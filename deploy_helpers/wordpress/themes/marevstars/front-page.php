@@ -44,7 +44,7 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
         </div>
         <div class="hero-crest-stage" aria-hidden="true">
             <div class="crest-frame">
-                <img src="<?php echo esc_url($assets . '/logo.png'); ?>" alt="ФК Марев Старс" width="210" height="210">
+                <img src="<?php echo esc_url($assets . '/logo-hero.png'); ?>" alt="ФК Марев Старс" width="185" height="185" fetchpriority="high" decoding="async">
             </div>
         </div>
     </div>
@@ -139,7 +139,7 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
 <section class="band" aria-labelledby="pitches-title">
     <div class="wrap pitch-showcase">
         <figure class="pitch-photo">
-            <img src="<?php echo esc_url($assets . '/privateteren.png'); ?>" alt="<?php echo esc_attr($is_en ? 'Marev Stars FC training pitch on ul. Fernando Magellan, Varna' : 'Игрището на ул. Фернандо Магелан във Варна'); ?>" loading="lazy">
+            <img src="<?php echo esc_url($assets . '/privateteren.jpg'); ?>" alt="<?php echo esc_attr($is_en ? 'Marev Stars FC training pitch on ul. Fernando Magellan, Varna' : 'Игрището на ул. Фернандо Магелан във Варна'); ?>" width="1202" height="501" loading="lazy" decoding="async">
             <figcaption><?php echo $is_en ? 'ul. “Fernando Magellan”, Varna - individual training pitch' : 'ул. „Фернандо Магелан“, Варна - терен за индивидуални тренировки'; ?></figcaption>
         </figure>
         <div class="pitch-copy">
@@ -175,7 +175,7 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
         </div>
         <div class="coach-grid">
             <article class="coach-card">
-                <img class="coach-image" src="<?php echo esc_url($assets . '/todor.png'); ?>" alt="<?php echo esc_attr($is_en ? 'Todor Marev' : 'Тодор Марев'); ?>" loading="lazy">
+                <img class="coach-image" src="<?php echo esc_url($assets . '/todor.jpg'); ?>" alt="<?php echo esc_attr($is_en ? 'Todor Marev' : 'Тодор Марев'); ?>" width="531" height="375" loading="lazy" decoding="async">
                 <div class="coach-copy">
                     <p class="eyebrow"><?php echo $is_en ? 'Senior Coach' : 'Старши треньор'; ?></p>
                     <h3><?php echo $is_en ? 'Todor Marev' : 'Тодор Марев'; ?></h3>
@@ -184,7 +184,7 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
                 </div>
             </article>
             <article class="coach-card">
-                <img class="coach-image" src="<?php echo esc_url($assets . '/marev.png'); ?>" alt="<?php echo esc_attr($is_en ? 'Blagovest Marev' : 'Благовест Марев'); ?>" loading="lazy">
+                <img class="coach-image" src="<?php echo esc_url($assets . '/marev.jpg'); ?>" alt="<?php echo esc_attr($is_en ? 'Blagovest Marev' : 'Благовест Марев'); ?>" width="760" height="475" loading="lazy" decoding="async">
                 <div class="coach-copy">
                     <p class="eyebrow"><?php echo $is_en ? 'Head Coach' : 'Главен треньор'; ?></p>
                     <h3><?php echo $is_en ? 'Blagovest Marev' : 'Благовест Марев'; ?></h3>
@@ -193,7 +193,7 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
                 </div>
             </article>
             <article class="coach-card">
-                <img class="coach-image" src="<?php echo esc_url($assets . '/radev.png'); ?>" alt="<?php echo esc_attr($is_en ? 'Yordan Radev' : 'Йордан Радев'); ?>" loading="lazy">
+                <img class="coach-image" src="<?php echo esc_url($assets . '/radev.jpg'); ?>" alt="<?php echo esc_attr($is_en ? 'Yordan Radev' : 'Йордан Радев'); ?>" width="740" height="987" loading="lazy" decoding="async">
                 <div class="coach-copy">
                     <p class="eyebrow"><?php echo $is_en ? 'Coach' : 'Треньор'; ?></p>
                     <h3><?php echo $is_en ? 'Yordan Radev' : 'Йордан Радев'; ?></h3>

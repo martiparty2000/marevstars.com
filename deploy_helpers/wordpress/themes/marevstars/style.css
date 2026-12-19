@@ -203,7 +203,7 @@ h3 { font-size: 1.35rem; font-weight: 700; }
   background-color: #071726;
   background-image:
     linear-gradient(100deg, rgba(6, 19, 31, .95) 0%, rgba(8, 27, 44, .88) 56%, rgba(10, 32, 52, .74) 100%),
-    url('assets/privateteren.png');
+    url('assets/privateteren.jpg');
   background-size: cover;
   background-position: center 48%;
   border-bottom: 1px solid #1b3851;
@@ -302,7 +302,7 @@ h3 { font-size: 1.35rem; font-weight: 700; }
   border-top: 2px solid var(--pitch);
   background:
     linear-gradient(102deg, rgba(6, 20, 33, .95) 0%, rgba(9, 28, 44, .88) 56%, rgba(11, 35, 53, .72) 100%),
-    url('assets/privateteren.png') center / cover no-repeat;
+    url('assets/privateteren.jpg') center / cover no-repeat;
 }
 .section-heading {
   display: flex;
@@ -585,7 +585,7 @@ h3 { font-size: 1.35rem; font-weight: 700; }
   flex-wrap: wrap;
   background:
     linear-gradient(102deg, rgba(6, 20, 33, .95) 0%, rgba(9, 28, 44, .88) 58%, rgba(11, 35, 53, .74) 100%),
-    url('assets/privateteren.png') center / cover no-repeat;
+    url('assets/privateteren.jpg') center / cover no-repeat;
 }
 
 .news-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
@@ -1500,7 +1500,7 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
   .woocommerce-MyAccount-navigation, .woocommerce-MyAccount-content,
   .woocommerce-cart form.woocommerce-cart-form, .woocommerce-cart .cart-collaterals,
   .woocommerce-checkout .col2-set, .woocommerce-checkout #order_review_heading, .woocommerce-checkout #order_review { grid-column: 1 !important; grid-row: auto !important; }
-  .hero-crest-stage { justify-content: flex-start; margin-top: 6px; }
+  .hero-crest-stage { justify-content: flex-start; margin-top: 6px; min-height: 170px; }
   .crest-frame { width: 170px; height: 170px; padding: 0; }
   .crest-frame img { width: 106px; height: 106px; }
   .hero-strip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -23,7 +23,7 @@ if (!$thumb_url && $yt_id !== '') {
     $thumb_url = 'https://i.ytimg.com/vi/' . rawurlencode($yt_id) . '/hqdefault.jpg';
 }
 if (!$thumb_url) {
-    $thumb_url = $fallback ? ($assets . '/' . ltrim($fallback, '/')) : ($assets . '/privateteren.png');
+    $thumb_url = $fallback ? ($assets . '/' . ltrim($fallback, '/')) : ($assets . '/privateteren.jpg');
 }
 
 // Show summary text only if it adds context beyond the title
@@ -49,7 +49,7 @@ if ($raw_body !== '') {
 
     <div class="ms-news-head">
         <div class="ms-news-author">
-            <img class="ms-news-avatar" src="<?php echo esc_url($assets . '/logo.png'); ?>" alt="ФК Марев Старс" width="32" height="32" loading="lazy">
+            <img class="ms-news-avatar" src="<?php echo esc_url($assets . '/logo-sm.png'); ?>" alt="ФК Марев Старс" width="32" height="32" loading="lazy" decoding="async">
             <div class="ms-news-author-meta">
                 <strong><?php echo $is_en ? 'Marev Stars FC' : 'ФК Марев Старс'; ?></strong>
                 <time datetime="<?php echo esc_attr(get_the_date('c')); ?>"><?php echo esc_html(get_the_date('d.m.Y')); ?></time>
@@ -74,11 +74,11 @@ if ($raw_body !== '') {
     <div class="ms-news-foot">
         <a class="text-link" href="<?php the_permalink(); ?>"><?php echo $is_video ? ($is_en ? 'Watch / Details' : 'Отвори') : ($is_en ? 'Read more' : 'Прочети'); ?> →</a>
         <?php if ($yt_url !== '') : ?>
-            <a class="ms-fb-link-btn" href="<?php echo esc_url($yt_url); ?>" target="_blank" rel="noopener noreferrer">
-                <?php echo $is_en ? 'YouTube' : 'YouTube'; ?> ↗
+            <a class="ms-fb-link-btn" href="<?php echo esc_url($yt_url); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr(($is_en ? 'Watch on YouTube: ' : 'Гледай в YouTube: ') . $title); ?>">
+                YouTube ↗
             </a>
         <?php elseif ($fb_url !== '') : ?>
-            <a class="ms-fb-link-btn" href="<?php echo esc_url($fb_url); ?>" target="_blank" rel="noopener noreferrer">
+            <a class="ms-fb-link-btn" href="<?php echo esc_url($fb_url); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr(($is_en ? 'View Facebook post: ' : 'Виж във Facebook: ') . $title); ?>">
                 <?php echo $is_en ? 'Facebook post' : 'Виж във Facebook'; ?> ↗
             </a>
         <?php endif; ?>

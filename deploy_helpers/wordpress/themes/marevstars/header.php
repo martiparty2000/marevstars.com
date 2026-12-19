@@ -25,7 +25,7 @@ $account_url = function_exists('wc_get_page_permalink') ? wc_get_page_permalink(
     </div>
     <nav class="site-nav" aria-label="Main navigation">
         <a class="logo-wrap" href="<?php echo esc_url(home_url('/')); ?>">
-            <img src="<?php echo esc_url($assets . '/logo.png'); ?>" alt="ФК Марев Старс" class="logo-img" width="46" height="46">
+            <img src="<?php echo esc_url($assets . '/logo-sm.png'); ?>" alt="ФК Марев Старс" class="logo-img" width="46" height="46" decoding="async">
             <span class="logo-text">
                 <?php echo $en ? 'MAREV STARS FC' : 'ФК МАРЕВ СТАРС'; ?>
                 <small><?php echo $en ? 'FOOTBALL ACADEMY · VARNA' : 'ФУТБОЛНА ШКОЛА · ВАРНА'; ?></small>
