@@ -9,7 +9,9 @@ $account_url = function_exists('wc_get_page_permalink') ? wc_get_page_permalink(
 <head>
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/png" href="<?php echo esc_url($assets . '/favicon.ico.png'); ?>">
+    <link rel="icon" type="image/png" sizes="192x192" href="<?php echo esc_url($assets . '/favicon-dark.png'); ?>">
+    <link rel="shortcut icon" type="image/png" href="<?php echo esc_url($assets . '/favicon-dark.png'); ?>">
+    <link rel="apple-touch-icon" href="<?php echo esc_url($assets . '/favicon-dark.png'); ?>">
     <?php wp_head(); ?>
 </head>
 <body <?php body_class(); ?>>

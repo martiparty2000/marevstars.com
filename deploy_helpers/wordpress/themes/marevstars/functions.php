@@ -1932,6 +1932,14 @@ add_action('template_redirect', function () {
     }
 }, 1);
 
+/* Ensure WordPress /favicon.ico & Site Icon always use the solid dark 192x192 crest */
+add_filter('get_site_icon_url', function ($url, $size = 512, $blog_id = 0) {
+    return get_template_directory_uri() . '/assets/favicon-dark.png';
+}, 99, 3);
+add_filter('site_icon_meta_tags', function () {
+    return [];
+}, 99);
+
 /* SEO Meta Description, OpenGraph Preview & Schema.org SportsClub Structured Data for Google Search */
 add_action('wp_head', function () {
     $en     = (function_exists('marevstars_lang') && marevstars_lang() === 'en');
