@@ -446,6 +446,7 @@ function ms_render_support_desk_app(array $d) {
         </style>
     </head>
     <body>
+    <!--email_off-->
         <div class="sd-app">
             <aside class="sd-rail">
                 <a class="sd-brand" href="<?php echo esc_url(ms_support_desk_url()); ?>">
@@ -702,6 +703,19 @@ function ms_render_support_desk_app(array $d) {
           var lastSig = <?php echo wp_json_encode((string) ($init_snap['inbox_sig'] ?? '')); ?>;
           var isRefreshing = false;
 
+          function decodeCfEmails(root){
+            if (!root) return;
+            root.querySelectorAll('[data-cfemail]').forEach(function(el){
+              var hex = el.getAttribute('data-cfemail') || '';
+              if (hex.length < 4) return;
+              var key = parseInt(hex.substr(0, 2), 16), out = '';
+              for (var i = 2; i < hex.length; i += 2) {
+                out += String.fromCharCode(parseInt(hex.substr(i, 2), 16) ^ key);
+              }
+              el.replaceWith(document.createTextNode(out));
+            });
+          }
+
           function refreshDeskDom(){
             if (isRefreshing) return;
             var activeReply = document.getElementById('sd-reply-ta');
@@ -719,6 +733,7 @@ function ms_render_support_desk_app(array $d) {
                 var curList = document.getElementById('sd-threads-box');
                 var newList = doc.getElementById('sd-threads-box');
                 if (curList && newList) {
+                  decodeCfEmails(newList);
                   curList.innerHTML = newList.innerHTML;
                   applySearchFilter();
                 }
@@ -726,6 +741,7 @@ function ms_render_support_desk_app(array $d) {
                   var curStage = document.getElementById('sd-stage-zone');
                   var newStage = doc.getElementById('sd-stage-zone');
                   if (curStage && newStage) {
+                    decodeCfEmails(newStage);
                     curStage.innerHTML = newStage.innerHTML;
                     bindStage();
                   }
@@ -733,6 +749,7 @@ function ms_render_support_desk_app(array $d) {
                   var curMsg = document.getElementById('sd-thread-scroll');
                   var newMsg = doc.getElementById('sd-thread-scroll');
                   if (curMsg && newMsg) {
+                    decodeCfEmails(newMsg);
                     curMsg.innerHTML = newMsg.innerHTML;
                     curMsg.scrollTop = curMsg.scrollHeight;
                   }
@@ -770,6 +787,7 @@ function ms_render_support_desk_app(array $d) {
           });
         })();
         </script>
+    <!--/email_off-->
     </body>
     </html>
     <?php
