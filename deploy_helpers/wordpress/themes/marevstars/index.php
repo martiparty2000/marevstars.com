@@ -32,7 +32,6 @@ $news_base = home_url($is_en ? '/en/news/' : '/novini/');
             <a class="ms-subtab <?php echo $src === '' ? 'is-active' : ''; ?>" href="<?php echo esc_url($news_base); ?>"><?php echo $is_en ? 'All' : 'Всички'; ?></a>
             <a class="ms-subtab <?php echo $src === 'facebook' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg('src', 'facebook', $news_base)); ?>">Facebook</a>
             <a class="ms-subtab <?php echo $src === 'youtube' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg('src', 'youtube', $news_base)); ?>">YouTube <?php echo $is_en ? 'Videos' : 'видеа'; ?></a>
-            <a class="ms-subtab <?php echo $src === 'club' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg('src', 'club', $news_base)); ?>"><?php echo $is_en ? 'Academy Notes' : 'От треньорите'; ?></a>
         </div>
         <?php if (have_posts()) : ?>
             <div class="news-grid ms-news-archive-grid">

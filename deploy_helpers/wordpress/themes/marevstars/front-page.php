@@ -139,8 +139,8 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
 <section class="band" aria-labelledby="pitches-title">
     <div class="wrap pitch-showcase">
         <figure class="pitch-photo">
-            <img src="<?php echo esc_url($assets . '/fb-2026-12-14.jpg'); ?>" alt="<?php echo esc_attr($is_en ? 'Marev Stars FC youth team and coach on the pitch in Varna' : 'Отборът на ФК Марев Старс на терена във Варна'); ?>" loading="lazy">
-            <figcaption><?php echo $is_en ? 'Marev Stars FC academy team with coach after matches in Varna' : 'Състезателите на ФК Марев Старс след мач във Варна'; ?></figcaption>
+            <img src="<?php echo esc_url($assets . '/privateteren.png'); ?>" alt="<?php echo esc_attr($is_en ? 'Marev Stars FC training pitch on ul. Fernando Magellan, Varna' : 'Игрището на ул. Фернандо Магелан във Варна'); ?>" loading="lazy">
+            <figcaption><?php echo $is_en ? 'ul. “Fernando Magellan”, Varna - individual training pitch' : 'ул. „Фернандо Магелан“, Варна - терен за индивидуални тренировки'; ?></figcaption>
         </figure>
         <div class="pitch-copy">
             <h2 id="pitches-title"><?php echo $is_en ? 'How to join &amp; what to bring' : 'Как да се запишете'; ?></h2>

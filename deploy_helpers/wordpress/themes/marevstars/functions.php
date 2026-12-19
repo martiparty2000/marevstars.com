@@ -2356,11 +2356,6 @@ add_action('pre_get_posts', function ($q) {
             $q->set('meta_query', [['key' => '_ms_fb_url', 'compare' => 'EXISTS']]);
         } elseif ($src === 'youtube') {
             $q->set('meta_query', [['key' => '_ms_yt_id', 'compare' => 'EXISTS']]);
-        } elseif ($src === 'club') {
-            $q->set('meta_query', [
-                ['key' => '_ms_fb_url', 'compare' => 'NOT EXISTS'],
-                ['key' => '_ms_yt_id', 'compare' => 'NOT EXISTS'],
-            ]);
         }
     }
 });

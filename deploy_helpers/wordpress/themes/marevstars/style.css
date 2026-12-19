@@ -73,12 +73,7 @@ h3 { font-size: 1.35rem; font-weight: 700; }
 .logo-img { width: 46px; height: 46px; object-fit: contain; flex-shrink: 0; }
 .logo-text { font-size: 1.15rem; font-weight: 800; letter-spacing: .06em; color: var(--text); white-space: nowrap; }
 .logo-text small { display: block; margin-top: 2px; color: var(--muted); font-size: .58rem; letter-spacing: .16em; font-weight: 600; font-family: 'Inter', sans-serif; }
-.desktop-nav { display: flex; align-items: center; margin-left: 16px; }
-.desktop-nav ul { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-.desktop-nav a { display: inline-flex; align-items: center; padding: 7px 11px; border-radius: 5px; color: #dce6ef; font-size: .85rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
-.desktop-nav a:hover, .desktop-nav li.current-menu-item > a { color: var(--gold); background: rgba(231, 189, 83, .1); }
 .nav-controls { display: flex; align-items: center; gap: 10px; margin-left: auto; flex-wrap: nowrap; }
-.nav-toggle { display: none; }
 .header-pill-btn {
   display: inline-flex;
   align-items: center;
@@ -100,7 +95,7 @@ h3 { font-size: 1.35rem; font-weight: 700; }
 .lang-switch a.is-current, .lang-switch a:hover { background: var(--gold); color: var(--navy); }
 
 .nav-toggle {
-  display: none;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 38px;
@@ -1486,10 +1481,6 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .ms-admin-list-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid #1e3a52; border-radius: 6px; background: #081827; }
 
 /* Responsive Breakpoints */
-@media (max-width: 1120px) {
-  .desktop-nav { display: none; }
-  .nav-toggle { display: inline-flex; }
-}
 @media (max-width: 1020px) {
   .match-strip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

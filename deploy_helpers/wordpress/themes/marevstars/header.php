@@ -29,15 +29,6 @@ $account_url = function_exists('wc_get_page_permalink') ? wc_get_page_permalink(
                 <small><?php echo $en ? 'FOOTBALL ACADEMY · VARNA' : 'ФУТБОЛНА ШКОЛА · ВАРНА'; ?></small>
             </span>
         </a>
-        <div class="desktop-nav" aria-label="<?php echo $en ? 'Desktop navigation' : 'Навигация'; ?>">
-            <?php
-            wp_nav_menu([
-                'theme_location' => 'primary',
-                'container'      => false,
-                'fallback_cb'    => false,
-            ]);
-            ?>
-        </div>
         <div class="nav-controls">
             <a class="header-pill-btn" href="<?php echo esc_url($account_url); ?>">
                 <?php echo is_user_logged_in() ? ($en ? 'Profile' : 'Профил') : ($en ? 'Login' : 'Вход'); ?>
