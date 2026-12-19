@@ -1177,6 +1177,8 @@ function ms_render_support_desk_app(array $d) {
                     $sel_name = ms_decode_mime_header($selected->sender_name) ?: $selected->sender_email;
                     $sel_em_l = strtolower(trim((string) $selected->sender_email));
                     $p_ctx    = $roster['by_email'][$sel_em_l] ?? null;
+                    $ncnt     = count($coach_notes);
+                    $notes_init_open = in_array($notice, ['note_saved', 'note_deleted'], true);
                 ?>
                     <header class="sd-reader-head">
                         <div>
@@ -1206,6 +1208,9 @@ function ms_render_support_desk_app(array $d) {
                             <?php endif; ?>
                         </div>
                         <div class="sd-reader-actions">
+                            <button type="button" class="sd-btn" id="sd-note-toggle" style="<?php echo $ncnt > 0 ? 'border-color:rgba(231,189,83,.65);background:rgba(231,189,83,.14);color:var(--gold-soft);' : ''; ?>">
+                                🔒 Вътрешни бележки (<?php echo $ncnt; ?>)
+                            </button>
                             <form method="post" style="display:flex;gap:8px;margin:0;">
                                 <?php wp_nonce_field('ms_sd_act', 'ms_sd_nonce'); ?>
                                 <input type="hidden" name="ms_sd_action" value="ticket_status">
@@ -1227,16 +1232,13 @@ function ms_render_support_desk_app(array $d) {
                         </div>
                     </header>
 
-                    <section class="sd-notes-board" id="sd-notes-board">
-                        <?php $ncnt = count($coach_notes); ?>
+                    <section class="sd-notes-board" id="sd-notes-board" style="<?php echo $notes_init_open ? '' : 'display:none;'; ?>">
                         <div class="sd-notes-head">
                             <div class="sd-notes-title">
                                 <span>🔒 Вътрешни бележки за треньори (<?php echo $ncnt; ?>)</span>
                                 <small>Видими само за екипа · НЕ се пращат на родителя</small>
                             </div>
-                            <button type="button" class="sd-btn" id="sd-note-toggle" style="padding:5px 11px;font-size:.77rem;border-color:rgba(231,189,83,.55);color:var(--gold);">
-                                + Добави бележка
-                            </button>
+                            <button type="button" class="sd-note-del" id="sd-note-close" title="Скрий бележки" style="font-size:.82rem;">Скрий ✕</button>
                         </div>
                         <?php if (!empty($coach_notes)) : ?>
                             <div class="sd-notes-list">
@@ -1263,7 +1265,7 @@ function ms_render_support_desk_app(array $d) {
                                 <?php endforeach; ?>
                             </div>
                         <?php endif; ?>
-                        <form method="post" class="sd-note-form" id="sd-note-form" style="display:none;">
+                        <form method="post" class="sd-note-form" id="sd-note-form">
                             <?php wp_nonce_field('ms_sd_act', 'ms_sd_nonce'); ?>
                             <input type="hidden" name="ms_sd_action" value="add_note">
                             <input type="hidden" name="ticket_id" value="<?php echo $sel_id; ?>">
@@ -1349,16 +1351,29 @@ function ms_render_support_desk_app(array $d) {
               });
             });
 
-            var noteTgl  = document.getElementById('sd-note-toggle');
-            var noteForm = document.getElementById('sd-note-form');
-            var noteTa   = document.getElementById('sd-note-ta');
-            if (noteTgl && noteForm && !noteTgl.dataset.bound) {
+            var noteTgl   = document.getElementById('sd-note-toggle');
+            var noteClose = document.getElementById('sd-note-close');
+            var noteBoard = document.getElementById('sd-notes-board');
+            var noteTa    = document.getElementById('sd-note-ta');
+            if (typeof window._msNotesOpen === 'undefined') {
+              window._msNotesOpen = !!(noteBoard && noteBoard.style.display !== 'none');
+            } else if (noteBoard) {
+              noteBoard.style.display = window._msNotesOpen ? '' : 'none';
+            }
+            if (noteTgl && noteBoard && !noteTgl.dataset.bound) {
               noteTgl.dataset.bound = '1';
               noteTgl.addEventListener('click', function(){
-                var open = (noteForm.style.display === 'none' || !noteForm.style.display);
-                noteForm.style.display = open ? 'flex' : 'none';
-                noteTgl.textContent = open ? 'Скрий форма' : '+ Добави бележка';
+                var open = (noteBoard.style.display === 'none' || !noteBoard.style.display);
+                window._msNotesOpen = open;
+                noteBoard.style.display = open ? '' : 'none';
                 if (open && noteTa) noteTa.focus();
+              });
+            }
+            if (noteClose && noteBoard && !noteClose.dataset.bound) {
+              noteClose.dataset.bound = '1';
+              noteClose.addEventListener('click', function(){
+                window._msNotesOpen = false;
+                noteBoard.style.display = 'none';
               });
             }
 
