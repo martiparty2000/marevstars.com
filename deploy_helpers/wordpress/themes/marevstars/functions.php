@@ -607,7 +607,8 @@ add_shortcode('marevstars_contact', function () {
                     : 'Обадете се директно, за да изберем групата (7-12 или 13-16 г.) и да уговорим безплатна първа тренировка.'; ?>
             </p>
             <div class="contact-cta-row">
-                <a class="button" href="tel:+359899173417">089 917 3417</a>
+                <a class="button" href="<?php echo esc_url($en ? home_url('/en/free-trial/') : home_url('/probna-trenirovka/')); ?>"><?php echo $en ? 'Book free trial' : 'Заяви пробна тренировка'; ?> →</a>
+                <a class="button button-outline" href="tel:+359899173417">089 917 3417</a>
                 <a class="button button-outline" href="mailto:support@marevstars.com">support@marevstars.com</a>
             </div>
             <dl class="contact-info-list">
@@ -667,6 +668,344 @@ add_shortcode('marevstars_contact', function () {
                 </div>
             </div>
         </article>
+    </section>
+    <?php
+    return ob_get_clean();
+});
+
+/* Handle Free Trial Booking POST -> Create Support Desk Ticket + Send Confirmation Email */
+add_action('template_redirect', function () {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' || empty($_POST['ms_trial_submit'])) {
+        return;
+    }
+    $redir_base = wp_get_referer() ?: home_url('/probna-trenirovka/');
+    if (!isset($_POST['ms_trial_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['ms_trial_nonce'])), 'ms_free_trial_act')) {
+        wp_safe_redirect($redir_base);
+        exit;
+    }
+    $en = (function_exists('marevstars_lang') && marevstars_lang() === 'en');
+
+    // Silent honeypot
+    if (!empty($_POST['ms_hp_web'])) {
+        wp_safe_redirect(add_query_arg('trial_sent', '1', $redir_base));
+        exit;
+    }
+
+    $parent = sanitize_text_field(wp_unslash($_POST['trial_parent'] ?? ''));
+    $phone  = sanitize_text_field(wp_unslash($_POST['trial_phone'] ?? ''));
+    $email  = sanitize_email(wp_unslash($_POST['trial_email'] ?? ''));
+    $child  = sanitize_text_field(wp_unslash($_POST['trial_child'] ?? ''));
+    $group  = sanitize_text_field(wp_unslash($_POST['trial_group'] ?? '7-12'));
+    $day    = sanitize_text_field(wp_unslash($_POST['trial_day'] ?? ''));
+    $note   = sanitize_textarea_field(wp_unslash($_POST['trial_note'] ?? ''));
+    if (!in_array($group, ['7-12', '13-16'], true)) {
+        $group = '7-12';
+    }
+
+    $fail = function ($err_msg) use ($parent, $phone, $email, $child, $group, $day, $note, $redir_base) {
+        $tok = wp_generate_password(12, false, false);
+        set_transient('ms_trial_err_' . $tok, [
+            'msg'    => $err_msg,
+            'parent' => $parent,
+            'phone'  => $phone,
+            'email'  => $email,
+            'child'  => $child,
+            'group'  => $group,
+            'day'    => $day,
+            'note'   => $note,
+        ], 120);
+        wp_safe_redirect(add_query_arg('trial_err', $tok, remove_query_arg('trial_sent', $redir_base)));
+        exit;
+    };
+
+    if ($parent === '' || $phone === '' || !$email || $child === '') {
+        $fail($en ? 'Please fill in all required fields, including a valid email address.' : 'Моля попълнете всички задължителни полета и валиден имейл адрес.');
+    }
+
+    // Rate limit per IP (max 5 submissions per 15 min)
+    $ip_raw  = (string) ($_SERVER['HTTP_CF_CONNECTING_IP'] ?? $_SERVER['REMOTE_ADDR'] ?? '');
+    $rl_key  = 'ms_trial_rl_' . md5($ip_raw);
+    $rl_cnt  = (int) get_transient($rl_key);
+    if ($rl_cnt >= 5) {
+        $fail($en ? 'Too many requests. Please try again in 15 minutes or call 089 917 3417.' : 'Твърде много опити. Опитайте след 15 минути или се обадете на 089 917 3417.');
+    }
+
+    // Verify Cloudflare Turnstile when configured
+    $ts_secret = trim((string) get_option('cfturnstile_secret', ''));
+    $ts_site   = trim((string) get_option('cfturnstile_key', ''));
+    if ($ts_secret !== '' && $ts_site !== '') {
+        $ts_token = sanitize_text_field(wp_unslash($_POST['cf-turnstile-response'] ?? ''));
+        if ($ts_token === '') {
+            $fail($en ? 'Please complete the security check below.' : 'Моля потвърдете защитата срещу ботове.');
+        }
+        $ts_resp = wp_remote_post('https://challenges.cloudflare.com/turnstile/v0/siteverify', [
+            'timeout' => 10,
+            'body'    => [
+                'secret'   => $ts_secret,
+                'response' => $ts_token,
+                'remoteip' => $ip_raw,
+            ],
+        ]);
+        $ts_ok = false;
+        if (!is_wp_error($ts_resp)) {
+            $ts_json = json_decode((string) wp_remote_retrieve_body($ts_resp), true);
+            $ts_ok   = !empty($ts_json['success']);
+        }
+        if (!$ts_ok) {
+            $fail($en ? 'Security check failed. Please try again.' : 'Проверката за сигурност не премина. Моля опитайте отново.');
+        }
+    }
+
+    set_transient($rl_key, $rl_cnt + 1, 900);
+
+    global $wpdb;
+    $t_tickets = $wpdb->prefix . 'ms_support_tickets';
+    $t_msgs    = $wpdb->prefix . 'ms_support_messages';
+    $now       = current_time('mysql');
+
+    $subj = $en
+        ? "Free Trial ({$group} yrs) - {$child}"
+        : "Пробна тренировка ({$group} г.) - {$child}";
+
+    $ticket_body = "Нова онлайн заявка за безплатна пробна тренировка:\n"
+        . "Родител: {$parent}\n"
+        . "Телефон: {$phone}\n"
+        . "Имейл: {$email}\n"
+        . "Дете: {$child}\n"
+        . "Група: {$group} г.\n"
+        . ($day !== '' ? "Предпочитан ден: {$day}\n" : '')
+        . ($note !== '' ? "Бележка: {$note}\n" : '');
+
+    $wpdb->insert($t_tickets, [
+        'sender_name'  => $parent,
+        'sender_email' => $email,
+        'subject'      => mb_substr($subj, 0, 240),
+        'direction'    => 'inbound',
+        'status'       => 'waiting',
+        'created_at'   => $now,
+        'updated_at'   => $now,
+    ]);
+    $new_id = (int) $wpdb->insert_id;
+
+    $wpdb->insert($t_msgs, [
+        'ticket_id'    => $new_id,
+        'author_label' => $parent . ' (' . $phone . ')',
+        'is_staff'     => 0,
+        'body'         => trim($ticket_body),
+        'created_at'   => $now,
+    ]);
+
+    // Send polite automatic confirmation email from support@marevstars.com
+    $conf_body = $en
+        ? "Hello {$parent},\n\nWe received your request (#{$new_id}) for a free first training session for {$child} ({$group} yrs" . ($day ? ", {$day}" : '') . ") at Studentska Sports Ground (Zhechka Karamfilova Pitch), Varna.\n\nOur coaching staff will confirm your slot shortly. If you have any questions, simply reply directly to this email.\n\nBest regards,\nMarev Stars FC"
+        : "Здравейте, {$parent},\n\nПолучихме вашата заявка (#{$new_id}) за безплатна първа тренировка за {$child} (група {$group} г." . ($day ? ", {$day}" : '') . ") на СК „Студентска“ (игрище „Жечка Карамфилова“), Варна.\n\nТреньорът ще потвърди точния час съвсем скоро. Ако имате въпроси, отговорете директно на този имейл.\n\nПоздрави,\nФК Марев Старс";
+    if (function_exists('ms_send_support_email')) {
+        ms_send_support_email($email, "Re: {$subj} [#{$new_id}]", $conf_body);
+    } else {
+        wp_mail($email, "Re: {$subj} [#{$new_id}]", $conf_body);
+    }
+
+    wp_safe_redirect(add_query_arg('trial_sent', (string) $new_id, remove_query_arg('trial_err', $redir_base)));
+    exit;
+}, 5);
+
+/* Shortcode: Free Trial Booking Page [marevstars_free_trial] */
+add_shortcode('marevstars_free_trial', function () {
+    $en      = (function_exists('marevstars_lang') && marevstars_lang() === 'en');
+    $sent_id = isset($_GET['trial_sent']) ? (int) $_GET['trial_sent'] : 0;
+    $err_tok = sanitize_text_field(wp_unslash($_GET['trial_err'] ?? ''));
+    $err_box = $err_tok !== '' ? get_transient('ms_trial_err_' . $err_tok) : null;
+    if (!is_array($err_box)) {
+        $err_box = [];
+    }
+
+    $v_parent = (string) ($err_box['parent'] ?? '');
+    $v_phone  = (string) ($err_box['phone'] ?? '');
+    $v_email  = (string) ($err_box['email'] ?? '');
+    $v_child  = (string) ($err_box['child'] ?? '');
+    $v_group  = (string) ($err_box['group'] ?? '7-12');
+    $v_day    = (string) ($err_box['day'] ?? '');
+    $v_note   = (string) ($err_box['note'] ?? '');
+
+    $ts_site   = trim((string) get_option('cfturnstile_key', ''));
+    $ts_secret = trim((string) get_option('cfturnstile_secret', ''));
+    $has_ts    = ($ts_site !== '' && $ts_secret !== '');
+
+    ob_start();
+    if ($has_ts) {
+        echo '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>';
+    }
+    ?>
+    <header class="page-heading">
+        <p class="eyebrow"><?php echo $en ? 'First session is free · Varna' : 'Първата тренировка е безплатна · Варна'; ?></p>
+        <h1><?php echo $en ? 'Book a Free Trial Session' : 'Заяви безплатна пробна тренировка'; ?></h1>
+        <p class="lead">
+            <?php echo $en
+                ? 'Choose your child’s age group (7-12 or 13-16) and preferred training day at Studentska Sports Ground. Confirmation arrives straight by email.'
+                : 'Изберете възрастовата група (7-12 или 13-16 г.) и удобен ден на СК „Студентска“. Ще получите потвърждение директно на имейла си.'; ?>
+        </p>
+    </header>
+
+    <section class="ms-trial-grid">
+        <article class="contact-panel ms-trial-form-panel">
+            <?php if ($sent_id > 0) : ?>
+                <div class="ms-trial-success">
+                    <strong>✓ <?php echo $en ? "Request #{$sent_id} received!" : "Заявка #{$sent_id} е приета!"; ?></strong>
+                    <p>
+                        <?php echo $en
+                            ? 'We sent a confirmation to your email address. Our coach will confirm the exact day and group shortly.'
+                            : 'Изпратихме потвърждение на посочения имейл адрес. Треньорът ни ще ви пише или се обади за окончателно потвърждение.'; ?>
+                    </p>
+                    <a class="button button-outline" href="<?php echo esc_url(home_url($en ? '/en/' : '/')); ?>">
+                        ← <?php echo $en ? 'Back to Home' : 'Към началната страница'; ?>
+                    </a>
+                </div>
+            <?php else : ?>
+                <?php if (!empty($err_box['msg'])) : ?>
+                    <div class="ms-trial-error"><?php echo esc_html((string) $err_box['msg']); ?></div>
+                <?php endif; ?>
+
+                <form method="post" class="ms-trial-form" id="ms-free-trial-form">
+                    <?php wp_nonce_field('ms_free_trial_act', 'ms_trial_nonce'); ?>
+                    <input type="hidden" name="ms_trial_submit" value="1">
+                    <div style="position:absolute;left:-9999px;opacity:0;" aria-hidden="true">
+                        <input type="text" name="ms_hp_web" tabindex="-1" autocomplete="off" value="">
+                    </div>
+
+                    <div class="ms-trial-row2">
+                        <label class="ms-trial-field">
+                            <span><?php echo $en ? 'Parent Name *' : 'Име на родител *'; ?></span>
+                            <input type="text" name="trial_parent" required value="<?php echo esc_attr($v_parent); ?>" placeholder="<?php echo $en ? 'e.g. Georgi Ivanov' : 'напр. Георги Иванов'; ?>">
+                        </label>
+                        <label class="ms-trial-field">
+                            <span><?php echo $en ? 'Phone Number *' : 'Телефон за връзка *'; ?></span>
+                            <input type="tel" name="trial_phone" required value="<?php echo esc_attr($v_phone); ?>" placeholder="088 ...">
+                        </label>
+                    </div>
+
+                    <div class="ms-trial-row2">
+                        <label class="ms-trial-field">
+                            <span><?php echo $en ? 'Email (for confirmation) *' : 'Имейл (за потвърждение) *'; ?></span>
+                            <input type="email" name="trial_email" required value="<?php echo esc_attr($v_email); ?>" placeholder="parent@example.com">
+                        </label>
+                        <label class="ms-trial-field">
+                            <span><?php echo $en ? 'Child Name &amp; Age *' : 'Име и възраст на детето *'; ?></span>
+                            <input type="text" name="trial_child" required value="<?php echo esc_attr($v_child); ?>" placeholder="<?php echo $en ? 'e.g. Alex, 10 yrs' : 'напр. Александър, 10 г.'; ?>">
+                        </label>
+                    </div>
+
+                    <div class="ms-trial-field">
+                        <span><?php echo $en ? 'Age Group *' : 'Възрастова група *'; ?></span>
+                        <div class="ms-trial-groups">
+                            <label class="ms-trial-grp-opt <?php echo $v_group === '7-12' ? 'is-selected' : ''; ?>">
+                                <input type="radio" name="trial_group" value="7-12" <?php checked($v_group, '7-12'); ?>>
+                                <strong><?php echo $en ? 'Kids 7-12 yrs' : 'Деца 7-12 г.'; ?></strong>
+                                <small><?php echo $en ? 'Mon · Wed · Thu · 18:00-19:00' : 'Пон · Сря · Четв · 18:00-19:00'; ?></small>
+                            </label>
+                            <label class="ms-trial-grp-opt <?php echo $v_group === '13-16' ? 'is-selected' : ''; ?>">
+                                <input type="radio" name="trial_group" value="13-16" <?php checked($v_group, '13-16'); ?>>
+                                <strong><?php echo $en ? 'Youth 13-16 yrs' : 'Юноши 13-16 г.'; ?></strong>
+                                <small><?php echo $en ? 'Mon · Wed · Fri · 20:00-21:00' : 'Пон · Сря · Пет · 20:00-21:00'; ?></small>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="ms-trial-field">
+                        <span><?php echo $en ? 'Preferred Day' : 'Предпочитан ден'; ?></span>
+                        <input type="hidden" name="trial_day" id="ms-trial-day-inp" value="<?php echo esc_attr($v_day); ?>">
+                        <div class="ms-trial-days" id="ms-trial-days-box"></div>
+                    </div>
+
+                    <label class="ms-trial-field">
+                        <span><?php echo $en ? 'Note (optional)' : 'Бележка (по избор)'; ?></span>
+                        <textarea name="trial_note" rows="3" placeholder="<?php echo $en ? 'Field player or goalkeeper, prior experience...' : 'Полеви играч или вратар, предишен опит...'; ?>"><?php echo esc_textarea($v_note); ?></textarea>
+                    </label>
+
+                    <?php if ($has_ts) : ?>
+                        <div class="ms-trial-ts">
+                            <div class="cf-turnstile" data-sitekey="<?php echo esc_attr($ts_site); ?>" data-theme="dark"></div>
+                        </div>
+                    <?php endif; ?>
+
+                    <button type="submit" class="button ms-trial-submit">
+                        <?php echo $en ? 'Request Free Trial →' : 'Заяви безплатна тренировка →'; ?>
+                    </button>
+                </form>
+
+                <script>
+                (function(){
+                  var en = <?php echo $en ? 'true' : 'false'; ?>;
+                  var daysMap = en
+                    ? { '7-12': ['Monday (18:00)', 'Wednesday (18:00)', 'Thursday (18:00)'], '13-16': ['Monday (20:00)', 'Wednesday (20:00)', 'Friday (20:00)'] }
+                    : { '7-12': ['Понеделник (18:00)', 'Сряда (18:00)', 'Четвъртък (18:00)'], '13-16': ['Понеделник (20:00)', 'Сряда (20:00)', 'Петък (20:00)'] };
+                  var dayInp = document.getElementById('ms-trial-day-inp');
+                  var dayBox = document.getElementById('ms-trial-days-box');
+                  var radios = document.querySelectorAll('input[name="trial_group"]');
+
+                  function curGroup(){
+                    for (var i = 0; i < radios.length; i++) if (radios[i].checked) return radios[i].value;
+                    return '7-12';
+                  }
+                  function syncDays(){
+                    var g = curGroup();
+                    document.querySelectorAll('.ms-trial-grp-opt').forEach(function(lbl){
+                      var inp = lbl.querySelector('input');
+                      lbl.classList.toggle('is-selected', !!(inp && inp.checked));
+                    });
+                    var opts = daysMap[g] || daysMap['7-12'];
+                    if (opts.indexOf(dayInp.value) === -1) dayInp.value = opts[0];
+                    dayBox.innerHTML = '';
+                    opts.forEach(function(d){
+                      var btn = document.createElement('button');
+                      btn.type = 'button';
+                      btn.className = 'ms-trial-day-pill' + (dayInp.value === d ? ' is-active' : '');
+                      btn.textContent = d;
+                      btn.addEventListener('click', function(){
+                        dayInp.value = d;
+                        syncDays();
+                      });
+                      dayBox.appendChild(btn);
+                    });
+                  }
+                  radios.forEach(function(r){ r.addEventListener('change', syncDays); });
+                  syncDays();
+                })();
+                </script>
+            <?php endif; ?>
+        </article>
+
+        <aside class="contact-panel contact-panel-pitches ms-trial-info">
+            <div class="contact-pitches-body">
+                <p class="eyebrow"><?php echo $en ? 'What to know' : 'Какво да очаквате'; ?></p>
+                <h2><?php echo $en ? 'Your First Training Session' : 'Първата тренировка в клуба'; ?></h2>
+                <div class="venue-list">
+                    <div class="venue-item">
+                        <div>
+                            <strong><?php echo $en ? '100% Free & No Obligation' : 'Напълно безплатна, без ангажимент'; ?></strong>
+                            <p><?php echo $en ? 'Your child trains a full session with the group before deciding to join.' : 'Детето прави пълна тренировка с връстниците си, преди да решите дали да се запише.'; ?></p>
+                        </div>
+                    </div>
+                    <div class="venue-item">
+                        <div>
+                            <strong><?php echo $en ? 'What to Bring' : 'Какво да носите'; ?></strong>
+                            <p><?php echo $en ? 'Sports kit, turf boots/sneakers (no metal studs), shin guards if available, and water.' : 'Спортно облекло, стоножки/маратонки (без метални бутони), кори по желание и вода.'; ?></p>
+                        </div>
+                    </div>
+                    <div class="venue-item">
+                        <div>
+                            <strong><?php echo $en ? 'Where & When' : 'Къде се провеждат'; ?></strong>
+                            <p><?php echo $en ? 'Studentska Sports Ground (Zhechka Karamfilova Pitch), Varna. Coaches Blagovest Marev, Todor Marev & Yordan Radev.' : 'СК „Студентска“ (игрище „Жечка Карамфилова“), Варна. С треньорите Благовест Марев, Тодор Марев и Йордан Радев.'; ?></p>
+                        </div>
+                    </div>
+                    <div class="venue-item">
+                        <div>
+                            <strong><?php echo $en ? 'Prefer to Call?' : 'Предпочитате телефон?'; ?></strong>
+                            <p><a class="text-link" href="tel:+359899173417">089 917 3417</a> · <?php echo $en ? 'Blagovest Marev (Head Coach)' : 'Благовест Марев (Главен треньор)'; ?></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
     </section>
     <?php
     return ob_get_clean();

@@ -12,6 +12,7 @@ $schedule_url = $is_en ? home_url('/en/training/') : home_url('/trenirovki/');
 $fixtures_url = $is_en ? home_url('/en/u15-fixtures/') : home_url('/programa-u15/');
 $coaches_url  = $is_en ? home_url('/en/coaches/') : home_url('/trenyori/');
 $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
+$trial_url    = $is_en ? home_url('/en/free-trial/') : home_url('/probna-trenirovka/');
 ?>
 
 <main class="site-main-full">
@@ -36,8 +37,8 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
                         <?php echo $is_en ? 'Pay Monthly Fee (65 €)' : 'Плати месечна такса (65 €)'; ?> →
                     </a>
                 <?php else : ?>
-                    <a class="button button-outline" href="<?php echo esc_url($schedule_url); ?>">
-                        <?php echo $is_en ? 'Training schedule' : 'График и групи'; ?> →
+                    <a class="button button-outline" href="<?php echo esc_url($trial_url); ?>">
+                        <?php echo $is_en ? 'Book Free Trial' : 'Заяви пробна тренировка'; ?> →
                     </a>
                 <?php endif; ?>
             </div>
@@ -229,9 +230,12 @@ if ($news_q->have_posts()) : ?>
     <div class="wrap contact-banner-clean">
         <div>
             <h2><?php echo $is_en ? 'Book a free first training session' : 'Запишете детето на първа тренировка'; ?></h2>
-            <p><?php echo $is_en ? 'Call Head Coach Blagovest Marev directly to choose the right age group.' : 'Обадете се директно на главния треньор Благовест Марев за избор на група.'; ?></p>
+            <p><?php echo $is_en ? 'Send an online request in 15 seconds or call Head Coach Blagovest Marev directly.' : 'Подайте онлайн заявка за 15 секунди или се обадете на главния треньор Благовест Марев.'; ?></p>
         </div>
-        <a class="button" href="tel:+359899173417">089 917 3417</a>
+        <div class="actions">
+            <a class="button" href="<?php echo esc_url($trial_url); ?>"><?php echo $is_en ? 'Book Free Trial' : 'Заяви онлайн'; ?> →</a>
+            <a class="button button-outline" href="tel:+359899173417">089 917 3417</a>
+        </div>
     </div>
 </section>
 </main>

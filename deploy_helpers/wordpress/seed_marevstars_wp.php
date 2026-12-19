@@ -116,6 +116,10 @@ $pages = [
         'bg' => ['kontakti', 'Контакти', '[marevstars_contact]'],
         'en' => ['contact', 'Contact', '[marevstars_contact]'],
     ],
+    'trial' => [
+        'bg' => ['probna-trenirovka', 'Пробна тренировка', '[marevstars_free_trial]'],
+        'en' => ['free-trial', 'Free Trial', '[marevstars_free_trial]'],
+    ],
     'terms' => [
         'bg' => [
             'obshti-usloviya',
@@ -563,6 +567,7 @@ function ms_build_menu($menu_name, $items) {
 $bg_primary_menu = ms_build_menu('Primary BG', [
     ['title' => 'Начало', 'page_id' => $created_ids['home']['bg']],
     ['title' => 'Тренировки', 'page_id' => $created_ids['training']['bg']],
+    ['title' => 'Пробна тренировка', 'page_id' => $created_ids['trial']['bg']],
     ['title' => 'Играчи', 'page_id' => $created_ids['players']['bg']],
     ['title' => 'Треньори', 'page_id' => $created_ids['coaches']['bg']],
     ['title' => 'Мачове U15', 'page_id' => $created_ids['fixtures']['bg']],
@@ -575,6 +580,7 @@ $bg_primary_menu = ms_build_menu('Primary BG', [
 $en_primary_menu = ms_build_menu('Primary EN', [
     ['title' => 'Home', 'page_id' => $created_ids['home']['en']],
     ['title' => 'Training', 'page_id' => $created_ids['training']['en']],
+    ['title' => 'Free Trial', 'page_id' => $created_ids['trial']['en']],
     ['title' => 'Players', 'page_id' => $created_ids['players']['en']],
     ['title' => 'Coaches', 'page_id' => $created_ids['coaches']['en']],
     ['title' => 'U15 Fixtures', 'page_id' => $created_ids['fixtures']['en']],
