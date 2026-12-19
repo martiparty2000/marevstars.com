@@ -159,8 +159,8 @@ function ms_clean_email_body($text) {
     return trim(implode("\n", $clean));
 }
 
-/* Helper: send plain black-on-white support email (no fancy backgrounds) */
-function ms_send_support_email($to_email, $subject, $plain_body, $in_reply_to = '') {
+/* Helper: send plain black-on-white support email (supports optional BCC list & file attachments) */
+function ms_send_support_email($to_email, $subject, $plain_body, $in_reply_to = '', $bcc_emails = [], $attachments = []) {
     $headers = [
         'Content-Type: text/plain; charset=UTF-8',
         'From: Marev Stars FC <support@marevstars.com>',
@@ -171,7 +171,26 @@ function ms_send_support_email($to_email, $subject, $plain_body, $in_reply_to = 
         $headers[] = 'In-Reply-To: ' . $clean_ref;
         $headers[] = 'References: ' . $clean_ref;
     }
-    return wp_mail($to_email, $subject, $plain_body, $headers);
+    if (is_array($bcc_emails) && !empty($bcc_emails)) {
+        $seen = [strtolower((string) $to_email) => true];
+        foreach ($bcc_emails as $bcc_raw) {
+            $bcc = sanitize_email((string) $bcc_raw);
+            $low = strtolower($bcc);
+            if ($bcc && !isset($seen[$low])) {
+                $seen[$low] = true;
+                $headers[]  = 'Bcc: ' . $bcc;
+            }
+        }
+    }
+    $valid_files = [];
+    if (is_array($attachments)) {
+        foreach ($attachments as $fp) {
+            if (is_string($fp) && $fp !== '' && file_exists($fp)) {
+                $valid_files[] = $fp;
+            }
+        }
+    }
+    return wp_mail($to_email, $subject, $plain_body, $headers, $valid_files);
 }
 
 /* Inbound Email Webhook from Cloudflare Email Worker: POST https://marevstars.com/support/inbound-email/ */
