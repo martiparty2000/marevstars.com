@@ -406,7 +406,7 @@ function ms_render_support_desk_denied($assets, $acct_url) {
     </head>
     <body>
         <main class="box">
-            <img src="<?php echo esc_url($assets . '/logo.png'); ?>" alt="ФК Марев Старс">
+            <img src="<?php echo esc_url(marevstars_logo_url('full')); ?>" alt="ФК Марев Старс">
             <h1>Само за треньори и администратори</h1>
             <p>Влезли сте с родителски профил, който няма достъп до Support Desk.</p>
             <a class="btn" href="<?php echo esc_url($switch_url); ?>">Влез с треньорски / админ профил →</a>
@@ -899,7 +899,7 @@ function ms_render_support_desk_app(array $d) {
         <div class="sd-app">
             <aside class="sd-rail">
                 <a class="sd-brand" href="<?php echo esc_url(ms_support_desk_url()); ?>">
-                    <img src="<?php echo esc_url($assets . '/logo.png'); ?>" alt="ФК Марев Старс">
+                    <img src="<?php echo esc_url(marevstars_logo_url('full')); ?>" alt="ФК Марев Старс">
                     <div>
                         <strong>Marev Stars Desk</strong>
                         <small>support@marevstars.com</small>

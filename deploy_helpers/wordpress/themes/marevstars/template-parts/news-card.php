@@ -49,7 +49,7 @@ if ($raw_body !== '') {
 
     <div class="ms-news-head">
         <div class="ms-news-author">
-            <img class="ms-news-avatar" src="<?php echo esc_url($assets . '/logo-sm.png'); ?>" alt="ФК Марев Старс" width="32" height="32" loading="lazy" decoding="async">
+            <img class="ms-news-avatar" src="<?php echo esc_url(marevstars_logo_url('sm')); ?>" alt="ФК Марев Старс" width="32" height="32" loading="lazy" decoding="async">
             <div class="ms-news-author-meta">
                 <strong><?php echo $is_en ? 'Marev Stars FC' : 'ФК Марев Старс'; ?></strong>
                 <time datetime="<?php echo esc_attr(get_the_date('c')); ?>"><?php echo esc_html(get_the_date('d.m.Y')); ?></time>

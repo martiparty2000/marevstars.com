@@ -6,7 +6,7 @@ $assets = get_template_directory_uri() . '/assets';
     <div class="footer-inner">
         <div class="footer-brand">
             <a class="logo-wrap" href="<?php echo esc_url(home_url('/')); ?>">
-                <img src="<?php echo esc_url($assets . '/logo-sm.png'); ?>" alt="" class="logo-img" width="44" height="44" loading="lazy" decoding="async">
+                <img src="<?php echo esc_url(marevstars_logo_url('sm')); ?>" alt="" class="logo-img" width="44" height="44" loading="lazy" decoding="async">
                 <span class="logo-text"><?php echo $en ? 'MAREV STARS FC' : 'ФК МАРЕВ СТАРС'; ?><small><?php echo $en ? 'VARNA · BULGARIA' : 'ВАРНА · БЪЛГАРИЯ'; ?></small></span>
             </a>
             <p>

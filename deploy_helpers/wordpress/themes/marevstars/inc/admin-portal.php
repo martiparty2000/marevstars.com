@@ -1316,7 +1316,7 @@ add_shortcode('marevstars_admin_portal', function () {
                             <article class="news-card ms-social-card news-preview-card is-sample">
                                 <div class="ms-news-head">
                                     <div class="ms-news-author">
-                                        <img class="ms-news-avatar" src="<?php echo esc_url($assets . '/logo.png'); ?>" alt="ФК Марев Старс" width="38" height="38">
+                                        <img class="ms-news-avatar" src="<?php echo esc_url(marevstars_logo_url('full')); ?>" alt="ФК Марев Старс" width="38" height="38">
                                         <div class="ms-news-author-meta">
                                             <strong>ФК Марев Старс</strong>
                                             <time><?php echo esc_html(date('d.m.Y')); ?></time>

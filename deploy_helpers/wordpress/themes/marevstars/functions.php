@@ -7,6 +7,23 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+/* Set to false after the holidays to revert all club logos back to standard crest */
+if (!defined('MS_CHRISTMAS_LOGO')) {
+    define('MS_CHRISTMAS_LOGO', true);
+}
+
+function marevstars_logo_url(string $variant = 'full'): string {
+    $assets = get_template_directory_uri() . '/assets';
+    $xmas   = (defined('MS_CHRISTMAS_LOGO') && MS_CHRISTMAS_LOGO);
+    if ($variant === 'hero') {
+        return $assets . ($xmas ? '/logo-xmas-hero.png' : '/logo-hero.png');
+    }
+    if ($variant === 'sm') {
+        return $assets . ($xmas ? '/logo-xmas-sm.png' : '/logo-sm.png');
+    }
+    return $assets . ($xmas ? '/logo-xmas.png' : '/logo.png');
+}
+
 require_once get_template_directory() . '/inc/admin-portal.php';
 require_once get_template_directory() . '/inc/support-desk.php';
 
@@ -51,7 +68,7 @@ add_action('wp_head', function () {
     if (is_front_page()) {
         $assets = get_template_directory_uri() . '/assets';
         echo '<link rel="preload" as="image" href="' . esc_url($assets . '/privateteren.jpg') . '" fetchpriority="high">' . "\n";
-        echo '<link rel="preload" as="image" href="' . esc_url($assets . '/logo-hero.png') . '" fetchpriority="high">' . "\n";
+        echo '<link rel="preload" as="image" href="' . esc_url(marevstars_logo_url('hero')) . '" fetchpriority="high">' . "\n";
     }
 }, 1);
 
@@ -233,7 +250,7 @@ add_shortcode('marevstars_players', function ($atts) {
             $num = get_post_meta($id, '_ms_number', true);
             $pos = get_post_meta($id, '_ms_position', true) ?: 'Играч';
             $grp = get_post_meta($id, '_ms_group', true) ?: '7-12';
-            $img = get_the_post_thumbnail_url($id, 'medium_large') ?: get_template_directory_uri() . '/assets/logo.png';
+            $img = get_the_post_thumbnail_url($id, 'medium_large') ?: marevstars_logo_url('full');
             ?>
             <article class="player-card">
                 <div class="player-card-media">
@@ -707,7 +724,7 @@ add_shortcode('marevstars_contact', function () {
     <section class="contact-club-grid">
         <article class="contact-panel contact-panel-call">
             <div class="contact-coach-head">
-                <img src="<?php echo esc_url($assets . '/logo.png'); ?>" alt="ФК Марев Старс" width="56" height="56">
+                <img src="<?php echo esc_url(marevstars_logo_url('full')); ?>" alt="ФК Марев Старс" width="56" height="56">
                 <div>
                     <p class="eyebrow"><?php echo $en ? 'Direct line' : 'Директна връзка'; ?></p>
                     <h2><?php echo $en ? 'Blagovest Marev' : 'Благовест Марев'; ?></h2>

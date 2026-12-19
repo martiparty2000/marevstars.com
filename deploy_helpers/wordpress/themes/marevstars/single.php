@@ -19,7 +19,7 @@ $assets = get_template_directory_uri() . '/assets';
             <article class="entry-card ms-single-article">
                 <div class="ms-single-top-row">
                     <div class="ms-news-author">
-                        <img class="ms-news-avatar" src="<?php echo esc_url($assets . '/logo.png'); ?>" alt="ФК Марев Старс" width="42" height="42">
+                        <img class="ms-news-avatar" src="<?php echo esc_url(marevstars_logo_url('full')); ?>" alt="ФК Марев Старс" width="42" height="42">
                         <div class="ms-news-author-meta">
                             <strong><?php echo $is_en ? 'Marev Stars FC' : 'ФК Марев Старс'; ?></strong>
                             <time datetime="<?php echo esc_attr(get_the_date('c')); ?>"><?php echo esc_html(get_the_date('d.m.Y')); ?></time>

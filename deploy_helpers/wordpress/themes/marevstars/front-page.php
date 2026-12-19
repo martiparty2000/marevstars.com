@@ -44,7 +44,7 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
         </div>
         <div class="hero-crest-stage" aria-hidden="true">
             <div class="crest-frame">
-                <img src="<?php echo esc_url($assets . '/logo-hero.png'); ?>" alt="ФК Марев Старс" width="185" height="185" fetchpriority="high" decoding="async">
+                <img src="<?php echo esc_url(marevstars_logo_url('hero')); ?>" alt="ФК Марев Старс" width="185" height="185" fetchpriority="high" decoding="async">
             </div>
         </div>
     </div>
