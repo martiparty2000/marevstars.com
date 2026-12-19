@@ -248,7 +248,7 @@ add_action('init', function () {
             break;
         }
     }
-    $always_blocked = ['@marevstars.com', '@resend.marevstars.com', '@resend.dev', '@amazonses.com', 'mailer-daemon', 'postmaster', 'bounce'];
+    $always_blocked = ['@marevstars.com', '@resend.marevstars.com', '@resend.dev', 'mailer-daemon', 'postmaster'];
     $auto_tokens    = ['no-reply', 'noreply', 'do-not-reply', 'donotreply', 'notifications@'];
     $is_no_reply    = false;
     foreach ($auto_tokens as $at) {
@@ -264,11 +264,11 @@ add_action('init', function () {
             break;
         }
     }
-    if (!$is_blocked && !$is_trusted_system && $is_no_reply) {
+    if (!$is_blocked && !$is_trusted_system && (strpos($low_em, 'bounce') !== false || strpos($low_em, '@amazonses.com') !== false || $is_no_reply)) {
         $is_blocked = true;
     }
     // Never ingest automated WooCommerce order emails or login 2FA codes into Support Inbox
-    if (!$is_blocked && preg_match('/^(Нова онлайн поръчка|Плащането на таксата|Разписка за месечна такса|New order|Order #|Код за вход|Код за потвърждение|\[.*\].*(?:поръчка|order))/iu', $subject)) {
+    if (!$is_blocked && !$is_trusted_system && preg_match('/^(Нова онлайн поръчка|Плащането на таксата|Разписка за месечна такса|New order|Order #|Код за вход|Код за потвърждение|\[.*\].*(?:поръчка|order))/iu', $subject)) {
         $is_blocked = true;
     }
     if ($is_blocked) {

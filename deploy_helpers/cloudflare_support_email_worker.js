@@ -32,19 +32,24 @@ export default {
       console.error('[support-worker] message.forward failed:', err);
     }
 
-    const fromRaw = (message.from || '').trim();
-    const fromLower = fromRaw.toLowerCase();
+    const envelopeFrom = (message.from || '').trim();
+    const headerFrom = (message.headers.get('from') || '').trim();
+    const extractAddr = (val) => {
+      const m = val.match(/<([^>]+)>/);
+      return (m ? m[1] : val).trim().toLowerCase();
+    };
+    const envelopeAddr = extractAddr(envelopeFrom);
+    const headerAddr = extractAddr(headerFrom);
+    const primaryFrom = headerFrom && headerAddr.includes('@') ? headerFrom : envelopeFrom;
+    const primaryAddr = headerAddr.includes('@') ? headerAddr : envelopeAddr;
+    const envelopeDomain = envelopeAddr.includes('@') ? envelopeAddr.split('@').pop() : '';
+    const headerDomain = headerAddr.includes('@') ? headerAddr.split('@').pop() : '';
+
     const autoSubmitted = (message.headers.get('auto-submitted') || '').toLowerCase();
     const precedence = (message.headers.get('precedence') || '').toLowerCase();
     const suppress = (message.headers.get('x-auto-response-suppress') || '').toLowerCase();
+    const contentType = (message.headers.get('content-type') || '').toLowerCase();
 
-    const alwaysBlockedSenders = [
-      'mailer-daemon',
-      'postmaster',
-      'bounce',
-      '@marevstars.com',
-      '@resend.marevstars.com',
-    ];
     const trustedSystemDomains = [
       'accounts.google.com',
       'google.com',
@@ -54,20 +59,31 @@ export default {
       'notify.cloudflare.com',
       'resend.com',
     ];
-    const fromDomain = fromLower.includes('@') ? fromLower.split('@').pop() : '';
-    const isTrustedSystem = trustedSystemDomains.some(
-      (dom) => fromDomain === dom || fromDomain.endsWith('.' + dom)
-    );
+    const matchesDomain = (dom, list) => !!dom && list.some((t) => dom === t || dom.endsWith('.' + t));
+    const isTrustedSystem =
+      matchesDomain(headerDomain, trustedSystemDomains) ||
+      matchesDomain(envelopeDomain, trustedSystemDomains);
+
+    const internalBlocked = ['@marevstars.com', '@resend.marevstars.com'];
+    const dsnBlocked = ['mailer-daemon@', 'postmaster@'];
+    const isInternalOrDsn =
+      internalBlocked.some((t) => primaryAddr.includes(t) || envelopeAddr.includes(t)) ||
+      dsnBlocked.some((t) => primaryAddr.startsWith(t) || envelopeAddr.startsWith(t)) ||
+      contentType.includes('delivery-status') ||
+      (!isTrustedSystem && (envelopeAddr.includes('bounce') || primaryAddr.includes('bounce')));
+
     const autoSenders = [
       'noreply',
       'no-reply',
+      'do-not-reply',
+      'donotreply',
       'notifications@',
     ];
     if (
-      !fromLower.includes('@') ||
-      alwaysBlockedSenders.some((token) => fromLower.includes(token)) ||
+      !primaryAddr.includes('@') ||
+      isInternalOrDsn ||
       (!isTrustedSystem && (
-        autoSenders.some((token) => fromLower.includes(token)) ||
+        autoSenders.some((token) => primaryAddr.includes(token)) ||
         (autoSubmitted && autoSubmitted !== 'no') ||
         ['bulk', 'list', 'junk', 'auto_reply'].includes(precedence) ||
         suppress.includes('all') ||
@@ -96,7 +112,7 @@ export default {
           'X-Support-Webhook-Secret': secret,
         },
         body: JSON.stringify({
-          from_email: fromRaw,
+          from_email: primaryFrom,
           subject,
           text: plainBody || `(${subject})`,
           message_id: messageId,
@@ -178,8 +194,15 @@ function extractPlainText_(raw) {
   const found = findMimePart_(raw);
   const candidate = (found && (found.plain || found.html)) || raw;
   return candidate
+    .replace(/<head[\s\S]*?<\/head>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
     .replace(/\r\n/g, '\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
     .trim()
-    .slice(0, 1950);
+    .slice(0, 4000);
 }
