@@ -706,10 +706,10 @@ function ms_get_inbox_poll_snapshot() {
     $waiting = 0; $in_prog = 0; $archived = 0; $sent = 0;
     if (is_array($rows)) {
         foreach ($rows as $r) {
-            if (($r->direction ?? 'inbound') === 'outbound') {
-                $sent++;
-            } elseif ($r->status === 'archived') {
+            if ($r->status === 'archived') {
                 $archived++;
+            } elseif (($r->direction ?? 'inbound') === 'outbound') {
+                $sent++;
             } elseif ($r->status === 'in_progress') {
                 $in_prog++;
             } else {
@@ -783,6 +783,10 @@ add_shortcode('marevstars_admin_portal', function () {
         $inbound_grouped = ['waiting' => [], 'in_progress' => [], 'archived' => []];
         $outbound_list   = [];
         foreach ($tickets as $tk) {
+            if ($tk->status === 'archived') {
+                $inbound_grouped['archived'][] = $tk;
+                continue;
+            }
             if (($tk->direction ?? 'inbound') === 'outbound') {
                 $outbound_list[] = $tk;
                 continue;

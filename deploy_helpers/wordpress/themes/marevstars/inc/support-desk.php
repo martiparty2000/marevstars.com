@@ -95,18 +95,37 @@ add_action('template_redirect', function () {
                 ]);
                 $wpdb->update($t_tickets, ['status' => $next_status, 'updated_at' => $now], ['id' => $tid]);
             }
-            $notice = $mail_ok ? ($should_arch ? 'replied_arch' : 'replied') : 'mail_err';
-            wp_safe_redirect(ms_support_desk_url(['box' => $next_status, 'tid' => $tid, 'notice' => $notice]));
+            $notice   = $mail_ok ? ($should_arch ? 'replied_arch' : 'replied') : 'mail_err';
+            $from_box = sanitize_key($_POST['box'] ?? '');
+            $dest_box = ($should_arch && in_array($from_box, ['waiting', 'in_progress', 'sent'], true)) ? $from_box : $next_status;
+            $redir_args = ['box' => $dest_box, 'notice' => $notice];
+            if (!$should_arch || $dest_box === $next_status) {
+                $redir_args['tid'] = $tid;
+            }
+            wp_safe_redirect(ms_support_desk_url($redir_args));
             exit;
         }
 
         if ($act === 'ticket_status') {
-            $tid    = (int) ($_POST['ticket_id'] ?? 0);
-            $status = sanitize_key($_POST['new_status'] ?? 'archived');
+            $tid      = (int) ($_POST['ticket_id'] ?? 0);
+            $status   = sanitize_key($_POST['new_status'] ?? 'archived');
+            $from_box = sanitize_key($_POST['box'] ?? '');
             if (in_array($status, ['waiting', 'in_progress', 'archived'], true)) {
                 $wpdb->update($t_tickets, ['status' => $status, 'updated_at' => $now], ['id' => $tid]);
             }
-            wp_safe_redirect(ms_support_desk_url(['box' => $status, 'tid' => $tid, 'notice' => 'status']));
+            $dest_box   = ($status === 'archived' && in_array($from_box, ['waiting', 'in_progress', 'sent'], true)) ? $from_box : $status;
+            $redir_args = [
+                'box'    => $dest_box,
+                'notice' => ($status === 'archived' ? 'archived' : 'status'),
+            ];
+            if ($status !== 'archived') {
+                $row_after = $wpdb->get_row($wpdb->prepare("SELECT direction FROM {$t_tickets} WHERE id = %d", $tid));
+                if ($row_after && ($row_after->direction ?? 'inbound') === 'outbound' && $from_box === 'archived') {
+                    $redir_args['box'] = 'sent';
+                }
+                $redir_args['tid'] = $tid;
+            }
+            wp_safe_redirect(ms_support_desk_url($redir_args));
             exit;
         }
 
@@ -173,6 +192,10 @@ add_action('template_redirect', function () {
         'archived'    => [],
     ];
     foreach ($all_tickets as $tk) {
+        if ($tk->status === 'archived') {
+            $grouped['archived'][] = $tk;
+            continue;
+        }
         if (($tk->direction ?? 'inbound') === 'outbound') {
             $grouped['sent'][] = $tk;
             continue;
@@ -363,6 +386,7 @@ function ms_render_support_desk_app(array $d) {
         'replied'      => ['ok', 'Отговорът беше изпратен от support@marevstars.com.'],
         'replied_arch' => ['ok', 'Отговорът е изпратен и запитването е архивирано.'],
         'sent'         => ['ok', 'Новият имейл беше изпратен успешно.'],
+        'archived'     => ['ok', 'Писмото беше преместено в „Архив“.'],
         'status'       => ['ok', 'Статусът беше променен.'],
         'deleted'      => ['ok', 'Запитването беше изтрито.'],
         'mail_err'     => ['err', 'Записът е запазен, но SMTP изпращането върна грешка.'],
@@ -656,10 +680,11 @@ function ms_render_support_desk_app(array $d) {
                                 <?php wp_nonce_field('ms_sd_act', 'ms_sd_nonce'); ?>
                                 <input type="hidden" name="ms_sd_action" value="ticket_status">
                                 <input type="hidden" name="ticket_id" value="<?php echo $sel_id; ?>">
+                                <input type="hidden" name="box" value="<?php echo esc_attr($box); ?>">
                                 <?php if ($box !== 'archived') : ?>
                                     <button class="sd-btn sd-btn-green" type="submit" name="new_status" value="archived">Архивирай ✓</button>
                                 <?php else : ?>
-                                    <button class="sd-btn" type="submit" name="new_status" value="waiting">Върни в Чакащи</button>
+                                    <button class="sd-btn" type="submit" name="new_status" value="waiting"><?php echo (($selected->direction ?? 'inbound') === 'outbound') ? 'Върни в Изпратени' : 'Върни в Чакащи'; ?></button>
                                 <?php endif; ?>
                             </form>
                             <form method="post" style="margin:0;" onsubmit="return confirm('Да изтрием ли това запитване завинаги?');">
@@ -695,6 +720,7 @@ function ms_render_support_desk_app(array $d) {
                         <form method="post" class="sd-reply-dock" id="sd-reply-form">
                             <?php wp_nonce_field('ms_sd_act', 'ms_sd_nonce'); ?>
                             <input type="hidden" name="ticket_id" value="<?php echo $sel_id; ?>">
+                            <input type="hidden" name="box" value="<?php echo esc_attr($box); ?>">
                             <?php ms_render_support_chips('#sd-reply-ta', 'reply', 'Бърз отговор:'); ?>
                             <textarea id="sd-reply-ta" name="reply_body" required placeholder="Напишете отговор до <?php echo esc_attr($selected->sender_email); ?>..."></textarea>
                             <div class="sd-reply-bar">
