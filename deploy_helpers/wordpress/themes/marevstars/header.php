@@ -45,7 +45,7 @@ $account_url = function_exists('wc_get_page_permalink') ? wc_get_page_permalink(
                     if (is_array($langs)) {
                         foreach ($langs as $slug => $item) {
                             $cls = !empty($item['current_lang']) ? 'is-current' : '';
-                            echo '<a class="' . esc_attr($cls) . '" href="' . esc_url($item['url']) . '">' . esc_html(strtoupper($slug)) . '</a>';
+                            echo '<a class="' . esc_attr($cls) . '" data-lang="' . esc_attr($slug) . '" href="' . esc_url($item['url']) . '">' . esc_html(strtoupper($slug)) . '</a>';
                         }
                     }
                     ?>
@@ -74,6 +74,11 @@ $account_url = function_exists('wc_get_page_permalink') ? wc_get_page_permalink(
 </header>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.lang-switch a[data-lang]').forEach((a) => {
+    a.addEventListener('click', () => {
+      document.cookie = 'ms_lang_pref=' + encodeURIComponent(a.getAttribute('data-lang')) + ';path=/;max-age=604800;SameSite=Lax';
+    });
+  });
   const btn = document.querySelector('.nav-toggle');
   const drawer = document.getElementById('ms-nav-drawer');
   if (!btn || !drawer) return;

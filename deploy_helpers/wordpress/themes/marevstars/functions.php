@@ -1859,6 +1859,9 @@ add_filter('wp_sitemaps_post_types', function ($post_types) {
     return $post_types;
 });
 add_filter('wp_sitemaps_posts_query_args', function ($args, $post_type) {
+    if (in_array($post_type, ['page', 'post'], true)) {
+        $args['lang'] = 'bg';
+    }
     if ($post_type === 'page') {
         $exclude = [];
         foreach (ms_hidden_utility_slugs() as $sl) {
@@ -1877,9 +1880,49 @@ add_filter('wp_robots', function ($robots) {
     if (is_page(ms_hidden_utility_slugs()) || (function_exists('is_woocommerce') && (is_cart() || is_checkout() || is_account_page() || is_shop()))) {
         $robots['noindex']  = true;
         $robots['nofollow'] = true;
+    } elseif (function_exists('marevstars_lang') && marevstars_lang() === 'en') {
+        $robots['noindex'] = true;
+        $robots['follow']  = true;
     }
     return $robots;
 });
+
+/* Cloudflare Country GeoIP Auto-Language for Human Visitors (Never Redirect Search Bots) */
+add_action('template_redirect', function () {
+    if (is_admin() || wp_doing_ajax() || (defined('REST_REQUEST') && REST_REQUEST) || is_user_logged_in() || is_preview()) {
+        return;
+    }
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
+        return;
+    }
+    if (!is_front_page() || !function_exists('marevstars_lang') || marevstars_lang() !== 'bg') {
+        return;
+    }
+    if (!empty($_COOKIE['ms_lang_pref'])) {
+        return;
+    }
+    $ref = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+    if ($ref !== '' && stripos($ref, 'marevstars.com') !== false) {
+        return;
+    }
+    $ua = (string) ($_SERVER['HTTP_USER_AGENT'] ?? '');
+    if ($ua === '' || preg_match('/Googlebot|Google-InspectionTool|AdsBot-Google|bingbot|Slurp|DuckDuckBot|Baiduspider|Yandex|Applebot|facebookexternalhit|Twitterbot|LinkedInBot|WhatsApp|TelegramBot|Discordbot|bot|crawl|spider/i', $ua)) {
+        return;
+    }
+    $country = strtoupper(trim((string) ($_SERVER['HTTP_CF_IPCOUNTRY'] ?? '')));
+    if ($country !== '' && $country !== 'XX' && $country !== 'T1' && $country !== 'BG') {
+        setcookie('ms_lang_pref', 'en', [
+            'expires'  => time() + 7 * DAY_IN_SECONDS,
+            'path'     => '/',
+            'secure'   => is_ssl(),
+            'httponly' => false,
+            'samesite' => 'Lax',
+        ]);
+        nocache_headers();
+        wp_safe_redirect(home_url('/en/'), 302);
+        exit;
+    }
+}, 1);
 
 /* SEO Meta Description, OpenGraph Preview & Schema.org SportsClub Structured Data for Google Search */
 add_action('wp_head', function () {
@@ -1893,6 +1936,7 @@ add_action('wp_head', function () {
     $og_def = $assets . '/og-logo.png';
     $img    = is_singular() && has_post_thumbnail() ? get_the_post_thumbnail_url(null, 'large') : $og_def;
 
+    echo '<link rel="alternate" href="https://marevstars.com/" hreflang="x-default" />' . "\n";
     echo '<meta name="description" content="' . esc_attr($desc) . '">' . "\n";
     echo '<meta property="og:site_name" content="' . esc_attr($en ? 'Marev Stars FC' : 'ФК Марев Старс') . '">' . "\n";
     echo '<meta property="og:type" content="' . (is_single() ? 'article' : 'website') . '">' . "\n";
