@@ -231,13 +231,41 @@ add_action('init', function () {
     }
     $sender_email = sanitize_email($sender_email);
     $low_em = strtolower($sender_email);
-    $blocked_tokens = ['@marevstars.com', '@resend.marevstars.com', '@resend.dev', '@amazonses.com', 'mailer-daemon', 'postmaster', 'bounce', 'no-reply', 'noreply'];
+    $from_domain = strpos($low_em, '@') !== false ? substr($low_em, strrpos($low_em, '@') + 1) : '';
+    $trusted_system_domains = [
+        'accounts.google.com',
+        'google.com',
+        'mypos.com',
+        'mypos.eu',
+        'cloudflare.com',
+        'notify.cloudflare.com',
+        'resend.com',
+    ];
+    $is_trusted_system = false;
+    foreach ($trusted_system_domains as $tdom) {
+        if ($from_domain === $tdom || (strlen($from_domain) > strlen($tdom) && substr($from_domain, -strlen($tdom) - 1) === '.' . $tdom)) {
+            $is_trusted_system = true;
+            break;
+        }
+    }
+    $always_blocked = ['@marevstars.com', '@resend.marevstars.com', '@resend.dev', '@amazonses.com', 'mailer-daemon', 'postmaster', 'bounce'];
+    $auto_tokens    = ['no-reply', 'noreply', 'do-not-reply', 'donotreply', 'notifications@'];
+    $is_no_reply    = false;
+    foreach ($auto_tokens as $at) {
+        if ($sender_email && strpos($low_em, $at) !== false) {
+            $is_no_reply = true;
+            break;
+        }
+    }
     $is_blocked = !$sender_email;
-    foreach ($blocked_tokens as $bt) {
+    foreach ($always_blocked as $bt) {
         if ($sender_email && strpos($low_em, $bt) !== false) {
             $is_blocked = true;
             break;
         }
+    }
+    if (!$is_blocked && !$is_trusted_system && $is_no_reply) {
+        $is_blocked = true;
     }
     // Never ingest automated WooCommerce order emails or login 2FA codes into Support Inbox
     if (!$is_blocked && preg_match('/^(Нова онлайн поръчка|Плащането на таксата|Разписка за месечна такса|New order|Order #|Код за вход|Код за потвърждение|\[.*\].*(?:поръчка|order))/iu', $subject)) {
@@ -269,6 +297,10 @@ add_action('init', function () {
         ));
     }
 
+    if ($ticket && $ticket->status === 'archived' && $is_no_reply) {
+        $ticket = null;
+    }
+
     if ($ticket) {
         $wpdb->insert($t_msgs, [
             'ticket_id'        => (int) $ticket->id,
@@ -281,7 +313,9 @@ add_action('init', function () {
 
         if ($ticket->status === 'archived') {
             $closed_reply = "Здравейте,\n\nЗапитването ви с номер #{$ticket->id} е вече приключено и архивирано.\nАко имате нов въпрос, моля пишете с нова тема на support@marevstars.com или се обадете на 089 917 3417.\n\nПоздрави,\nMarev Stars FC";
-            ms_send_support_email($sender_email, "Re: {$subject} [#{$ticket->id}]", $closed_reply, $msg_id);
+            if (!$is_no_reply) {
+                ms_send_support_email($sender_email, "Re: {$subject} [#{$ticket->id}]", $closed_reply, $msg_id);
+            }
             $wpdb->insert($t_msgs, [
                 'ticket_id'    => (int) $ticket->id,
                 'author_label' => 'Автоматичен отговор (Архив)',
@@ -326,8 +360,10 @@ add_action('init', function () {
         'created_at'       => $now,
     ]);
 
-    $ack = "Здравейте,\n\nПолучихме вашето съобщение (запитване #{$new_id}) и ще ви отговорим възможно най-скоро.\nПри спешен въпрос можете да се свържете с треньора Благовест Марев на 089 917 3417.\n\nПоздрави,\nMarev Stars FC\nhttps://marevstars.com";
-    ms_send_support_email($sender_email, "Re: {$subject} [#{$new_id}]", $ack, $msg_id);
+    if (!$is_no_reply) {
+        $ack = "Здравейте,\n\nПолучихме вашето съобщение (запитване #{$new_id}) и ще ви отговорим възможно най-скоро.\nПри спешен въпрос можете да се свържете с треньора Благовест Марев на 089 917 3417.\n\nПоздрави,\nMarev Stars FC\nhttps://marevstars.com";
+        ms_send_support_email($sender_email, "Re: {$subject} [#{$new_id}]", $ack, $msg_id);
+    }
 
     header('Content-Type: application/json');
     echo wp_json_encode(['ok' => true, 'ticket_id' => $new_id]);

@@ -38,22 +38,41 @@ export default {
     const precedence = (message.headers.get('precedence') || '').toLowerCase();
     const suppress = (message.headers.get('x-auto-response-suppress') || '').toLowerCase();
 
-    const blockedSenders = [
-      'noreply',
-      'no-reply',
+    const alwaysBlockedSenders = [
       'mailer-daemon',
       'postmaster',
       'bounce',
-      'notifications@',
       '@marevstars.com',
+      '@resend.marevstars.com',
+    ];
+    const trustedSystemDomains = [
+      'accounts.google.com',
+      'google.com',
+      'mypos.com',
+      'mypos.eu',
+      'cloudflare.com',
+      'notify.cloudflare.com',
+      'resend.com',
+    ];
+    const fromDomain = fromLower.includes('@') ? fromLower.split('@').pop() : '';
+    const isTrustedSystem = trustedSystemDomains.some(
+      (dom) => fromDomain === dom || fromDomain.endsWith('.' + dom)
+    );
+    const autoSenders = [
+      'noreply',
+      'no-reply',
+      'notifications@',
     ];
     if (
       !fromLower.includes('@') ||
-      blockedSenders.some((token) => fromLower.includes(token)) ||
-      (autoSubmitted && autoSubmitted !== 'no') ||
-      ['bulk', 'list', 'junk', 'auto_reply'].includes(precedence) ||
-      suppress.includes('all') ||
-      suppress.includes('oof')
+      alwaysBlockedSenders.some((token) => fromLower.includes(token)) ||
+      (!isTrustedSystem && (
+        autoSenders.some((token) => fromLower.includes(token)) ||
+        (autoSubmitted && autoSubmitted !== 'no') ||
+        ['bulk', 'list', 'junk', 'auto_reply'].includes(precedence) ||
+        suppress.includes('all') ||
+        suppress.includes('oof')
+      ))
     ) {
       return;
     }
