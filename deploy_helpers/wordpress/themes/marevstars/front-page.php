@@ -201,6 +201,15 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
                     <p><?php echo $is_en ? 'Central defender, Cherno More U19 national champion, with senior experience in Bulgaria’s Second and Third Leagues.' : 'Централен защитник, юноша и шампион на България с „Черно море“ U19, с опит във Втора и Трета лига.'; ?></p>
                 </div>
             </article>
+            <article class="coach-card">
+                <img class="coach-image" src="<?php echo esc_url($assets . '/yonko.jpg'); ?>" alt="<?php echo esc_attr($is_en ? 'Yonko Penev' : 'Йонко Пенев'); ?>" width="560" height="480" loading="lazy" decoding="async">
+                <div class="coach-copy">
+                    <p class="eyebrow"><?php echo $is_en ? 'Coach' : 'Треньор'; ?></p>
+                    <h3><?php echo $is_en ? 'Yonko Penev' : 'Йонко Пенев'; ?></h3>
+                    <p class="coach-highlight"><?php echo $is_en ? 'PE Teacher · Varna BFU Referee & Youth Coach' : 'Учител по ФВС · Съдия към ЗС на БФС – Варна'; ?></p>
+                    <p><?php echo $is_en ? 'Primary-school PE teacher at Dobri Chintulov School (Varna), Varna Cup medalist coach and former BFU regional referee.' : 'Учител по ФВС в ОУ „Добри Чинтулов“ (Варна), треньор на ученически отбори с призови места в „Купа Варна“ и бивш съдия на БФС.'; ?></p>
+                </div>
+            </article>
         </div>
     </div>
 </section>

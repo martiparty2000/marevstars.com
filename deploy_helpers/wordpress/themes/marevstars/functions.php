@@ -613,6 +613,17 @@ add_shortcode('marevstars_coaches', function () {
                 ? 'Yordan Angelov Radev was born on 14 June 2000 in Varna and plays as a central defender. A product of Cherno More Varna’s academy, he captained the club’s U19 side to the Bulgarian national championship title in 2018. At senior level he gained experience on loan at Spartak Pleven and Dobrudzha Dobrich before becoming a key defensive regular for FC Chernomorets Balchik in Bulgaria’s Second and Third Leagues.'
                 : 'Йордан Ангелов Радев е роден на 14 юни 2000 г. във Варна и играе като централен защитник. Юноша е на ПФК „Черно море“ (Варна) и като капитан извежда отбора до 19 години до шампионската титла на България през 2018 г. В мъжкия футбол играе под наем за „Спартак“ (Плевен) и „Добруджа“ (Добрич), а след това се утвърждава като основен защитник на ФК „Черноморец“ (Балчик) във Втора и Трета лига.',
         ],
+        [
+            'img'  => 'yonko.jpg',
+            'name' => $en ? 'Yonko Penev' : 'Йонко Пенев',
+            'role' => $en ? 'Coach' : 'Треньор',
+            'hi'   => $en ? 'PE Teacher (Dobri Chintulov School) · Former Varna BFU Referee' : 'Учител по ФВС (ОУ „Добри Чинтулов“) · Бивш съдия на БФС – Варна',
+            'tags' => $en ? ['Varna BFU Referee', 'PE Teacher (Grades 1-4)', 'Varna Cup Medalist'] : ['Съдия на БФС · Варна', 'Учител по ФВС', 'Призьор „Купа Варна“'],
+            'sum'  => $en ? 'Varna physical education teacher and former BFU regional referee with years of hands-on work with primary-age players.' : 'Спортен педагог в ОУ „Добри Чинтулов“ – Варна и бивш футболен съдия към ЗС на БФС – Варна с опит в детския и ученическия футбол.',
+            'bio'  => $en
+                ? 'Yonko Penev is a Physical Education and Sports teacher at Dobri Chintulov Primary School in Varna, working daily with children in primary grades. He leads and prepares the school’s youth football squads for municipal competitions, winning bronze medals and top-three finishes in the Varna Cup school games. Alongside his teaching and youth coaching, he spent years officiating matches in Bulgaria’s North-East Third League, regional divisions, and youth championships as a referee under the Varna Zonal Council of the BFU.'
+                : 'Йонко Пенев е учител по физическо възпитание и спорт в начален етап на ОУ „Добри Чинтулов“ – Варна, където ежедневно работи с деца от I до IV клас. Подготвя и ръководи училищните отбори по футбол (II–IV клас) в Ученическите игри, с които печели трети места и бронзови медали на градските турнири за „Купа Варна“. Успоредно с педагогическата дейност има дългогодишен опит като футболен съдия към Зоналния съвет на БФС – Варна с наряди в Североизточната Трета лига, областните групи и детско-юношеските първенства.',
+        ],
     ];
     ob_start();
     ?>
