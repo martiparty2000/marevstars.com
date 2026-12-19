@@ -21,6 +21,9 @@ function marevstars_logo_url(string $variant = 'full'): string {
     if ($variant === 'sm') {
         return $assets . ($xmas ? '/logo-xmas-sm.png' : '/logo-sm.png');
     }
+    if ($variant === 'tab') {
+        return $assets . ($xmas ? '/favicon-xmas-tab.png' : '/favicon-tab.png');
+    }
     return $assets . ($xmas ? '/logo-xmas.png' : '/logo.png');
 }
 
