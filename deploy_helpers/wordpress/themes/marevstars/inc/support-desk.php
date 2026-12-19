@@ -1001,7 +1001,7 @@ function ms_render_support_desk_app(array $d) {
                         <h2><?php echo esc_html($folders[$box]['label']); ?></h2>
                         <span class="sd-live-badge"><i aria-hidden="true"></i> На живо</span>
                     </div>
-                    <input class="sd-search" id="sd-search-inp" type="search" placeholder="Бързо търсене по име, имейл или тема..." autocomplete="off">
+                    <input class="sd-search" id="sd-search-inp" type="search" value="<?php echo esc_attr(sanitize_text_field(wp_unslash($_GET['q'] ?? ''))); ?>" placeholder="Бързо търсене по име, имейл или тема..." autocomplete="off">
                 </div>
                 <div class="sd-threads" id="sd-threads-box">
                     <?php if (empty($list)) : ?>
@@ -1419,7 +1419,7 @@ function ms_render_support_desk_app(array $d) {
                 if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
                   e.preventDefault();
                   var h = document.createElement('input');
-                  h.type = 'hidden'; h.name = 'ms_sd_action'; h.value = (curMode === 'note' ? 'add_note' : 'reply_ticket');
+                  h.type = 'hidden'; h.name = 'ms_sd_action'; h.value = 'reply_ticket';
                   form.appendChild(h);
                   form.submit();
                 }
@@ -1441,6 +1441,7 @@ function ms_render_support_desk_app(array $d) {
           var search = document.getElementById('sd-search-inp');
           if (search) {
             search.addEventListener('input', applySearchFilter);
+            if (search.value.trim() !== '') applySearchFilter();
           }
 
           // Browser Notification + Subtle Chime on new waiting emails

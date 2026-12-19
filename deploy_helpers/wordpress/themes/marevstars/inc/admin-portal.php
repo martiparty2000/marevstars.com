@@ -1517,7 +1517,7 @@ add_shortcode('marevstars_admin_portal', function () {
                 <div class="ms-subtabs-nav">
                     <a class="ms-subtab <?php echo $fee_filter === 'check' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg(['tab' => 'fees', 'f' => 'check'], $base_url)); ?>">Проверка · <?php echo esc_html($cur_label); ?> <span class="tab-count"><?php echo $chk_paid . '/' . $total_members; ?></span></a>
                     <a class="ms-subtab <?php echo $fee_filter === 'pending' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg(['tab' => 'fees', 'f' => 'pending'], $base_url)); ?>">Обработва се <span class="tab-count"><?php echo $cnt_pending; ?></span></a>
-                    <a class="ms-subtab <?php echo $fee_filter === 'completed' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg(['tab' => 'fees', 'f' => 'completed'], $base_url)); ?>">Приключени <span class="tab-count"><?php echo $cnt_completed; ?></span></a>
+                    <a class="ms-subtab <?php echo $fee_filter === 'completed' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg(['tab' => 'fees', 'f' => 'completed'], $base_url)); ?>">Завършени <span class="tab-count"><?php echo $cnt_completed; ?></span></a>
                     <a class="ms-subtab <?php echo $fee_filter === 'all' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg(['tab' => 'fees', 'f' => 'all'], $base_url)); ?>">Всички <span class="tab-count"><?php echo count($recent_orders); ?></span></a>
                 </div>
             </div>
@@ -1646,7 +1646,7 @@ add_shortcode('marevstars_admin_portal', function () {
                                     <td data-label="Метод"><?php echo esc_html($ord->get_payment_method_title()); ?></td>
                                     <td data-label="Статус">
                                         <?php if ($is_done) : ?>
-                                            <span class="status-badge status-paid">Приключена</span>
+                                            <span class="status-badge status-paid">Завършена</span>
                                         <?php else : ?>
                                             <span class="status-badge status-pending"><?php echo esc_html(wc_get_order_status_name($st)); ?></span>
                                         <?php endif; ?>
@@ -1658,10 +1658,10 @@ add_shortcode('marevstars_admin_portal', function () {
                                                 <input type="hidden" name="ms_portal_action" value="mark_paid">
                                                 <input type="hidden" name="order_id" value="<?php echo (int) $ord->get_id(); ?>">
                                                 <input type="hidden" name="back_f" value="<?php echo esc_attr($fee_filter); ?>">
-                                                <button class="button" type="submit" style="min-height:36px;padding:6px 12px;white-space:nowrap;">Приключи ✓</button>
+                                                <button class="button" type="submit" style="min-height:36px;padding:6px 12px;white-space:nowrap;">Завърши ✓</button>
                                             </form>
                                         <?php else : ?>
-                                            <span class="ms-done-tag">Приключена ✓</span>
+                                            <span class="ms-done-tag">Завършена ✓</span>
                                         <?php endif; ?>
                                     </td>
                                 </tr>
