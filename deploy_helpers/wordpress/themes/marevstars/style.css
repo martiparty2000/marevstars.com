@@ -444,8 +444,8 @@ h3 { font-size: 1.35rem; font-weight: 700; }
 .club-checklist span { display: block; margin-top: 4px; color: var(--muted); font-size: .88rem; }
 
 /* Coaches Grid & Cards (Home + /trenyori/) */
-.coach-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; align-items: stretch; }
-.coach-grid-club { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.coach-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
+.coach-grid-club { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
 .coach-card {
   overflow: hidden;
   border-radius: 8px;
@@ -457,11 +457,11 @@ h3 { font-size: 1.35rem; font-weight: 700; }
   height: 100%;
 }
 .coach-image { width: 100%; height: 225px; object-fit: cover; object-position: center 20%; }
-.coach-grid-club .coach-image { height: 340px; }
+.coach-grid-club .coach-image { height: 225px; }
 .coach-image[src*="todor.jpg"] { object-position: 75% 18%; }
 .coach-image[src*="yonko.jpg"] { object-position: center 16%; }
-.coach-copy { padding: 22px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-.coach-copy h2, .coach-copy h3 { font-size: 1.55rem; margin: 0; color: #ffffff; }
+.coach-copy { padding: 20px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.coach-copy h2, .coach-copy h3 { font-size: 1.42rem; margin: 0; color: #ffffff; }
 .coach-copy p { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.55; }
 .coach-highlight { color: var(--gold-soft) !important; font-size: .82rem !important; font-weight: 600; margin-bottom: 4px !important; }
 .coach-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
