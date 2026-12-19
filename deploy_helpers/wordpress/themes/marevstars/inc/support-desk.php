@@ -268,6 +268,84 @@ function ms_render_support_desk_denied($assets, $acct_url) {
     <?php
 }
 
+function ms_get_support_desk_templates() {
+    return [
+        [
+            'label' => 'Такса (Напомняне)',
+            'subj'  => 'Напомняне за месечна такса - ФК Марев Старс',
+            'text'  => "Здравейте,\n\nНапомняме ви за месечната тренировъчна такса (65,00 €). Можете да я отчетете на треньора на терена преди тренировка.\n\nПри въпроси: 089 917 3417\nФК Марев Старс",
+            'modes' => ['compose', 'reply'],
+        ],
+        [
+            'label' => 'Такса (Потвърдена)',
+            'subj'  => 'Потвърждение за месечна такса - ФК Марев Старс',
+            'text'  => "Здравейте,\n\nПотвърждаваме, че месечната тренировъчна такса (65,00 €) е отчетена успешно. Очакваме детето на тренировка на СК „Студентска“!\n\nПоздрави,\nФК Марев Старс",
+            'modes' => ['reply', 'compose'],
+        ],
+        [
+            'label' => 'График и терен',
+            'subj'  => 'График на тренировките - ФК Марев Старс',
+            'text'  => "Здравейте,\n\nТренировките се провеждат на СК „Студентска“ (игрище „Жечка Карамфилова“), Варна:\n- Деца 7-12 г.: Понеделник, Сряда и Четвъртък от 18:00 до 19:00 ч.\n- Юноши 13-16 г.: Понеделник, Сряда и Петък от 20:00 до 21:00 ч.\n\nПри въпроси: 089 917 3417\nФК Марев Старс",
+            'modes' => ['compose', 'reply'],
+        ],
+        [
+            'label' => 'Пробна тренировка',
+            'subj'  => 'Безплатна пробна тренировка - ФК Марев Старс',
+            'text'  => "Здравейте,\n\nЗаповядайте на безплатна първа тренировка на СК „Студентска“ (игрище „Жечка Карамфилова“)! Моля носете спортно облекло, стоножки/маратонки (без метални бутони) и вода.\n\nОбадете се на 089 917 3417, за да потвърдим ден и група.\nФК Марев Старс",
+            'modes' => ['compose', 'reply'],
+        ],
+        [
+            'label' => 'Промяна / Отмяна',
+            'subj'  => 'Важно: промяна в тренировката - ФК Марев Старс',
+            'text'  => "Здравейте,\n\nУведомяваме ви, че планираната тренировка днес ще бъде с променен час / се отменя. Ще ви пишем своевременно за следващото занимание.\n\nЗа контакт: 089 917 3417\nФК Марев Старс",
+            'modes' => ['compose', 'reply'],
+        ],
+        [
+            'label' => 'Мач / Сбор',
+            'subj'  => 'Програма и сбор за мач - ФК Марев Старс',
+            'text'  => "Здравейте,\n\nПредстои мач на отбора. Моля състезателят да бъде на терена 30 минути по-рано с клубния екип, кори, калци, обувки за изкуствена трева и вода.\n\nМоля потвърдете присъствието на 089 917 3417 или в отговор на този имейл.\nФК Марев Старс",
+            'modes' => ['compose', 'reply'],
+        ],
+        [
+            'label' => 'Екипировка',
+            'subj'  => 'Клубна екипировка - ФК Марев Старс',
+            'text'  => "Здравейте,\n\nЗа поръчка или смяна на размер на клубен екип / анцуг, моля уточнете желания размер с треньора на терена или на 089 917 3417.\n\nПоздрави,\nФК Марев Старс",
+            'modes' => ['compose', 'reply'],
+        ],
+        [
+            'label' => 'Документи / Преглед',
+            'subj'  => 'Необходими документи - ФК Марев Старс',
+            'text'  => "Здравейте,\n\nЗа участие в тренировки и мачове е необходим актуален медицински преглед за спорт и попълнено съгласие от родител. Документите се предават на треньора на терена.\n\nПри въпроси: 089 917 3417\nФК Марев Старс",
+            'modes' => ['compose', 'reply'],
+        ],
+        [
+            'label' => 'Профил / Парола',
+            'subj'  => 'Помощ с профила - marevstars.com',
+            'text'  => "Здравейте,\n\nМожете да влезете в родителския си профил на https://marevstars.com/moyat-profil/. При забравена парола използвайте бутона „Забравена парола?“ под формата за вход.\n\nПоздрави,\nФК Марев Старс",
+            'modes' => ['compose', 'reply'],
+        ],
+        [
+            'label' => 'Благодарим',
+            'subj'  => 'Отговор от ФК Марев Старс',
+            'text'  => "Здравейте,\n\nБлагодарим ви за съобщението! При допълнителни въпроси пишете тук или се обадете на 089 917 3417.\n\nПоздрави,\nФК Марев Старс",
+            'modes' => ['reply'],
+        ],
+    ];
+}
+
+function ms_render_support_chips($target_selector, $mode = 'compose', $prefix_label = 'Шаблони:') {
+    echo '<div class="sd-chips">';
+    echo '<span>' . esc_html($prefix_label) . '</span>';
+    foreach (ms_get_support_desk_templates() as $tpl) {
+        if (!in_array($mode, $tpl['modes'], true)) {
+            continue;
+        }
+        $subj_attr = ($mode === 'compose' && !empty($tpl['subj'])) ? ' data-subj="' . esc_attr($tpl['subj']) . '"' : '';
+        echo '<button type="button" class="sd-chip"' . $subj_attr . ' data-target="' . esc_attr($target_selector) . '" data-text="' . esc_attr($tpl['text']) . '">' . esc_html($tpl['label']) . '</button>';
+    }
+    echo '</div>';
+}
+
 function ms_render_support_desk_app(array $d) {
     $assets   = $d['assets'];
     $box      = $d['box'];
@@ -550,12 +628,7 @@ function ms_render_support_desk_app(array $d) {
                             </div>
                             <div class="sd-field">
                                 <label for="sd_body">Съобщение *</label>
-                                <div class="sd-chips">
-                                    <span>Шаблони:</span>
-                                    <button type="button" class="sd-chip" data-subj="Напомняне за месечна такса" data-target="#sd_body" data-text="Здравейте, напомняме ви за месечната тренировъчна такса (65,00 €). Можете да я отчетете на терена преди тренировка.">Такса</button>
-                                    <button type="button" class="sd-chip" data-subj="График на тренировките - ФК Марев Старс" data-target="#sd_body" data-text="Здравейте, тренировките тази седмица са по редовния график на СК Студентска (7-12 г.: Пон, Сря, Четв 18:00; 13-16 г.: Пон, Сря, Пет 20:00). При въпроси: 089 917 3417.">График</button>
-                                    <button type="button" class="sd-chip" data-subj="Пробна тренировка - ФК Марев Старс" data-target="#sd_body" data-text="Здравейте, очакваме ви на безплатна първа тренировка на СК Студентска! Обадете се на 089 917 3417, за да потвърдим групата.">Пробна</button>
-                                </div>
+                                <?php ms_render_support_chips('#sd_body', 'compose', 'Шаблони:'); ?>
                                 <textarea id="sd_body" name="email_body" rows="7" required placeholder="Здравейте,..."></textarea>
                             </div>
                             <div style="display:flex;gap:10px;flex-wrap:wrap;">
@@ -626,13 +699,7 @@ function ms_render_support_desk_app(array $d) {
                         <form method="post" class="sd-reply-dock" id="sd-reply-form">
                             <?php wp_nonce_field('ms_sd_act', 'ms_sd_nonce'); ?>
                             <input type="hidden" name="ticket_id" value="<?php echo $sel_id; ?>">
-                            <div class="sd-chips">
-                                <span>Бърз отговор:</span>
-                                <button type="button" class="sd-chip" data-target="#sd-reply-ta" data-text="Здравейте, потвърждаваме, че месечната такса е отчетена. Очакваме ви на тренировка!">Потвърди такса</button>
-                                <button type="button" class="sd-chip" data-target="#sd-reply-ta" data-text="Здравейте, тренировките се провеждат на СК Студентска: 7-12 г. (Пон, Сря, Четв 18:00-19:00) и 13-16 г. (Пон, Сря, Пет 20:00-21:00).">График</button>
-                                <button type="button" class="sd-chip" data-target="#sd-reply-ta" data-text="Здравейте, заповядайте на безплатна първа тренировка! Обадете се на 089 917 3417, за да уговорим точен ден и група.">Пробна тренировка</button>
-                                <button type="button" class="sd-chip" data-target="#sd-reply-ta" data-text="Здравейте, благодарим ви за съобщението! При допълнителни въпроси пишете или се обадете на 089 917 3417.">Благодарим</button>
-                            </div>
+                            <?php ms_render_support_chips('#sd-reply-ta', 'reply', 'Бърз отговор:'); ?>
                             <textarea id="sd-reply-ta" name="reply_body" required placeholder="Напишете отговор до <?php echo esc_attr($selected->sender_email); ?>..."></textarea>
                             <div class="sd-reply-bar">
                                 <span class="sd-kbd-hint">Ctrl + Enter за бързо изпращане · От: support@marevstars.com</span>
@@ -655,6 +722,12 @@ function ms_render_support_desk_app(array $d) {
             var scrollBox = document.getElementById('sd-thread-scroll');
             if (scrollBox) scrollBox.scrollTop = scrollBox.scrollHeight;
 
+            var sElInit = document.getElementById('sd_subj');
+            if (sElInit && !sElInit.dataset.bound) {
+              sElInit.dataset.bound = '1';
+              sElInit.addEventListener('input', function(){ delete sElInit.dataset.fromTpl; });
+            }
+
             document.querySelectorAll('.sd-chip').forEach(function(btn){
               if (btn.dataset.bound) return;
               btn.dataset.bound = '1';
@@ -662,7 +735,10 @@ function ms_render_support_desk_app(array $d) {
                 var t = document.querySelector(btn.getAttribute('data-target'));
                 var s = btn.getAttribute('data-subj');
                 var sEl = document.getElementById('sd_subj');
-                if (s && sEl && !sEl.value.trim()) sEl.value = s;
+                if (s && sEl && (!sEl.value.trim() || sEl.dataset.fromTpl === '1')) {
+                  sEl.value = s;
+                  sEl.dataset.fromTpl = '1';
+                }
                 if (t) { t.value = btn.getAttribute('data-text'); t.focus(); }
               });
             });
