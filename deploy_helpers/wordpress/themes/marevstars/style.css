@@ -237,13 +237,19 @@ h3 { font-size: 1.35rem; font-weight: 700; }
 }
 .hero-crest-stage { display: flex; justify-content: center; align-items: center; }
 .crest-frame {
-  padding: 6px;
-  border-radius: 12px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 280px;
+  height: 280px;
+  padding: 0;
+  border-radius: 50%;
   background: transparent;
   border: 0;
   box-shadow: none;
 }
-.crest-frame img { width: 175px; height: 175px; object-fit: contain; filter: drop-shadow(0 16px 32px rgba(4, 13, 22, .65)); }
+.crest-pitch-bg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.crest-frame img { position: relative; z-index: 2; width: 185px; height: 185px; object-fit: contain; filter: drop-shadow(0 16px 32px rgba(4, 13, 22, .72)); }
 
 .hero-strip {
   background: #05111c;
@@ -295,7 +301,17 @@ h3 { font-size: 1.35rem; font-weight: 700; }
     linear-gradient(102deg, rgba(6, 20, 33, .95) 0%, rgba(9, 28, 44, .88) 56%, rgba(11, 35, 53, .72) 100%),
     url('assets/privateteren.png') center / cover no-repeat;
 }
-.section-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 28px; flex-wrap: wrap; }
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 24px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(36, 64, 89, .55);
+  flex-wrap: wrap;
+}
+.section-heading h2 { font-size: clamp(1.65rem, 2.7vw, 2.25rem); font-weight: 800; line-height: 1.1; }
 
 /* BFU U15 Match Strip Cards */
 .match-strip-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
@@ -412,19 +428,35 @@ h3 { font-size: 1.35rem; font-weight: 700; }
 .coach-bio summary { cursor: pointer; color: var(--gold); font-size: .86rem; font-weight: 700; }
 .coach-bio p { margin-top: 8px; font-size: .88rem; line-height: 1.6; }
 
-/* Schedule Page (.schedule-grid, .private-panel, .info-cards-grid, .training-faq) */
-.page-heading { margin-bottom: 34px; }
-.page-heading .lead { font-size: 1.06rem; color: var(--muted); max-width: 680px; margin-top: 14px; }
+/* Inner Page Headings, Schedule Cards & News */
+.page-heading {
+  position: relative;
+  margin-bottom: 30px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #1e3a52;
+}
+.page-heading::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 56px;
+  height: 3px;
+  background: var(--gold);
+  border-radius: 2px;
+}
+.page-heading .eyebrow { margin-bottom: 8px; }
+.page-heading h1, .page-title { font-size: clamp(2rem, 3.6vw, 2.95rem); font-weight: 800; line-height: 1.08; letter-spacing: .01em; }
+.page-heading .lead { font-size: 1rem; color: var(--muted); max-width: 660px; margin-top: 10px; line-height: 1.6; }
 .schedule-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-bottom: 34px; }
 .schedule-club-card {
   padding: 28px;
-  border: 1px solid #2b4963;
-  border-top: 3px solid var(--gold);
-  border-radius: 10px;
-  background: linear-gradient(165deg, #122e46 0%, #0c2235 100%);
+  border: 1px solid #244059;
+  border-radius: 8px;
+  background: #0d2336;
   box-shadow: var(--shadow);
 }
-.schedule-club-card-blue { border-top-color: #4b9ac4; }
+.schedule-club-card-blue { border-color: #264865; }
 .schedule-card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
 .club-tag { display: inline-block; padding: 4px 10px; border-radius: 4px; background: rgba(231, 189, 83, .14); color: var(--gold); font-size: .72rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; width: fit-content; }
 .schedule-gk-tag { font-size: .76rem; color: #9cf5c7; font-weight: 700; }
@@ -1316,8 +1348,8 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
   .woocommerce-cart form.woocommerce-cart-form, .woocommerce-cart .cart-collaterals,
   .woocommerce-checkout .col2-set, .woocommerce-checkout #order_review_heading, .woocommerce-checkout #order_review { grid-column: 1 !important; grid-row: auto !important; }
   .hero-crest-stage { justify-content: flex-start; margin-top: 6px; }
-  .crest-frame { padding: 12px; }
-  .crest-frame img { width: 88px; height: 88px; }
+  .crest-frame { width: 170px; height: 170px; padding: 0; }
+  .crest-frame img { width: 106px; height: 106px; }
   .hero-strip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .offer-grid { grid-template-columns: 1fr; }
   .coach-grid, .info-cards-grid, .news-grid, .card-grid-3, .woocommerce ul.products { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }

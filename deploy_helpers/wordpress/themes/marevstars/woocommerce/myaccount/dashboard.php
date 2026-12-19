@@ -53,7 +53,9 @@ $current_month_state = $mo_data['state'] ?? 'due';
             <small><?php echo $en ? 'Request is temporarily on hold' : 'Заявката изчаква потвърждение'; ?></small>
         <?php else : ?>
             <strong class="is-due"><?php echo $en ? 'Due' : 'Предстои'; ?></strong>
-            <small><?php echo $en ? 'Card (myPOS) or cash at pitch' : 'Плащане онлайн или на терена'; ?></small>
+            <small><?php echo (defined('MS_CARD_PAYMENTS_LIVE') && MS_CARD_PAYMENTS_LIVE)
+                ? ($en ? 'Card (myPOS) or cash at pitch' : 'Плащане онлайн или на терена')
+                : ($en ? 'Cash at the pitch' : 'В брой на терена'); ?></small>
         <?php endif; ?>
     </div>
     <div class="club-stat-cell">
@@ -120,9 +122,9 @@ $ms_lock_on = defined('MS_ENFORCE_MONTHLY_COOLDOWN') && MS_ENFORCE_MONTHLY_COOLD
             </p>
         <?php else : ?>
             <p>
-                <?php echo $en
-                    ? 'Enter player details on the next step (ages 7-12 or 13-16) and pay cleanly with myPOS or cash at the pitch.'
-                    : 'Попълнете данните на състезателя на следващата стъпка (група 7-12 или 13-16 г.) и платете онлайн с myPOS или в брой на терена.'; ?>
+                <?php echo (defined('MS_CARD_PAYMENTS_LIVE') && MS_CARD_PAYMENTS_LIVE)
+                    ? ($en ? 'Enter player details on the next step (ages 7-12 or 13-16) and pay cleanly with myPOS or cash at the pitch.' : 'Попълнете данните на състезателя на следващата стъпка (група 7-12 или 13-16 г.) и платете онлайн с myPOS или в брой на терена.')
+                    : ($en ? 'Register player details on the next step (ages 7-12 or 13-16) for cash payment on the pitch.' : 'Попълнете данните на състезателя на следващата стъпка (група 7-12 или 13-16 г.) за отчитане на таксата в брой на терена.'); ?>
             </p>
         <?php endif; ?>
     </div>

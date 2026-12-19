@@ -7,7 +7,15 @@ $is_en = (function_exists('marevstars_lang') && marevstars_lang() === 'en');
 ?>
 <main class="site-main">
     <div class="wrap">
-        <h1 class="page-title"><?php echo $is_en ? 'Club News' : 'Клубни новини'; ?></h1>
+        <header class="page-heading">
+            <p class="eyebrow"><?php echo $is_en ? 'From the club · Varna' : 'От клуба · Варна'; ?></p>
+            <h1><?php echo $is_en ? 'Club News' : 'Клубни новини'; ?></h1>
+            <p class="lead">
+                <?php echo $is_en
+                    ? 'Latest match updates, tournaments, and academy announcements from Marev Stars FC.'
+                    : 'Актуални новини, резултати от турнири и съобщения за тренировките на ФК Марев Старс.'; ?>
+            </p>
+        </header>
         <?php if (have_posts()) : ?>
             <div class="card-grid-3">
                 <?php while (have_posts()) : the_post(); ?>

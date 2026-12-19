@@ -44,6 +44,20 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
         </div>
         <div class="hero-crest-stage" aria-hidden="true">
             <div class="crest-frame">
+                <svg class="crest-pitch-bg" viewBox="0 0 280 280" aria-hidden="true">
+                    <defs>
+                        <radialGradient id="msCrestGlow" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stop-color="#1d5b93" stop-opacity=".46"/>
+                            <stop offset="70%" stop-color="#0d2f4f" stop-opacity=".14"/>
+                            <stop offset="100%" stop-color="#071726" stop-opacity="0"/>
+                        </radialGradient>
+                    </defs>
+                    <circle cx="140" cy="140" r="134" fill="url(#msCrestGlow)"/>
+                    <circle cx="140" cy="140" r="126" fill="none" stroke="rgba(231,189,83,.22)" stroke-width="1.2" stroke-dasharray="6 6"/>
+                    <circle cx="140" cy="140" r="102" fill="none" stroke="rgba(122,199,255,.22)" stroke-width="1.2"/>
+                    <line x1="14" y1="140" x2="266" y2="140" stroke="rgba(122,199,255,.16)" stroke-width="1"/>
+                    <circle cx="140" cy="140" r="4" fill="rgba(231,189,83,.45)"/>
+                </svg>
                 <img src="<?php echo esc_url($assets . '/logo.png'); ?>" alt="" width="210" height="210">
             </div>
         </div>
@@ -64,7 +78,9 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
             </div>
             <div>
                 <span><?php echo $is_en ? 'Monthly fee' : 'Месечна такса'; ?></span>
-                <strong>65 &euro; (<?php echo $is_en ? 'card / cash' : 'карта / в брой'; ?>)</strong>
+                <strong><?php echo (defined('MS_CARD_PAYMENTS_LIVE') && MS_CARD_PAYMENTS_LIVE)
+                    ? ('65 &euro; (' . ($is_en ? 'card / cash' : 'карта / в брой') . ')')
+                    : ('65 &euro; (' . ($is_en ? 'cash at pitch' : 'в брой на терена') . ')'); ?></strong>
             </div>
         </div>
     </div>

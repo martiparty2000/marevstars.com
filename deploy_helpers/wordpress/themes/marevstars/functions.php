@@ -365,7 +365,7 @@ add_shortcode('marevstars_schedule', function () {
                 <div class="offer-badge-icon info-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24"><path d="M12 2l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17l-5.9 3 1.2-6.5L2.5 8.9l6.6-.9L12 2z"/></svg>
                 </div>
-                <h3><?php echo $en ? 'First session is on us' : 'Първата тренировка е подарък'; ?></h3>
+                <h3><?php echo $en ? 'First session is free' : 'Първата тренировка е безплатна'; ?></h3>
                 <p><?php echo $en ? 'Come see the pitch, meet the coaches, and train once with zero obligation before joining.' : 'Елате на терена, запознайте се с треньорите и опитайте без никакъв ангажимент.'; ?></p>
             </article>
             <article class="info-card">
@@ -373,7 +373,9 @@ add_shortcode('marevstars_schedule', function () {
                     <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
                 </div>
                 <h3><?php echo $en ? '65 € monthly fee' : 'Точно 65 € месечно'; ?></h3>
-                <p><?php echo $en ? 'One clear monthly fee with no hidden extras. Pay online by card (myPOS) or cash on the pitch.' : 'Една ясна месечна цена без скрити доплащания. Плащане с карта (myPOS) или в брой на терена.'; ?></p>
+                <p><?php echo (defined('MS_CARD_PAYMENTS_LIVE') && MS_CARD_PAYMENTS_LIVE)
+                    ? ($en ? 'One clear monthly fee with no hidden extras. Pay online by card (myPOS) or cash on the pitch.' : 'Една ясна месечна цена без скрити доплащания. Плащане с карта (myPOS) или в брой на терена.')
+                    : ($en ? 'One clear monthly fee with no hidden extras. Paid in cash on the pitch to the coach.' : 'Една ясна месечна цена без скрити доплащания. Заплаща се в брой на терена при треньора.'); ?></p>
             </article>
             <article class="info-card">
                 <div class="offer-badge-icon info-icon" aria-hidden="true">
@@ -953,10 +955,25 @@ add_filter('woocommerce_return_to_shop_redirect', function () {
     return function_exists('wc_get_page_permalink') ? wc_get_page_permalink('myaccount') : home_url('/');
 });
 
-/* Current Calendar Month Helpers & Optional Live Cooldown Switch (false during Sandbox Testing -> flip to true when live) */
+/* Current Calendar Month Helpers & Live Payment Feature Switches (false while waiting for live myPOS -> flip both to true when live) */
 if (!defined('MS_ENFORCE_MONTHLY_COOLDOWN')) {
     define('MS_ENFORCE_MONTHLY_COOLDOWN', false);
 }
+if (!defined('MS_CARD_PAYMENTS_LIVE')) {
+    define('MS_CARD_PAYMENTS_LIVE', false);
+}
+
+/* Hide myPOS card gateway from regular members while still pending live approval (staff/admin can always test Sandbox) */
+add_filter('woocommerce_available_payment_gateways', function ($gateways) {
+    if (!MS_CARD_PAYMENTS_LIVE && (!function_exists('ms_user_is_staff') || !ms_user_is_staff())) {
+        foreach ($gateways as $id => $gw) {
+            if (stripos((string) $id, 'mypos') !== false) {
+                unset($gateways[$id]);
+            }
+        }
+    }
+    return $gateways;
+}, 20);
 
 function ms_current_billing_month_info() {
     $now_ts    = (int) current_time('timestamp');
@@ -1338,6 +1355,9 @@ function ms_render_mypos_badge($compact = false) {
 }
 
 add_action('woocommerce_review_order_after_submit', function () {
+    if (!MS_CARD_PAYMENTS_LIVE && (!function_exists('ms_user_is_staff') || !ms_user_is_staff())) {
+        return;
+    }
     $en = (marevstars_lang() === 'en');
     ?>
     <div class="ms-mypos-trust">
@@ -1802,7 +1822,8 @@ add_action('wp_head', function () {
         ? 'Marev Stars FC (Varna) - Youth football academy for ages 7-16 with Blagovest Marev and Todor Marev at Studentska Sports Ground. First training session is free.'
         : 'ФК Марев Старс (Marev Stars FC) Варна - Детско-юношеска футболна школа за деца и юноши (7-16 г.) на СК „Студентска“ с Тодор Марев и Благовест Марев. Първата тренировка е безплатна.';
     $url    = home_url(add_query_arg([], $GLOBALS['wp']->request ?? ''));
-    $img    = is_singular() && has_post_thumbnail() ? get_the_post_thumbnail_url(null, 'large') : ($assets . '/logo.png');
+    $og_def = $assets . '/og-logo.png';
+    $img    = is_singular() && has_post_thumbnail() ? get_the_post_thumbnail_url(null, 'large') : $og_def;
 
     echo '<meta name="description" content="' . esc_attr($desc) . '">' . "\n";
     echo '<meta property="og:site_name" content="' . esc_attr($en ? 'Marev Stars FC' : 'ФК Марев Старс') . '">' . "\n";
@@ -1819,8 +1840,8 @@ add_action('wp_head', function () {
             'name'          => 'ФК Марев Старс (Marev Stars FC)',
             'alternateName' => ['Marev Stars', 'Marev Stars FC', 'MarevStars', 'Футболен клуб Марев Старс'],
             'url'           => 'https://marevstars.com/',
-            'logo'          => $assets . '/logo.png',
-            'image'         => $assets . '/logo.png',
+            'logo'          => $og_def,
+            'image'         => $og_def,
             'sport'         => 'Football',
             'telephone'     => '+359899173417',
             'email'         => 'support@marevstars.com',

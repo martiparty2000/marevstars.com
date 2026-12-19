@@ -7,9 +7,12 @@ ENV_FILE="${REPO_DIR}/.env"
 THEME_SRC="${REPO_DIR}/deploy_helpers/wordpress/themes/marevstars"
 THEME_DST="${WP_DIR}/wp-content/themes/marevstars"
 
-echo "==> 1. Syncing theme files (including WooCommerce overrides & Admin Portal)..."
-mkdir -p "${THEME_DST}" "${THEME_DST}/woocommerce/myaccount" "${THEME_DST}/woocommerce/emails" "${THEME_DST}/inc"
+echo "==> 1. Syncing theme files, club images (including dark og-logo.png), WooCommerce overrides & Admin Portal..."
+mkdir -p "${THEME_DST}" "${THEME_DST}/assets" "${THEME_DST}/woocommerce/myaccount" "${THEME_DST}/woocommerce/emails" "${THEME_DST}/inc"
 cp -rf "${THEME_SRC}/"* "${THEME_DST}/"
+if [[ -d "${REPO_DIR}/team/static/images" ]]; then
+  cp -f "${REPO_DIR}/team/static/images/"* "${THEME_DST}/assets/"
+fi
 
 echo "==> 1b. Checking PHP syntax on synced theme files..."
 find "${THEME_DST}" -name "*.php" -print0 | xargs -0 -n1 php -l >/dev/null
