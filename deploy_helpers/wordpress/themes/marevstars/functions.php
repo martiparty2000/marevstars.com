@@ -875,11 +875,11 @@ add_shortcode('marevstars_free_trial', function () {
                     <div class="ms-trial-row2">
                         <label class="ms-trial-field">
                             <span><?php echo $en ? 'Parent Name *' : 'Име на родител *'; ?></span>
-                            <input type="text" name="trial_parent" required value="<?php echo esc_attr($v_parent); ?>" placeholder="<?php echo $en ? 'e.g. Georgi Ivanov' : 'напр. Георги Иванов'; ?>">
+                            <input type="text" name="trial_parent" required value="<?php echo esc_attr($v_parent); ?>" placeholder="<?php echo $en ? 'Georgi Ivanov' : 'Георги Иванов'; ?>">
                         </label>
                         <label class="ms-trial-field">
                             <span><?php echo $en ? 'Phone Number *' : 'Телефон за връзка *'; ?></span>
-                            <input type="tel" name="trial_phone" required value="<?php echo esc_attr($v_phone); ?>" placeholder="088 ...">
+                            <input type="tel" name="trial_phone" required value="<?php echo esc_attr($v_phone); ?>" placeholder="088 123 4567">
                         </label>
                     </div>
 
@@ -889,8 +889,8 @@ add_shortcode('marevstars_free_trial', function () {
                             <input type="email" name="trial_email" required value="<?php echo esc_attr($v_email); ?>" placeholder="parent@example.com">
                         </label>
                         <label class="ms-trial-field">
-                            <span><?php echo $en ? 'Child Name &amp; Age *' : 'Име и възраст на детето *'; ?></span>
-                            <input type="text" name="trial_child" required value="<?php echo esc_attr($v_child); ?>" placeholder="<?php echo $en ? 'e.g. Alex, 10 yrs' : 'напр. Александър, 10 г.'; ?>">
+                            <span><?php echo $en ? 'Child Name &amp; Age *' : 'Дете и възраст *'; ?></span>
+                            <input type="text" name="trial_child" required value="<?php echo esc_attr($v_child); ?>" placeholder="<?php echo $en ? 'Alex, 10 yrs' : 'Александър, 10 г.'; ?>">
                         </label>
                     </div>
 
@@ -900,12 +900,12 @@ add_shortcode('marevstars_free_trial', function () {
                             <label class="ms-trial-grp-opt <?php echo $v_group === '7-12' ? 'is-selected' : ''; ?>">
                                 <input type="radio" name="trial_group" value="7-12" <?php checked($v_group, '7-12'); ?>>
                                 <strong><?php echo $en ? 'Kids 7-12 yrs' : 'Деца 7-12 г.'; ?></strong>
-                                <small><?php echo $en ? 'Mon · Wed · Thu · 18:00-19:00' : 'Пон · Сря · Четв · 18:00-19:00'; ?></small>
+                                <small><?php echo $en ? 'Mon · Wed · Thu (18:00)' : 'Пон · Сря · Четв (18:00)'; ?></small>
                             </label>
                             <label class="ms-trial-grp-opt <?php echo $v_group === '13-16' ? 'is-selected' : ''; ?>">
                                 <input type="radio" name="trial_group" value="13-16" <?php checked($v_group, '13-16'); ?>>
                                 <strong><?php echo $en ? 'Youth 13-16 yrs' : 'Юноши 13-16 г.'; ?></strong>
-                                <small><?php echo $en ? 'Mon · Wed · Fri · 20:00-21:00' : 'Пон · Сря · Пет · 20:00-21:00'; ?></small>
+                                <small><?php echo $en ? 'Mon · Wed · Fri (20:00)' : 'Пон · Сря · Пет (20:00)'; ?></small>
                             </label>
                         </div>
                     </div>
@@ -916,10 +916,16 @@ add_shortcode('marevstars_free_trial', function () {
                         <div class="ms-trial-days" id="ms-trial-days-box"></div>
                     </div>
 
-                    <label class="ms-trial-field">
+                    <div class="ms-trial-field">
                         <span><?php echo $en ? 'Note (optional)' : 'Бележка (по избор)'; ?></span>
-                        <textarea name="trial_note" rows="3" placeholder="<?php echo $en ? 'Field player or goalkeeper, prior experience...' : 'Полеви играч или вратар, предишен опит...'; ?>"><?php echo esc_textarea($v_note); ?></textarea>
-                    </label>
+                        <div class="ms-trial-tpl-row">
+                            <span class="ms-trial-tpl-lbl"><?php echo $en ? 'Quick select:' : 'Шаблон:'; ?></span>
+                            <button type="button" class="ms-trial-tpl-chip" data-tpl="<?php echo esc_attr($en ? 'Outfield player, beginner (no club experience).' : 'Полеви играч, начинаещ (няма предишен клубен опит).'); ?>"><?php echo $en ? 'Outfield · Beginner' : 'Полеви (начинаещ)'; ?></button>
+                            <button type="button" class="ms-trial-tpl-chip" data-tpl="<?php echo esc_attr($en ? 'Outfield player with previous team experience.' : 'Полеви играч, тренирал е футбол преди.'); ?>"><?php echo $en ? 'Outfield · Experienced' : 'Полеви (с опит)'; ?></button>
+                            <button type="button" class="ms-trial-tpl-chip" data-tpl="<?php echo esc_attr($en ? 'Interested in goalkeeper training.' : 'Желае вратарски тренировки.'); ?>"><?php echo $en ? 'Goalkeeper' : 'Вратар'; ?></button>
+                        </div>
+                        <textarea id="ms-trial-note-ta" name="trial_note" rows="3" placeholder="<?php echo $en ? 'Pick a quick template above or write a short note...' : 'Изберете шаблон отгоре или напишете кратка бележка...'; ?>"><?php echo esc_textarea($v_note); ?></textarea>
+                    </div>
 
                     <?php if ($has_ts) : ?>
                         <div class="ms-trial-ts">
@@ -928,7 +934,7 @@ add_shortcode('marevstars_free_trial', function () {
                     <?php endif; ?>
 
                     <button type="submit" class="button ms-trial-submit">
-                        <?php echo $en ? 'Request Free Trial →' : 'Заяви безплатна тренировка →'; ?>
+                        <?php echo $en ? 'Book Free Trial →' : 'Заяви тренировка →'; ?>
                     </button>
                 </form>
 
@@ -936,11 +942,23 @@ add_shortcode('marevstars_free_trial', function () {
                 (function(){
                   var en = <?php echo $en ? 'true' : 'false'; ?>;
                   var daysMap = en
-                    ? { '7-12': ['Monday (18:00)', 'Wednesday (18:00)', 'Thursday (18:00)'], '13-16': ['Monday (20:00)', 'Wednesday (20:00)', 'Friday (20:00)'] }
-                    : { '7-12': ['Понеделник (18:00)', 'Сряда (18:00)', 'Четвъртък (18:00)'], '13-16': ['Понеделник (20:00)', 'Сряда (20:00)', 'Петък (20:00)'] };
+                    ? { '7-12': ['Monday 18:00', 'Wednesday 18:00', 'Thursday 18:00'], '13-16': ['Monday 20:00', 'Wednesday 20:00', 'Friday 20:00'] }
+                    : { '7-12': ['Понеделник 18:00', 'Сряда 18:00', 'Четвъртък 18:00'], '13-16': ['Понеделник 20:00', 'Сряда 20:00', 'Петък 20:00'] };
                   var dayInp = document.getElementById('ms-trial-day-inp');
                   var dayBox = document.getElementById('ms-trial-days-box');
                   var radios = document.querySelectorAll('input[name="trial_group"]');
+                  var noteTa = document.getElementById('ms-trial-note-ta');
+
+                  document.querySelectorAll('.ms-trial-tpl-chip').forEach(function(ch){
+                    ch.addEventListener('click', function(){
+                      document.querySelectorAll('.ms-trial-tpl-chip').forEach(function(x){ x.classList.remove('is-active'); });
+                      ch.classList.add('is-active');
+                      if (noteTa) {
+                        noteTa.value = ch.getAttribute('data-tpl') || '';
+                        noteTa.focus();
+                      }
+                    });
+                  });
 
                   function curGroup(){
                     for (var i = 0; i < radios.length; i++) if (radios[i].checked) return radios[i].value;
@@ -974,33 +992,33 @@ add_shortcode('marevstars_free_trial', function () {
             <?php endif; ?>
         </article>
 
-        <aside class="contact-panel contact-panel-pitches ms-trial-info">
+        <aside class="contact-panel ms-trial-info">
             <div class="contact-pitches-body">
-                <p class="eyebrow"><?php echo $en ? 'What to know' : 'Какво да очаквате'; ?></p>
-                <h2><?php echo $en ? 'Your First Training Session' : 'Първата тренировка в клуба'; ?></h2>
+                <p class="eyebrow"><?php echo $en ? 'What to know' : 'Полезна информация'; ?></p>
+                <h2><?php echo $en ? 'Your First Session' : 'Първата тренировка'; ?></h2>
                 <div class="venue-list">
                     <div class="venue-item">
                         <div>
-                            <strong><?php echo $en ? '100% Free & No Obligation' : 'Напълно безплатна, без ангажимент'; ?></strong>
-                            <p><?php echo $en ? 'Your child trains a full session with the group before deciding to join.' : 'Детето прави пълна тренировка с връстниците си, преди да решите дали да се запише.'; ?></p>
+                            <strong><?php echo $en ? '100% Free & No Obligation' : 'Напълно безплатна'; ?></strong>
+                            <p><?php echo $en ? 'Your child trains a full session with the group before deciding to join.' : 'Пълна тренировка с групата без обвързване, преди да решите за записване.'; ?></p>
                         </div>
                     </div>
                     <div class="venue-item">
                         <div>
                             <strong><?php echo $en ? 'What to Bring' : 'Какво да носите'; ?></strong>
-                            <p><?php echo $en ? 'Sports kit, turf boots/sneakers (no metal studs), shin guards if available, and water.' : 'Спортно облекло, стоножки/маратонки (без метални бутони), кори по желание и вода.'; ?></p>
+                            <p><?php echo $en ? 'Sports kit, turf boots/sneakers (no metal studs), shin guards, and water.' : 'Спортно облекло, стоножки/маратонки (без метални бутони), кори и вода.'; ?></p>
                         </div>
                     </div>
                     <div class="venue-item">
                         <div>
-                            <strong><?php echo $en ? 'Where & When' : 'Къде се провеждат'; ?></strong>
-                            <p><?php echo $en ? 'Studentska Sports Ground (Zhechka Karamfilova Pitch), Varna. Coaches Blagovest Marev, Todor Marev & Yordan Radev.' : 'СК „Студентска“ (игрище „Жечка Карамфилова“), Варна. С треньорите Благовест Марев, Тодор Марев и Йордан Радев.'; ?></p>
+                            <strong><?php echo $en ? 'Studentska Sports Ground' : 'СК „Студентска“ · Варна'; ?></strong>
+                            <p><?php echo $en ? 'Zhechka Karamfilova Pitch · Coaches Blagovest Marev, Todor Marev & Yordan Radev.' : 'Игрище „Жечка Карамфилова“ · Треньори Благовест Марев, Тодор Марев и Йордан Радев.'; ?></p>
                         </div>
                     </div>
                     <div class="venue-item">
                         <div>
-                            <strong><?php echo $en ? 'Prefer to Call?' : 'Предпочитате телефон?'; ?></strong>
-                            <p><a class="text-link" href="tel:+359899173417">089 917 3417</a> · <?php echo $en ? 'Blagovest Marev (Head Coach)' : 'Благовест Марев (Главен треньор)'; ?></p>
+                            <strong><?php echo $en ? 'Prefer to Call?' : 'Въпроси по телефон'; ?></strong>
+                            <p><a class="text-link" href="tel:+359899173417">089 917 3417</a> · <?php echo $en ? 'Blagovest Marev' : 'Благовест Марев'; ?></p>
                         </div>
                     </div>
                 </div>
