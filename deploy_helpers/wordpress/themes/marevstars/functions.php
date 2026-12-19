@@ -8,6 +8,7 @@ if (!defined('ABSPATH')) {
 }
 
 require_once get_template_directory() . '/inc/admin-portal.php';
+require_once get_template_directory() . '/inc/support-desk.php';
 
 add_action('after_setup_theme', function () {
     add_theme_support('title-tag');
@@ -1846,7 +1847,7 @@ add_filter('wp_nav_menu_objects', function ($items) {
 
 /* Clean public XML Sitemap & noindex gated/internal/empty utility pages */
 function ms_hidden_utility_slugs() {
-    $slugs = ['magazin', 'shop', 'kolichka', 'cart', 'porachka', 'checkout', 'moyat-profil', 'my-account', 'admin-portal', 'admin-panel', 'support'];
+    $slugs = ['magazin', 'shop', 'kolichka', 'cart', 'porachka', 'checkout', 'moyat-profil', 'my-account', 'admin-portal', 'admin-panel', 'support', 'support-desk'];
     $p_cnt = wp_count_posts('player');
     if (empty($p_cnt->publish) || (int) $p_cnt->publish === 0) {
         $slugs[] = 'igrachi';
@@ -1890,6 +1891,9 @@ add_filter('wp_robots', function ($robots) {
 /* Cloudflare Country GeoIP Auto-Language for Human Visitors (Never Redirect Search Bots) */
 add_action('template_redirect', function () {
     if (is_admin() || wp_doing_ajax() || (defined('REST_REQUEST') && REST_REQUEST) || is_user_logged_in() || is_preview()) {
+        return;
+    }
+    if (function_exists('ms_is_support_desk_request') && ms_is_support_desk_request()) {
         return;
     }
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {

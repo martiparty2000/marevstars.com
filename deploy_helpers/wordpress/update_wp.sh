@@ -79,7 +79,7 @@ chown -R www-data:www-data "${WP_DIR}"
 
 echo "==> 4. Securing Nginx WooCommerce uploads, static cache headers & system WP-Cron..."
 NGINX_SITE="/etc/nginx/sites-available/marevstars_wp"
-if [[ -f "${NGINX_SITE}" ]] && ! grep -q "woocommerce_uploads" "${NGINX_SITE}"; then
+if [[ -f "${NGINX_SITE}" ]] && ( ! grep -q "woocommerce_uploads" "${NGINX_SITE}" || ! grep -q "support.marevstars.com" "${NGINX_SITE}" ); then
   cp -a "${NGINX_SITE}" "${NGINX_SITE}.bak.$(date +%s)"
   python3 - "${NGINX_SITE}" <<'PY'
 import sys, pathlib
@@ -98,9 +98,11 @@ snippet = r"""
         try_files $uri =404;
     }
 """
-if "location ~ /\\." in txt:
+if "woocommerce_uploads" not in txt and "location ~ /\\." in txt:
     txt = txt.replace("    location ~ /\\.", snippet + "\n    location ~ /\\.", 1)
-    p.write_text(txt)
+if "support.marevstars.com" not in txt:
+    txt = txt.replace("server_name marevstars.com www.marevstars.com;", "server_name marevstars.com www.marevstars.com support.marevstars.com;")
+p.write_text(txt)
 PY
   if nginx -t; then
     systemctl reload nginx
