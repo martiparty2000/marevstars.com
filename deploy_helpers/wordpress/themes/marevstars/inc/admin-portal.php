@@ -662,25 +662,43 @@ add_action('template_redirect', function () {
 });
 
 /* Live AJAX Polling for Real-Time Inbox Tickets & Fee Orders (Zero Full-Page Refresh) */
-add_action('wp_ajax_ms_portal_poll', function () {
-    if (!ms_user_is_staff()) {
-        wp_send_json_error(['error' => 'forbidden'], 403);
-    }
+function ms_get_inbox_poll_snapshot() {
     global $wpdb;
     $t_tickets = $wpdb->prefix . 'ms_support_tickets';
     $t_msgs    = $wpdb->prefix . 'ms_support_messages';
-    $rows      = $wpdb->get_results("SELECT status, updated_at FROM {$t_tickets} WHERE direction <> 'outbound' ORDER BY id DESC LIMIT 100");
-    $waiting = 0; $in_prog = 0; $archived = 0;
+    $rows      = $wpdb->get_results("SELECT direction, status FROM {$t_tickets} ORDER BY id DESC LIMIT 120");
+    $waiting = 0; $in_prog = 0; $archived = 0; $sent = 0;
     if (is_array($rows)) {
         foreach ($rows as $r) {
-            if ($r->status === 'archived') $archived++;
-            elseif ($r->status === 'in_progress') $in_prog++;
-            else $waiting++;
+            if (($r->direction ?? 'inbound') === 'outbound') {
+                $sent++;
+            } elseif ($r->status === 'archived') {
+                $archived++;
+            } elseif ($r->status === 'in_progress') {
+                $in_prog++;
+            } else {
+                $waiting++;
+            }
         }
     }
     $max_t   = (int) $wpdb->get_var("SELECT COALESCE(MAX(id), 0) FROM {$t_tickets}");
     $max_m   = (int) $wpdb->get_var("SELECT COALESCE(MAX(id), 0) FROM {$t_msgs}");
     $max_upd = (string) $wpdb->get_var("SELECT COALESCE(MAX(updated_at), '') FROM {$t_tickets}");
+
+    return [
+        'waiting_inbox'     => $waiting,
+        'in_progress_inbox' => $in_prog,
+        'archived_inbox'    => $archived,
+        'sent_inbox'        => $sent,
+        'inbox_sig'         => $max_t . '|' . $max_m . '|' . $waiting . '|' . $in_prog . '|' . $archived . '|' . $sent . '|' . $max_upd,
+    ];
+}
+
+add_action('wp_ajax_ms_portal_poll', function () {
+    if (!ms_user_is_staff()) {
+        wp_send_json_error(['error' => 'forbidden'], 403);
+    }
+    $snap = ms_get_inbox_poll_snapshot();
 
     $orders  = function_exists('wc_get_orders') ? wc_get_orders(['type' => 'shop_order', 'limit' => 80, 'orderby' => 'date', 'order' => 'DESC']) : [];
     $pending_fees = 0; $completed_fees = 0;
@@ -697,16 +715,12 @@ add_action('wp_ajax_ms_portal_poll', function () {
         }
     }
 
-    wp_send_json_success([
-        'waiting_inbox'     => $waiting,
-        'in_progress_inbox' => $in_prog,
-        'archived_inbox'    => $archived,
+    wp_send_json_success(array_merge($snap, [
         'pending_fees'      => $pending_fees,
         'completed_fees'    => $completed_fees,
         'total_fees'        => $pending_fees + $completed_fees,
-        'inbox_sig'         => $max_t . '|' . $max_m . '|' . $waiting . '|' . $in_prog . '|' . $max_upd,
         'fees_sig'          => implode(',', $fee_sig_parts),
-    ]);
+    ]));
 });
 
 /* Shortcode: [marevstars_admin_portal] */

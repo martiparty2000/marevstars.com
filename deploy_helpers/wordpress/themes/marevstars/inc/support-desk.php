@@ -648,81 +648,126 @@ function ms_render_support_desk_app(array $d) {
 
         <script>
         (function(){
-          var ta = document.getElementById('sd-reply-ta');
-          var form = document.getElementById('sd-reply-form');
-          var scrollBox = document.getElementById('sd-thread-scroll');
-          if (scrollBox) scrollBox.scrollTop = scrollBox.scrollHeight;
+          function bindStage(){
+            var ta = document.getElementById('sd-reply-ta');
+            var form = document.getElementById('sd-reply-form');
+            var scrollBox = document.getElementById('sd-thread-scroll');
+            if (scrollBox) scrollBox.scrollTop = scrollBox.scrollHeight;
 
-          // Quick reply & compose chips
-          document.querySelectorAll('.sd-chip').forEach(function(btn){
-            btn.addEventListener('click', function(){
-              var t = document.querySelector(btn.getAttribute('data-target'));
-              var s = btn.getAttribute('data-subj');
-              var sEl = document.getElementById('sd_subj');
-              if (s && sEl && !sEl.value.trim()) sEl.value = s;
-              if (t) { t.value = btn.getAttribute('data-text'); t.focus(); }
-            });
-          });
-
-          // Ctrl+Enter submits reply
-          if (ta && form) {
-            ta.addEventListener('keydown', function(e){
-              if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-                e.preventDefault();
-                var h = document.createElement('input');
-                h.type = 'hidden'; h.name = 'ms_sd_action'; h.value = 'reply_ticket';
-                form.appendChild(h);
-                form.submit();
-              }
-            });
-          }
-
-          // Instant search filter without page reload
-          var search = document.getElementById('sd-search-inp');
-          if (search) {
-            search.addEventListener('input', function(){
-              var q = search.value.trim().toLowerCase();
-              document.querySelectorAll('.sd-thread-row').forEach(function(row){
-                var hay = row.getAttribute('data-search') || '';
-                row.style.display = (!q || hay.indexOf(q) !== -1) ? '' : 'none';
+            document.querySelectorAll('.sd-chip').forEach(function(btn){
+              if (btn.dataset.bound) return;
+              btn.dataset.bound = '1';
+              btn.addEventListener('click', function(){
+                var t = document.querySelector(btn.getAttribute('data-target'));
+                var s = btn.getAttribute('data-subj');
+                var sEl = document.getElementById('sd_subj');
+                if (s && sEl && !sEl.value.trim()) sEl.value = s;
+                if (t) { t.value = btn.getAttribute('data-text'); t.focus(); }
               });
             });
+
+            if (ta && form && !ta.dataset.bound) {
+              ta.dataset.bound = '1';
+              ta.addEventListener('keydown', function(e){
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                  e.preventDefault();
+                  var h = document.createElement('input');
+                  h.type = 'hidden'; h.name = 'ms_sd_action'; h.value = 'reply_ticket';
+                  form.appendChild(h);
+                  form.submit();
+                }
+              });
+            }
+          }
+          bindStage();
+
+          function applySearchFilter(){
+            var search = document.getElementById('sd-search-inp');
+            if (!search) return;
+            var q = search.value.trim().toLowerCase();
+            document.querySelectorAll('.sd-thread-row').forEach(function(row){
+              var hay = row.getAttribute('data-search') || '';
+              row.style.display = (!q || hay.indexOf(q) !== -1) ? '' : 'none';
+            });
           }
 
-          // Real-time background polling every 5 seconds
+          var search = document.getElementById('sd-search-inp');
+          if (search) {
+            search.addEventListener('input', applySearchFilter);
+          }
+
+          // Real-time background polling every 5 seconds + instant check when tab gains focus
+          <?php $init_snap = function_exists('ms_get_inbox_poll_snapshot') ? ms_get_inbox_poll_snapshot() : ['inbox_sig' => '']; ?>
           var pollUrl = '/wp-admin/admin-ajax.php?action=ms_portal_poll';
-          var lastSig = null;
-          setInterval(function(){
+          var lastSig = <?php echo wp_json_encode((string) ($init_snap['inbox_sig'] ?? '')); ?>;
+          var isRefreshing = false;
+
+          function refreshDeskDom(){
+            if (isRefreshing) return;
+            var activeReply = document.getElementById('sd-reply-ta');
+            var activeBody  = document.getElementById('sd_body');
+            var typingReply = activeReply && activeReply.value.trim() !== '';
+            var typingNew   = activeBody && activeBody.value.trim() !== '';
+            isRefreshing = true;
+
+            var u = new URL(window.location.href);
+            u.searchParams.set('_sd_t', String(Date.now()));
+            fetch(u.toString(), { credentials: 'same-origin', cache: 'no-store' })
+              .then(function(r){ return r.text(); })
+              .then(function(html){
+                var doc = new DOMParser().parseFromString(html, 'text/html');
+                var curList = document.getElementById('sd-threads-box');
+                var newList = doc.getElementById('sd-threads-box');
+                if (curList && newList) {
+                  curList.innerHTML = newList.innerHTML;
+                  applySearchFilter();
+                }
+                if (!typingReply && !typingNew) {
+                  var curStage = document.getElementById('sd-stage-zone');
+                  var newStage = doc.getElementById('sd-stage-zone');
+                  if (curStage && newStage) {
+                    curStage.innerHTML = newStage.innerHTML;
+                    bindStage();
+                  }
+                } else if (typingReply) {
+                  var curMsg = document.getElementById('sd-thread-scroll');
+                  var newMsg = doc.getElementById('sd-thread-scroll');
+                  if (curMsg && newMsg) {
+                    curMsg.innerHTML = newMsg.innerHTML;
+                    curMsg.scrollTop = curMsg.scrollHeight;
+                  }
+                }
+              })
+              .catch(function(){})
+              .finally(function(){ isRefreshing = false; });
+          }
+
+          function pollNow(){
             if (document.hidden) return;
-            fetch(pollUrl, { credentials: 'same-origin', cache: 'no-store' })
+            fetch(pollUrl + '&_t=' + Date.now(), { credentials: 'same-origin', cache: 'no-store' })
               .then(function(r){ return r.json(); })
               .then(function(res){
                 if (!res || !res.success || !res.data) return;
                 var d = res.data;
                 var w = document.getElementById('sd-cnt-waiting');
                 var p = document.getElementById('sd-cnt-in_progress');
+                var s = document.getElementById('sd-cnt-sent');
                 var a = document.getElementById('sd-cnt-archived');
                 if (w && typeof d.waiting_inbox !== 'undefined') w.textContent = d.waiting_inbox;
                 if (p && typeof d.in_progress_inbox !== 'undefined') p.textContent = d.in_progress_inbox;
+                if (s && typeof d.sent_inbox !== 'undefined') s.textContent = d.sent_inbox;
                 if (a && typeof d.archived_inbox !== 'undefined') a.textContent = d.archived_inbox;
-                if (lastSig === null) { lastSig = d.inbox_sig; }
-                else if (d.inbox_sig !== lastSig) {
+                if (d.inbox_sig && d.inbox_sig !== lastSig) {
                   lastSig = d.inbox_sig;
-                  if (ta && ta.value.trim() !== '') return; // Do not interrupt active typing
-                  fetch(window.location.href, { credentials: 'same-origin' })
-                    .then(function(r){ return r.text(); })
-                    .then(function(html){
-                      var doc = new DOMParser().parseFromString(html, 'text/html');
-                      var curList = document.getElementById('sd-threads-box');
-                      var newList = doc.getElementById('sd-threads-box');
-                      if (curList && newList) curList.innerHTML = newList.innerHTML;
-                      var curMsg = document.getElementById('sd-thread-scroll');
-                      var newMsg = doc.getElementById('sd-thread-scroll');
-                      if (curMsg && newMsg) { curMsg.innerHTML = newMsg.innerHTML; curMsg.scrollTop = curMsg.scrollHeight; }
-                    }).catch(function(){});
+                  refreshDeskDom();
                 }
               }).catch(function(){});
-          }, 5000);
+          }
+
+          setInterval(pollNow, 5000);
+          document.addEventListener('visibilitychange', function(){
+            if (!document.hidden) pollNow();
+          });
         })();
         </script>
     </body>
