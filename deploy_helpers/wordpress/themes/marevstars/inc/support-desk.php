@@ -26,6 +26,11 @@ function ms_support_desk_url($args = []) {
     return empty($args) ? $base : add_query_arg($args, $base);
 }
 
+add_filter('allowed_redirect_hosts', function ($hosts) {
+    $hosts[] = 'support.marevstars.com';
+    return array_unique($hosts);
+});
+
 /* Handle POST actions for Support Desk (login + ticket actions) and render standalone HTML app */
 add_action('template_redirect', function () {
     if (!ms_is_support_desk_request()) {
@@ -734,7 +739,7 @@ function ms_render_support_desk_app(array $d) {
           }
 
           // Real-time background polling every 5 seconds
-          var pollUrl = <?php echo wp_json_encode(admin_url('admin-ajax.php?action=ms_portal_poll')); ?>;
+          var pollUrl = '/wp-admin/admin-ajax.php?action=ms_portal_poll';
           var lastSig = null;
           setInterval(function(){
             if (document.hidden) return;
