@@ -202,7 +202,7 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
                 </div>
             </article>
             <article class="coach-card">
-                <img class="coach-image" src="<?php echo esc_url($assets . '/yonko.jpg'); ?>" alt="<?php echo esc_attr($is_en ? 'Yonko Penev' : 'Йонко Пенев'); ?>" width="560" height="480" loading="lazy" decoding="async">
+                <img class="coach-image" src="<?php echo esc_url($assets . '/yonko.jpg'); ?>" alt="<?php echo esc_attr($is_en ? 'Yonko Penev' : 'Йонко Пенев'); ?>" width="600" height="480" loading="lazy" decoding="async">
                 <div class="coach-copy">
                     <p class="eyebrow"><?php echo $is_en ? 'Coach' : 'Треньор'; ?></p>
                     <h3><?php echo $is_en ? 'Yonko Penev' : 'Йонко Пенев'; ?></h3>

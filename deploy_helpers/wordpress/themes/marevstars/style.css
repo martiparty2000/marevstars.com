@@ -444,7 +444,7 @@ h3 { font-size: 1.35rem; font-weight: 700; }
 .club-checklist span { display: block; margin-top: 4px; color: var(--muted); font-size: .88rem; }
 
 /* Coaches Grid & Cards (Home + /trenyori/) */
-.coach-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; align-items: start; }
+.coach-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; align-items: stretch; }
 .coach-grid-club { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .coach-card {
   overflow: hidden;
@@ -454,15 +454,19 @@ h3 { font-size: 1.35rem; font-weight: 700; }
   box-shadow: var(--shadow);
   display: flex;
   flex-direction: column;
+  height: 100%;
 }
-.coach-image { width: 100%; height: 280px; object-fit: cover; object-position: center 22%; }
-.coach-copy { padding: 22px; display: flex; flex-direction: column; gap: 8px; }
+.coach-image { width: 100%; height: 225px; object-fit: cover; object-position: center 20%; }
+.coach-grid-club .coach-image { height: 340px; }
+.coach-image[src*="todor.jpg"] { object-position: 75% 18%; }
+.coach-image[src*="yonko.jpg"] { object-position: center 16%; }
+.coach-copy { padding: 22px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
 .coach-copy h2, .coach-copy h3 { font-size: 1.55rem; margin: 0; color: #ffffff; }
 .coach-copy p { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.55; }
 .coach-highlight { color: var(--gold-soft) !important; font-size: .82rem !important; font-weight: 600; margin-bottom: 4px !important; }
 .coach-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
 .coach-tags span { padding: 4px 9px; border-radius: 4px; border: 1px solid #32536e; background: #0c2134; color: #dce8f2; font-size: .74rem; font-weight: 600; }
-.coach-bio { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+.coach-bio { margin-top: auto; border-top: 1px solid var(--line); padding-top: 12px; }
 .coach-bio summary { cursor: pointer; color: var(--gold); font-size: .86rem; font-weight: 700; }
 .coach-bio p { margin-top: 8px; font-size: .88rem; line-height: 1.6; }
 
