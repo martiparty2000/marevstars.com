@@ -230,7 +230,7 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
 </section>
 
 <?php
-$news_q = new WP_Query(['post_type' => 'post', 'posts_per_page' => 3, 'post_status' => 'publish']);
+$news_q = new WP_Query(['post_type' => 'post', 'posts_per_page' => 3, 'post_status' => 'publish', 'lang' => '']);
 if ($news_q->have_posts()) : ?>
 <section class="band band-news-home" aria-labelledby="home-news-title">
     <div class="wrap">
@@ -243,20 +243,8 @@ if ($news_q->have_posts()) : ?>
         </div>
         <div class="news-grid">
             <?php while ($news_q->have_posts()) : $news_q->the_post();
-                $thumb = get_the_post_thumbnail_url(get_the_ID(), 'medium_large') ?: ($assets . '/privateteren.png');
-            ?>
-            <article class="news-card">
-                <a class="news-card-media" href="<?php the_permalink(); ?>">
-                    <img src="<?php echo esc_url($thumb); ?>" alt="<?php the_title_attribute(); ?>" loading="lazy">
-                </a>
-                <div class="news-card-body">
-                    <small style="color:var(--gold);font-weight:700;"><?php echo esc_html(get_the_date('d.m.Y')); ?></small>
-                    <h3><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
-                    <p><?php echo esc_html(wp_trim_words(get_the_excerpt(), 18)); ?></p>
-                    <a class="text-link" href="<?php the_permalink(); ?>"><?php echo $is_en ? 'Read more' : 'Прочети'; ?> →</a>
-                </div>
-            </article>
-            <?php endwhile; wp_reset_postdata(); ?>
+                get_template_part('template-parts/news-card');
+            endwhile; wp_reset_postdata(); ?>
         </div>
     </div>
 </section>

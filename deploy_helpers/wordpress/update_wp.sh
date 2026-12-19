@@ -8,7 +8,7 @@ THEME_SRC="${REPO_DIR}/deploy_helpers/wordpress/themes/marevstars"
 THEME_DST="${WP_DIR}/wp-content/themes/marevstars"
 
 echo "==> 1. Syncing theme files, club images (including dark og-logo.png), WooCommerce overrides & Admin Portal..."
-mkdir -p "${THEME_DST}" "${THEME_DST}/assets" "${THEME_DST}/woocommerce/myaccount" "${THEME_DST}/woocommerce/emails" "${THEME_DST}/inc"
+mkdir -p "${THEME_DST}" "${THEME_DST}/assets" "${THEME_DST}/template-parts" "${THEME_DST}/woocommerce/myaccount" "${THEME_DST}/woocommerce/emails" "${THEME_DST}/inc"
 cp -rf "${THEME_SRC}/"* "${THEME_DST}/"
 if [[ -d "${REPO_DIR}/team/static/images" ]]; then
   cp -f "${REPO_DIR}/team/static/images/"* "${THEME_DST}/assets/"
@@ -29,6 +29,15 @@ echo "    SUPPORT_WEBHOOK_SECRET_SET=$([ -n "${SUPPORT_WEBHOOK_SECRET:-}" ] && e
 
 if [[ -n "${SUPPORT_WEBHOOK_SECRET:-}" ]]; then
   wp config set SUPPORT_WEBHOOK_SECRET "${SUPPORT_WEBHOOK_SECRET}" --path="${WP_DIR}" --allow-root
+fi
+if [[ -n "${FB_PAGE_ID:-}" ]]; then
+  wp config set MS_FB_PAGE_ID "${FB_PAGE_ID}" --path="${WP_DIR}" --allow-root
+fi
+if [[ -n "${FB_PAGE_TOKEN:-}" ]]; then
+  wp config set MS_FB_PAGE_TOKEN "${FB_PAGE_TOKEN}" --path="${WP_DIR}" --allow-root
+fi
+if [[ -n "${FB_FEED_RSS_URL:-}" ]]; then
+  wp config set MS_FB_RSS_URL "${FB_FEED_RSS_URL}" --path="${WP_DIR}" --allow-root
 fi
 
 echo "    EMAIL_HOST=${EMAIL_HOST:-<EMPTY>}"

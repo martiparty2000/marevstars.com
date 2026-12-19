@@ -371,43 +371,67 @@ if (empty($existing_fixtures)) {
     echo "[seed] U15 fixtures seeded.\n";
 }
 
-// 5b. Trash WordPress default "Hello world" sample post & seed starter club news if 0 real posts exist in BG
+// 5b. Remove old imageless synthetic starters & idempotently sync recent public Facebook posts (last month)
 foreach (get_posts(['post_type' => 'post', 'post_status' => 'publish', 'name' => 'hello-world', 'posts_per_page' => 5]) as $hw) {
     wp_trash_post($hw->ID);
 }
-$bg_posts = get_posts([
-    'post_type'      => 'post',
-    'post_status'    => 'publish',
-    'posts_per_page' => 1,
-    'lang'           => 'bg',
-]);
-if (empty($bg_posts)) {
-    $news_items = [
+$old_starter_titles = [
+    'Две поредни победи за ФК Марев Старс U15 срещу Спартак 1918 и Олимпик',
+    'Прием за нови деца (7-16 г.) с безплатна първа тренировка',
+];
+foreach (get_posts(['post_type' => 'post', 'post_status' => ['publish', 'draft'], 'posts_per_page' => 20]) as $sp) {
+    if (in_array($sp->post_title, $old_starter_titles, true) && !get_post_meta($sp->ID, '_ms_fb_id', true)) {
+        wp_trash_post($sp->ID);
+    }
+}
+
+if (function_exists('ms_upsert_facebook_news_post')) {
+    $fb_recent_posts = [
         [
-            'title'   => 'Две поредни победи за ФК Марев Старс U15 срещу Спартак 1918 и Олимпик',
-            'content' => '<p>Отборът на <strong>ФК Марев Старс (U15)</strong> записа две силни поредни победи в първенството на БФС във Варна - <strong>1 : 0</strong> като домакин срещу ФК Спартак 1918 (U15) в 10-и кръг и <strong>0 : 2</strong> като гост срещу ФК Олимпик (U15) в 11-и кръг на Спортпалас.</p><p>Продължаваме с целенасочена работа в тренировките на СК „Студентска“.</p>',
-            'date'    => '2026-11-23 10:00:00',
+            'fb_id'        => 'fb_1828938542566061',
+            'title'        => 'Маревстарс 2016г ❤️❤️❤️⚽⚽⚽',
+            'message'      => 'Маревстарс 2016г ❤️❤️❤️⚽⚽⚽',
+            'fb_url'       => 'https://www.facebook.com/marevstars/posts/pfbid0bxq6cdTqfEexvpHH1r8cETwX8VoCwcTWv8uSXH2iWYzV74mekfMHK7LrAaJsjof9l',
+            'asset_image'  => 'fb-2026-12-14.jpg',
+            'created_time' => '2026-12-14 17:30:00',
+            'category'     => 'Facebook',
+            'is_video'     => false,
         ],
         [
-            'title'   => 'Прием за нови деца (7-16 г.) с безплатна първа тренировка',
-            'content' => '<p><strong>ФК Марев Старс</strong> приема нови състезатели във възрастовите групи <strong>7-12 години</strong> (Пон, Сря, Четв от 18:00 ч.) и <strong>13-16 години</strong> (Пон, Сря, Пет от 20:00 ч.) на игрище „Жечка Карамфилова“ (СК „Студентска“), включително вратарска подготовка.</p><p>Първата пробна тренировка е напълно безплатна - обадете се на <a href="tel:+359899173417">089 917 3417</a> за записване.</p>',
-            'date'    => '2026-12-01 10:00:00',
+            'fb_id'        => 'fb_reel_2343606609759437',
+            'title'        => 'Видео от тренировка на школата · 09.12.2026',
+            'message'      => 'Кратко видео (Reel) от заниманията на Детски Футболен Клуб Звездите на Марев - Marev Stars във Варна.',
+            'fb_url'       => 'https://www.facebook.com/reel/2343606609759437/',
+            'asset_image'  => 'training.png',
+            'created_time' => '2026-12-09 11:37:00',
+            'category'     => 'Видео',
+            'is_video'     => true,
+        ],
+        [
+            'fb_id'        => 'fb_reel_1180657444427053',
+            'title'        => 'Marevstars ❤️❤️❤️⚽⚽⚽',
+            'message'      => 'Marevstars ❤️❤️❤️⚽⚽⚽ - видео момент от игрището на СК „Студентска“.',
+            'fb_url'       => 'https://www.facebook.com/reel/1180657444427053/',
+            'asset_image'  => 'privateteren.png',
+            'created_time' => '2026-12-08 10:25:00',
+            'category'     => 'Видео',
+            'is_video'     => true,
+        ],
+        [
+            'fb_id'        => 'fb_1817582867034962',
+            'title'        => 'Отборът на Марев Старс проведе двустранна игра, въпреки снеговалежа',
+            'message'      => 'Отборът на ФК Марев Старс проведе двустранна игра на спортен комплекс „Жечка“, въпреки снеговалежа. (Спортен кадър: Варна Спорт, 05.12.2026 г.)',
+            'fb_url'       => 'https://www.facebook.com/marevstars/posts/pfbid0iAMEop3urRuQwtBddU51PVDnYgRiw8PYm4o1EUE3wmyZt6Ujs85JfvFx1RP7Z8ngl',
+            'asset_image'  => 'fb-2026-12-05.jpg',
+            'created_time' => '2026-12-05 14:50:00',
+            'category'     => 'Facebook',
+            'is_video'     => false,
         ],
     ];
-    foreach ($news_items as $ni) {
-        $nid = wp_insert_post([
-            'post_type'    => 'post',
-            'post_status'  => 'publish',
-            'post_title'   => $ni['title'],
-            'post_content' => $ni['content'],
-            'post_date'    => $ni['date'],
-            'post_author'  => 1,
-        ]);
-        if ($nid && !is_wp_error($nid) && function_exists('pll_set_post_language')) {
-            pll_set_post_language($nid, 'bg');
-        }
+    foreach ($fb_recent_posts as $fb_item) {
+        ms_upsert_facebook_news_post($fb_item);
     }
-    echo "[seed] Starter club news posts created.\n";
+    echo "[seed] Recent Facebook club news posts synced (" . count($fb_recent_posts) . ").\n";
 }
 
 // 6. Create Primary & Footer Navigation Menus (BG & EN)

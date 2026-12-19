@@ -530,6 +530,7 @@ add_action('template_redirect', function () {
         $title   = sanitize_text_field(wp_unslash($_POST['news_title'] ?? ''));
         $cat     = sanitize_text_field(wp_unslash($_POST['news_category'] ?? 'Мач'));
         $summary = sanitize_text_field(wp_unslash($_POST['news_summary'] ?? ''));
+        $fb_url  = esc_url_raw(trim((string) wp_unslash($_POST['news_fb_url'] ?? '')));
         $content = wp_kses_post(wp_unslash($_POST['news_body'] ?? ''));
         $publish = !empty($_POST['news_publish']);
         if ($title !== '' && $content !== '') {
@@ -543,6 +544,9 @@ add_action('template_redirect', function () {
             ]);
             if ($post_id && !is_wp_error($post_id)) {
                 update_post_meta($post_id, '_ms_news_category', $cat);
+                if ($fb_url !== '') {
+                    update_post_meta($post_id, '_ms_fb_url', $fb_url);
+                }
                 if (!empty($_FILES['news_image']['name'])) {
                     require_once ABSPATH . 'wp-admin/includes/image.php';
                     require_once ABSPATH . 'wp-admin/includes/file.php';
@@ -558,6 +562,16 @@ add_action('template_redirect', function () {
             }
         }
         wp_safe_redirect($redir . '?tab=news&notice=published');
+        exit;
+    }
+
+    if ($act === 'save_fb_sync') {
+        $rss_url = esc_url_raw(trim((string) wp_unslash($_POST['fb_rss_url'] ?? '')));
+        update_option('ms_fb_rss_url', $rss_url, false);
+        $res = function_exists('ms_sync_facebook_news') ? ms_sync_facebook_news() : ['imported' => 0, 'errors' => []];
+        $has_cfg = ($rss_url !== '' || (defined('MS_FB_PAGE_ID') && MS_FB_PAGE_ID && defined('MS_FB_PAGE_TOKEN') && MS_FB_PAGE_TOKEN));
+        $nc = ($has_cfg && empty($res['errors'])) ? 'fb_synced' : 'fb_sync_err';
+        wp_safe_redirect($redir . '?tab=news&notice=' . $nc);
         exit;
     }
 
@@ -789,6 +803,8 @@ add_shortcode('marevstars_admin_portal', function () {
                     'deleted_ticket' => 'Съобщението беше изтрито.',
                     'published'      => 'Новината беше публикувана успешно.',
                     'deleted'      => 'Новината беше премахната.',
+                    'fb_synced'    => 'Facebook настройките са запазени и синхронизацията приключи.',
+                    'fb_sync_err'  => 'Няма активен RSS/Graph API източник или възникна грешка при връзката с Facebook.',
                     'paid'         => 'Месечната такса е приключена и отбелязана като платена.',
                     'err'          => 'Моля попълнете валиден имейл, тема и текст.',
                 ];
@@ -1239,6 +1255,10 @@ add_shortcode('marevstars_admin_portal', function () {
                             <input id="ms_n_sum" name="news_summary" type="text" maxlength="300" placeholder="Кратко изречение за картата в новини">
                         </div>
                         <div class="form-group">
+                            <label for="ms_n_fb">Линк към Facebook публикация (по избор)</label>
+                            <input id="ms_n_fb" name="news_fb_url" type="url" maxlength="400" placeholder="https://www.facebook.com/marevstars/posts/...">
+                        </div>
+                        <div class="form-group">
                             <label for="ms_n_body">Текст на новината *</label>
                             <textarea id="ms_n_body" name="news_body" rows="5" required placeholder="Напишете подробности за мача, турнира или школата..."></textarea>
                         </div>
@@ -1251,6 +1271,42 @@ add_shortcode('marevstars_admin_portal', function () {
                 </aside>
 
                 <div class="news-right-stack">
+                    <?php
+                    $fb_rss_cur = function_exists('ms_get_fb_rss_url') ? ms_get_fb_rss_url() : '';
+                    $fb_last    = get_option('ms_fb_last_sync', []);
+                    $has_graph  = (defined('MS_FB_PAGE_ID') && MS_FB_PAGE_ID && defined('MS_FB_PAGE_TOKEN') && MS_FB_PAGE_TOKEN);
+                    ?>
+                    <section class="ms-fb-sync-card">
+                        <div class="ms-fb-sync-head">
+                            <div>
+                                <h2 style="margin:0;font-size:1.25rem;">Автоматичен синхрон от Facebook страницата</h2>
+                                <p class="small" style="margin:4px 0 0;color:#b7cadb;">Новите публикации от <a href="https://www.facebook.com/marevstars/" target="_blank" rel="noopener" style="color:var(--gold);">facebook.com/marevstars</a> се добавят автоматично на всеки 30 мин. с директен линк.</p>
+                            </div>
+                            <span class="status-badge <?php echo ($has_graph || $fb_rss_cur !== '') ? 'status-paid' : 'status-pending'; ?>">
+                                <?php echo $has_graph ? 'Meta API активен' : ($fb_rss_cur !== '' ? 'RSS активен' : 'Готов за връзка'); ?>
+                            </span>
+                        </div>
+                        <form method="post" class="ms-fb-sync-form">
+                            <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
+                            <input type="hidden" name="ms_portal_action" value="save_fb_sync">
+                            <input type="url" name="fb_rss_url" value="<?php echo esc_attr($fb_rss_cur); ?>" placeholder="Поставете RSS линк на Facebook страницата (напр. от rss.app) и натиснете Синхронизирай">
+                            <button class="button" type="submit" style="min-height:40px;padding:8px 16px;">Запази и синхронизирай</button>
+                        </form>
+                        <?php if (!empty($fb_last['time'])) : ?>
+                            <p class="small" style="margin:8px 0 0;color:#8da9c2;">
+                                Последна проверка: <?php echo esc_html($fb_last['time']); ?> · Обновени: <?php echo (int) ($fb_last['imported'] ?? 0); ?>
+                                <?php if (!empty($fb_last['errors'])) echo ' · Грешка: ' . esc_html(implode('; ', (array) $fb_last['errors'])); ?>
+                            </p>
+                        <?php endif; ?>
+                        <details class="inline-reset" style="margin-top:10px;">
+                            <summary>Настройка за 2 минути (RSS или Make.com Webhook)</summary>
+                            <div class="inline-edit-form" style="font-size:.82rem;color:#cad8e4;line-height:1.55;">
+                                <div><strong>Вариант 1 (Най-лесен с RSS):</strong> Влезте в <code>rss.app</code> -> New Feed -> Facebook Page (<code>https://www.facebook.com/marevstars/</code>), копирайте RSS XML адреса и го поставете в полето по-горе.</div>
+                                <div><strong>Вариант 2 (Make.com в реално време):</strong> Свържете модул <em>Facebook Pages - Watch Posts</em> към <em>HTTP POST</em> до <code><?php echo esc_html(home_url('/wp-json/marevstars/v1/fb-news')); ?></code> с хедър <code>X-Marev-Secret</code> (ключа от <code>.env</code>).</div>
+                            </div>
+                        </details>
+                    </section>
+
                     <section class="club-surface news-preview-box">
                         <div class="club-surface-head">
                             <h2>Преглед преди публикуване</h2>
@@ -1261,21 +1317,30 @@ add_shortcode('marevstars_admin_portal', function () {
                         </div>
                         <p class="small news-preview-hint">Това е само примерен изглед - обновява се на живо докато попълвате формата вляво, преди нищо да бъде публикувано.</p>
                         <div class="news-preview-card-wrap">
-                            <article class="news-card news-preview-card is-sample">
-                                <div class="news-card-media news-preview-media">
+                            <article class="news-card ms-social-card news-preview-card is-sample">
+                                <div class="ms-news-head">
+                                    <div class="ms-news-author">
+                                        <img class="ms-news-avatar" src="<?php echo esc_url($assets . '/logo.png'); ?>" alt="ФК Марев Старс" width="38" height="38">
+                                        <div class="ms-news-author-meta">
+                                            <strong>ФК Марев Старс</strong>
+                                            <time><?php echo esc_html(date('d.m.Y')); ?></time>
+                                        </div>
+                                    </div>
+                                    <span id="ms-prev-cat" class="club-tag">Мач</span>
+                                </div>
+                                <div class="ms-news-copy">
+                                    <h3 id="ms-prev-headline">Примерно заглавие на новината…</h3>
+                                    <p id="ms-prev-excerpt">Започнете да пишете във формата вляво, за да видите как ще изглежда картата преди публикуване.</p>
+                                </div>
+                                <div class="ms-news-media news-preview-media">
                                     <img id="ms-prev-img" src="<?php echo esc_url($assets . '/privateteren.png'); ?>" alt="Преглед" hidden>
                                     <div id="ms-prev-placeholder" class="news-preview-placeholder">
                                         <span>Примерно място за снимка - качете кадър вляво или ще се ползва снимката на терена</span>
                                     </div>
                                 </div>
-                                <div class="news-card-body">
-                                    <div class="news-meta-row">
-                                        <span id="ms-prev-cat" class="club-tag">Мач</span>
-                                        <time><?php echo esc_html(date('d.m.Y')); ?></time>
-                                    </div>
-                                    <h3 id="ms-prev-headline">Примерно заглавие на новината…</h3>
-                                    <p id="ms-prev-excerpt">Започнете да пишете във формата вляво, за да видите как ще изглежда картата преди публикуване.</p>
+                                <div class="ms-news-foot">
                                     <span class="text-link">Прочети →</span>
+                                    <span id="ms-prev-fb-btn" class="ms-fb-link-btn" hidden>Виж във Facebook ↗</span>
                                 </div>
                             </article>
                         </div>
@@ -1291,8 +1356,9 @@ add_shortcode('marevstars_admin_portal', function () {
                         <?php else : ?>
                             <div class="admin-news-list">
                                 <?php foreach ($news_posts as $np) :
-                                    $thumb = get_the_post_thumbnail_url($np->ID, 'medium') ?: ($assets . '/logo.png');
-                                    $ncat  = get_post_meta($np->ID, '_ms_news_category', true) ?: 'Новина';
+                                    $thumb   = get_the_post_thumbnail_url($np->ID, 'medium') ?: ($assets . '/privateteren.png');
+                                    $ncat    = get_post_meta($np->ID, '_ms_news_category', true) ?: 'Новина';
+                                    $np_fb   = trim((string) get_post_meta($np->ID, '_ms_fb_url', true));
                                 ?>
                                 <article class="admin-news-item">
                                     <div class="admin-news-thumb">
@@ -1302,6 +1368,9 @@ add_shortcode('marevstars_admin_portal', function () {
                                         <div class="admin-news-top">
                                             <span class="club-tag"><?php echo esc_html($ncat); ?></span>
                                             <small style="color:var(--muted);"><?php echo esc_html(get_the_date('d.m.Y', $np)); ?></small>
+                                            <?php if ($np_fb !== '') : ?>
+                                                <a class="ms-fb-link-btn" href="<?php echo esc_url($np_fb); ?>" target="_blank" rel="noopener">Facebook ↗</a>
+                                            <?php endif; ?>
                                         </div>
                                         <h3><a href="<?php echo esc_url(get_permalink($np)); ?>" style="color:#fff;text-decoration:none;"><?php echo esc_html($np->post_title); ?></a></h3>
                                     </div>
@@ -1323,6 +1392,7 @@ add_shortcode('marevstars_admin_portal', function () {
               var t = document.getElementById('ms_n_title');
               var c = document.getElementById('ms_n_cat');
               var s = document.getElementById('ms_n_sum');
+              var fb = document.getElementById('ms_n_fb');
               var b = document.getElementById('ms_n_body');
               var p = document.getElementById('ms_n_pub');
               var f = document.getElementById('ms_n_img');
@@ -1330,15 +1400,17 @@ add_shortcode('marevstars_admin_portal', function () {
               var pCat  = document.getElementById('ms-prev-cat');
               var pExc  = document.getElementById('ms-prev-excerpt');
               var pStat = document.getElementById('ms-prev-status');
+              var pFb   = document.getElementById('ms-prev-fb-btn');
               var pImg  = document.getElementById('ms-prev-img');
               var pPh   = document.getElementById('ms-prev-placeholder');
               function sync(){
                 if(pHead) pHead.textContent = (t && t.value.trim()) || 'Примерно заглавие на новината…';
                 if(pCat && c) pCat.textContent = c.value;
                 if(pExc) pExc.textContent = (s && s.value.trim()) || (b && b.value.trim().slice(0, 140)) || 'Започнете да пишете във формата вляво, за да видите как ще изглежда картата преди публикуване.';
+                if(pFb && fb) pFb.hidden = !fb.value.trim();
                 if(pStat && p) { pStat.textContent = p.checked ? 'Ще се публикува веднага' : 'Чернова (скрита)'; pStat.className = 'status-badge ' + (p.checked ? 'status-paid' : 'status-unpaid'); }
               }
-              [t, c, s, b, p].forEach(function(el){ if(el){ el.addEventListener('input', sync); el.addEventListener('change', sync); } });
+              [t, c, s, fb, b, p].forEach(function(el){ if(el){ el.addEventListener('input', sync); el.addEventListener('change', sync); } });
               if(f && pImg && pPh){
                 f.addEventListener('change', function(){
                   if(f.files && f.files[0]){
