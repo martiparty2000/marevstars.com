@@ -1900,7 +1900,8 @@ function ms_seed_attach_asset_image($asset_filename, $post_id, $desc = '') {
         return 0;
     }
     $existing_thumb = (int) get_post_thumbnail_id($post_id);
-    if ($existing_thumb > 0) {
+    $prev_asset     = (string) get_post_meta($post_id, '_ms_seeded_asset', true);
+    if ($existing_thumb > 0 && $prev_asset === $asset_filename && get_post($existing_thumb)) {
         return $existing_thumb;
     }
     require_once ABSPATH . 'wp-admin/includes/media.php';
@@ -1921,19 +1922,99 @@ function ms_seed_attach_asset_image($asset_filename, $post_id, $desc = '') {
         return 0;
     }
     set_post_thumbnail($post_id, $att_id);
+    update_post_meta($post_id, '_ms_seeded_asset', $asset_filename);
+    return (int) $att_id;
+}
+
+function ms_resolve_fb_og_image($fb_url) {
+    $fb_url = esc_url_raw(trim((string) $fb_url));
+    if ($fb_url === '' || !preg_match('#^https?://#i', $fb_url)) {
+        return '';
+    }
+    $res = wp_remote_get($fb_url, [
+        'timeout'    => 12,
+        'user-agent' => 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+        'headers'    => ['Accept-Language' => 'bg-BG,bg;q=0.9,en;q=0.8'],
+    ]);
+    if (is_wp_error($res)) {
+        return '';
+    }
+    $html = (string) wp_remote_retrieve_body($res);
+    if (preg_match('/<meta[^>]+(?:property|name)=["\']og:image["\'][^>]+content=["\']([^"\']+)["\']/i', $html, $m)
+        || preg_match('/<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\']og:image["\']/i', $html, $m)) {
+        return esc_url_raw(html_entity_decode($m[1], ENT_QUOTES, 'UTF-8'));
+    }
+    return '';
+}
+
+function ms_extract_video_frame_banner($video_source, $post_id, $desc = '') {
+    $video_source = trim((string) $video_source);
+    if ($video_source === '' || !function_exists('exec')) {
+        return 0;
+    }
+    $ffmpeg = trim((string) @exec('command -v ffmpeg 2>/dev/null'));
+    if ($ffmpeg === '') {
+        return 0;
+    }
+
+    $local_tmp_vid = '';
+    $input_path    = $video_source;
+    if (preg_match('#^https?://#i', $video_source)) {
+        require_once ABSPATH . 'wp-admin/includes/file.php';
+        $dl = download_url($video_source, 25);
+        if (is_wp_error($dl)) {
+            return 0;
+        }
+        $local_tmp_vid = $dl;
+        $input_path    = $dl;
+    } elseif (!file_exists($input_path)) {
+        return 0;
+    }
+
+    $out_jpg = wp_tempnam('video-banner.jpg');
+    $out_jpg = preg_replace('/\.tmp$/i', '.jpg', $out_jpg);
+    foreach (['00:00:02', '00:00:00.5'] as $seek) {
+        $cmd = escapeshellarg($ffmpeg) . ' -y -ss ' . escapeshellarg($seek) . ' -i ' . escapeshellarg($input_path)
+            . ' -frames:v 1 -q:v 2 ' . escapeshellarg($out_jpg) . ' 2>/dev/null';
+        @exec($cmd, $dummy, $rc);
+        if ($rc === 0 && file_exists($out_jpg) && filesize($out_jpg) > 4096) {
+            break;
+        }
+    }
+    if ($local_tmp_vid !== '' && file_exists($local_tmp_vid)) {
+        @unlink($local_tmp_vid);
+    }
+    if (!file_exists($out_jpg) || filesize($out_jpg) <= 2048) {
+        @unlink($out_jpg);
+        return 0;
+    }
+
+    require_once ABSPATH . 'wp-admin/includes/media.php';
+    require_once ABSPATH . 'wp-admin/includes/file.php';
+    require_once ABSPATH . 'wp-admin/includes/image.php';
+    $att_id = media_handle_sideload([
+        'name'     => 'video-frame-' . (int) $post_id . '.jpg',
+        'tmp_name' => $out_jpg,
+    ], (int) $post_id, $desc ?: get_the_title($post_id));
+    if (is_wp_error($att_id)) {
+        @unlink($out_jpg);
+        return 0;
+    }
+    set_post_thumbnail($post_id, $att_id);
     return (int) $att_id;
 }
 
 function ms_upsert_facebook_news_post(array $args) {
-    $fb_id    = sanitize_text_field((string) ($args['fb_id'] ?? ''));
-    $fb_url   = esc_url_raw(trim((string) ($args['fb_url'] ?? '')));
-    $raw_msg  = trim(wp_strip_all_tags((string) ($args['message'] ?? '')));
-    $raw_ttl  = trim(sanitize_text_field((string) ($args['title'] ?? '')));
-    $img_url  = trim((string) ($args['image_url'] ?? ''));
-    $asset    = sanitize_file_name((string) ($args['asset_image'] ?? ''));
-    $cat      = sanitize_text_field((string) ($args['category'] ?? 'Клуб'));
-    $is_video = !empty($args['is_video']);
-    $ts       = !empty($args['created_time']) ? strtotime((string) $args['created_time']) : time();
+    $fb_id     = sanitize_text_field((string) ($args['fb_id'] ?? ''));
+    $fb_url    = esc_url_raw(trim((string) ($args['fb_url'] ?? '')));
+    $raw_msg   = trim(wp_strip_all_tags((string) ($args['message'] ?? '')));
+    $raw_ttl   = trim(sanitize_text_field((string) ($args['title'] ?? '')));
+    $img_url   = trim((string) ($args['image_url'] ?? ''));
+    $video_url = trim((string) ($args['video_url'] ?? ''));
+    $asset     = sanitize_file_name((string) ($args['asset_image'] ?? ''));
+    $cat       = sanitize_text_field((string) ($args['category'] ?? 'Клуб'));
+    $is_video  = !empty($args['is_video']) || $video_url !== '';
+    $ts        = !empty($args['created_time']) ? strtotime((string) $args['created_time']) : time();
     if (!$ts || $ts < 946684800) {
         $ts = time();
     }
@@ -2013,8 +2094,20 @@ function ms_upsert_facebook_news_post(array $args) {
 
     if ($asset !== '') {
         ms_seed_attach_asset_image($asset, $post_id, $title);
-    } elseif ($img_url !== '' && !has_post_thumbnail($post_id)) {
-        ms_news_sideload_image($img_url, $post_id, $title);
+    } elseif (!has_post_thumbnail($post_id)) {
+        $attached = 0;
+        if ($video_url !== '') {
+            $attached = ms_extract_video_frame_banner($video_url, $post_id, $title);
+        }
+        if (!$attached && $img_url !== '') {
+            $attached = ms_news_sideload_image($img_url, $post_id, $title);
+        }
+        if (!$attached && $fb_url !== '') {
+            $og_img = ms_resolve_fb_og_image($fb_url);
+            if ($og_img !== '') {
+                ms_news_sideload_image($og_img, $post_id, $title);
+            }
+        }
     }
 
     return (int) $post_id;
@@ -2036,7 +2129,7 @@ function ms_sync_facebook_news() {
     $token   = defined('MS_FB_PAGE_TOKEN') ? trim((string) MS_FB_PAGE_TOKEN) : '';
     if ($page_id !== '' && $token !== '') {
         $api_url = add_query_arg([
-            'fields'       => 'id,message,created_time,permalink_url,full_picture,attachments{media_type,type,url}',
+            'fields'       => 'id,message,created_time,permalink_url,full_picture,attachments{media_type,type,url,target{id}}',
             'limit'        => 15,
             'access_token' => $token,
         ], 'https://graph.facebook.com/v21.0/' . rawurlencode($page_id) . '/posts');
@@ -2047,13 +2140,15 @@ function ms_sync_facebook_news() {
             $body = json_decode((string) wp_remote_retrieve_body($res), true);
             if (!empty($body['data']) && is_array($body['data'])) {
                 foreach ($body['data'] as $item) {
-                    $mtype = strtolower((string) ($item['attachments']['data'][0]['media_type'] ?? $item['attachments']['data'][0]['type'] ?? ''));
-                    $is_vid = (strpos($mtype, 'video') !== false || strpos((string) ($item['permalink_url'] ?? ''), '/reel/') !== false);
+                    $mtype   = strtolower((string) ($item['attachments']['data'][0]['media_type'] ?? $item['attachments']['data'][0]['type'] ?? ''));
+                    $is_vid  = (strpos($mtype, 'video') !== false || strpos((string) ($item['permalink_url'] ?? ''), '/reel/') !== false || strpos((string) ($item['permalink_url'] ?? ''), '/videos/') !== false);
+                    $vid_src = $is_vid ? (string) ($item['attachments']['data'][0]['url'] ?? '') : '';
                     $pid = ms_upsert_facebook_news_post([
                         'fb_id'        => (string) ($item['id'] ?? ''),
                         'message'      => (string) ($item['message'] ?? ''),
                         'fb_url'       => (string) ($item['permalink_url'] ?? ''),
                         'image_url'    => (string) ($item['full_picture'] ?? ''),
+                        'video_url'    => preg_match('/\.(mp4|mov|webm)(\?|$)/i', $vid_src) ? $vid_src : '',
                         'created_time' => (string) ($item['created_time'] ?? ''),
                         'category'     => $is_vid ? 'Видео' : 'Facebook',
                         'is_video'     => $is_vid,
@@ -2148,14 +2243,16 @@ add_action('rest_api_init', function () {
             if (!is_array($p) || empty($p)) {
                 $p = $req->get_params();
             }
-            $fb_url = (string) ($p['fb_url'] ?? $p['permalink_url'] ?? $p['link'] ?? '');
-            $is_vid = !empty($p['is_video']) || strpos($fb_url, '/reel/') !== false || strpos($fb_url, '/videos/') !== false;
+            $fb_url  = (string) ($p['fb_url'] ?? $p['permalink_url'] ?? $p['link'] ?? '');
+            $vid_url = (string) ($p['video_url'] ?? $p['source'] ?? '');
+            $is_vid  = !empty($p['is_video']) || $vid_url !== '' || strpos($fb_url, '/reel/') !== false || strpos($fb_url, '/videos/') !== false;
             $pid = ms_upsert_facebook_news_post([
                 'fb_id'        => (string) ($p['fb_id'] ?? $p['id'] ?? ''),
                 'title'        => (string) ($p['title'] ?? ''),
                 'message'      => (string) ($p['message'] ?? $p['text'] ?? $p['caption'] ?? ''),
                 'fb_url'       => $fb_url,
                 'image_url'    => (string) ($p['image_url'] ?? $p['full_picture'] ?? $p['photo'] ?? ''),
+                'video_url'    => $vid_url,
                 'created_time' => (string) ($p['created_time'] ?? ''),
                 'category'     => (string) ($p['category'] ?? ($is_vid ? 'Видео' : 'Facebook')),
                 'is_video'     => $is_vid,

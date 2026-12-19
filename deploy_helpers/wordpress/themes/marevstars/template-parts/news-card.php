@@ -63,7 +63,7 @@ if ($raw_body !== '') {
     <a class="ms-news-media" href="<?php echo esc_url($is_video && $fb_url ? $fb_url : get_permalink()); ?>" <?php echo ($is_video && $fb_url) ? 'target="_blank" rel="noopener noreferrer"' : ''; ?>>
         <img src="<?php echo esc_url($thumb_url); ?>" alt="<?php the_title_attribute(); ?>" loading="lazy">
         <?php if ($is_video) : ?>
-            <span class="ms-video-badge">▶ <?php echo $is_en ? 'Video · Reel' : 'Видео · Reel'; ?></span>
+            <span class="ms-video-badge">▶ <?php echo $is_en ? 'Video' : 'Видео'; ?></span>
         <?php endif; ?>
     </a>
 

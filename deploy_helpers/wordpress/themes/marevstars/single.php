@@ -35,7 +35,7 @@ $assets = get_template_directory_uri() . '/assets';
                     <div class="ms-single-media">
                         <?php the_post_thumbnail('large'); ?>
                         <?php if ($is_video && $fb_url !== '') : ?>
-                            <a class="ms-video-badge ms-video-badge-lg" href="<?php echo esc_url($fb_url); ?>" target="_blank" rel="noopener noreferrer">▶ <?php echo $is_en ? 'Watch Reel on Facebook ↗' : 'Гледай видеото във Facebook ↗'; ?></a>
+                            <a class="ms-video-badge ms-video-badge-lg" href="<?php echo esc_url($fb_url); ?>" target="_blank" rel="noopener noreferrer">▶ <?php echo $is_en ? 'Watch video on Facebook ↗' : 'Гледай видеото във Facebook ↗'; ?></a>
                         <?php endif; ?>
                     </div>
                 <?php endif; ?>

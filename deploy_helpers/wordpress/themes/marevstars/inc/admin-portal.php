@@ -553,7 +553,31 @@ add_action('template_redirect', function () {
                     require_once ABSPATH . 'wp-admin/includes/media.php';
                     $att_id = media_handle_upload('news_image', $post_id);
                     if (!is_wp_error($att_id)) {
-                        set_post_thumbnail($post_id, $att_id);
+                        $mime = (string) get_post_mime_type($att_id);
+                        if (strpos($mime, 'video/') === 0) {
+                            update_post_meta($post_id, '_ms_fb_is_video', '1');
+                            $vid_file = get_attached_file($att_id);
+                            $vid_url  = wp_get_attachment_url($att_id);
+                            if ($vid_url) {
+                                wp_update_post([
+                                    'ID'           => $post_id,
+                                    'post_content' => $content . "\n\n[video src=\"" . esc_url($vid_url) . "\"]",
+                                ]);
+                            }
+                            if ($vid_file && function_exists('ms_extract_video_frame_banner')) {
+                                ms_extract_video_frame_banner($vid_file, $post_id, $title);
+                            }
+                        } else {
+                            set_post_thumbnail($post_id, $att_id);
+                        }
+                    }
+                } elseif ($fb_url !== '' && function_exists('ms_resolve_fb_og_image') && function_exists('ms_news_sideload_image')) {
+                    if (strpos($fb_url, '/reel/') !== false || strpos($fb_url, '/videos/') !== false) {
+                        update_post_meta($post_id, '_ms_fb_is_video', '1');
+                    }
+                    $og_img = ms_resolve_fb_og_image($fb_url);
+                    if ($og_img !== '') {
+                        ms_news_sideload_image($og_img, $post_id, $title);
                     }
                 }
                 if (function_exists('pll_set_post_language')) {
@@ -1247,8 +1271,8 @@ add_shortcode('marevstars_admin_portal', function () {
                             </select>
                         </div>
                         <div class="form-group">
-                            <label for="ms_n_img">Качи снимка (JPG, PNG, WebP)</label>
-                            <input id="ms_n_img" name="news_image" type="file" accept="image/*" class="file-upload-field">
+                            <label for="ms_n_img">Качи снимка или видео (JPG, PNG, WebP, MP4)</label>
+                            <input id="ms_n_img" name="news_image" type="file" accept="image/*,video/mp4,video/quicktime,video/webm" class="file-upload-field">
                         </div>
                         <div class="form-group">
                             <label for="ms_n_sum">Кратко резюме (по избор)</label>
@@ -1414,9 +1438,16 @@ add_shortcode('marevstars_admin_portal', function () {
               if(f && pImg && pPh){
                 f.addEventListener('change', function(){
                   if(f.files && f.files[0]){
-                    var r = new FileReader();
-                    r.onload = function(ev){ pImg.src = ev.target.result; pImg.hidden = false; pPh.style.display = 'none'; };
-                    r.readAsDataURL(f.files[0]);
+                    if (f.files[0].type && f.files[0].type.indexOf('video/') === 0) {
+                      pImg.hidden = true;
+                      pPh.style.display = '';
+                      var sp = pPh.querySelector('span');
+                      if (sp) sp.textContent = 'Видео: ' + f.files[0].name + ' (кадър за банера ще се извлече при запазване)';
+                    } else {
+                      var r = new FileReader();
+                      r.onload = function(ev){ pImg.src = ev.target.result; pImg.hidden = false; pPh.style.display = 'none'; };
+                      r.readAsDataURL(f.files[0]);
+                    }
                   }
                 });
               }
