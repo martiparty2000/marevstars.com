@@ -437,8 +437,8 @@ add_shortcode('marevstars_schedule', function () {
             </div>
             <p class="schedule-desc">
                 <?php echo $en
-                    ? 'Ball control, first touch, coordination, passing and small-sided games. Goalkeeper training is part of every session.'
-                    : 'Работа с топка, първо докосване, координация, подаване и отборни игри. Вратарската работа е включена в заниманията.'; ?>
+                    ? 'Ball control, first touch, coordination, passing, small-sided games and more. Goalkeeper training is part of every session.'
+                    : 'Работа с топка, първо докосване, координация, подаване, отборни игри и др. Вратарската работа е включена в заниманията.'; ?>
             </p>
             <div class="schedule-venue-row">
                 <div>
@@ -463,8 +463,8 @@ add_shortcode('marevstars_schedule', function () {
             </div>
             <p class="schedule-desc">
                 <?php echo $en
-                    ? 'Higher-tempo sessions focused on tactical discipline, 1v1 duels, positioning and match conditioning.'
-                    : 'По-интензивни тренировки за тактическа дисциплина, игра 1 на 1, позициониране и игрова издръжливост.'; ?>
+                    ? 'Higher-tempo sessions focused on tactical discipline, 1v1 duels, positioning, match conditioning and more.'
+                    : 'По-интензивни тренировки за тактическа дисциплина, игра 1 на 1, позициониране, игрова издръжливост и др.'; ?>
             </p>
             <div class="schedule-venue-row">
                 <div>
@@ -550,6 +550,24 @@ add_shortcode('marevstars_schedule', function () {
             <details>
                 <summary><?php echo $en ? 'Do sessions change during school holidays or bad weather?' : 'Променя ли се графикът през ваканциите или при лошо време?'; ?></summary>
                 <p><?php echo $en ? 'If holidays or heavy rain force a schedule adjustment, coaches notify parents in advance.' : 'При празници, ваканция или силен дъжд треньорите уведомяват родителите предварително за промяна в часа.'; ?></p>
+            </details>
+            <details>
+                <summary><?php echo $en ? 'What is the monthly fee and how do we pay?' : 'Каква е месечната такса и как се заплаща?'; ?></summary>
+                <p><?php echo (defined('MS_CARD_PAYMENTS_LIVE') && MS_CARD_PAYMENTS_LIVE)
+                    ? ($en ? 'The first training session is free. After that, the monthly fee is 65 € (paid online by card via myPOS or in cash on the pitch).' : 'Първата тренировка е безплатна. След това месечната такса е 65 € и може да се плати онлайн с карта (myPOS) или в брой на терена.')
+                    : ($en ? 'The first training session is free. After that, the monthly fee is 65 €, paid in cash on the pitch directly to the coach.' : 'Първата тренировка е безплатна. След това месечната такса е 65 € и се заплаща в брой на терена при треньора.'); ?></p>
+            </details>
+            <details>
+                <summary><?php echo $en ? 'What should my child bring to the first session?' : 'Какво трябва да носи детето на първата тренировка?'; ?></summary>
+                <p><?php echo $en ? 'Comfortable sportswear, turf/astro football boots, shin pads, football socks, water bottle (and gloves if playing goalkeeper). No club kit is needed on day one.' : 'Удобен спортен екип, обувки за изкуствена трева (стоножки), кори, калци и бутилка вода (плюс ръкавици за вратари). Не е нужен клубен екип за първия път.'; ?></p>
+            </details>
+            <details>
+                <summary><?php echo $en ? 'Do the teams play in official matches and tournaments?' : 'Участват ли децата в официални мачове и турнири?'; ?></summary>
+                <p><?php echo $en ? 'Yes - Marev Stars teams compete in official BFU Zone Varna competitions as well as local and regional youth tournaments.' : 'Да - отборите на ФК Марев Старс участват в официалните първенства на БФС (Зона Варна) и в регионални детско-юношески турнири.'; ?></p>
+            </details>
+            <details>
+                <summary><?php echo $en ? 'Where are the pitches and how do we sign up?' : 'Къде точно са терените и как да се запишем?'; ?></summary>
+                <p><?php echo $en ? 'Group sessions take place at Studentska Sports Ground (Zhechka Karamfilova Pitch), and 1-on-1 training on ul. Fernando Magellan. Call 089 917 3417 or email support@marevstars.com.' : 'Груповите тренировки са на СК „Студентска“ (игрище „Жечка Карамфилова“), а индивидуалните на ул. „Фернандо Магелан“. Запишете се на 089 917 3417 или на support@marevstars.com.'; ?></p>
             </details>
         </div>
     </section>

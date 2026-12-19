@@ -102,7 +102,7 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
                 <div class="offer-body">
                     <div class="offer-meta"><?php echo $is_en ? 'Mon · Wed · Thu · 18:00-19:00' : 'Пон · Сря · Четв · 18:00-19:00'; ?></div>
                     <h3><?php echo $is_en ? 'Children’s group (7-12 yrs)' : 'Детска група (7-12 години)'; ?></h3>
-                    <p><?php echo $is_en ? 'Ball control, passing, coordination and small-sided matches on Zhechka Karamfilova Pitch.' : 'Работа с топка, подаване, координация и двустранни игри на игрище „Жечка Карамфилова“.'; ?></p>
+                    <p><?php echo $is_en ? 'Ball control, passing, coordination, small-sided matches and more on Zhechka Karamfilova Pitch.' : 'Работа с топка, подаване, координация, двустранни игри и др. на игрище „Жечка Карамфилова“.'; ?></p>
                 </div>
             </article>
 
@@ -111,7 +111,7 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
                 <div class="offer-body">
                     <div class="offer-meta"><?php echo $is_en ? 'Mon · Wed · Fri · 20:00-21:00' : 'Пон · Сря · Пет · 20:00-21:00'; ?></div>
                     <h3><?php echo $is_en ? 'Youth group (13-16 yrs)' : 'Юношеска група (13-16 години)'; ?></h3>
-                    <p><?php echo $is_en ? '1v1 duels, tactical discipline, positioning and match preparation.' : 'Единоборства 1 на 1, тактическа дисциплина, позициониране и подготовка за официалните мачове.'; ?></p>
+                    <p><?php echo $is_en ? '1v1 duels, tactical discipline, positioning, match preparation and more.' : 'Единоборства 1 на 1, тактическа дисциплина, позициониране, подготовка за официалните мачове и др.'; ?></p>
                 </div>
             </article>
 
@@ -120,7 +120,7 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
                 <div class="offer-body">
                     <div class="offer-meta"><?php echo $is_en ? 'Included in both age groups' : 'Включено в двете групи'; ?></div>
                     <h3><?php echo $is_en ? 'Goalkeeper training' : 'Вратарска подготовка'; ?></h3>
-                    <p><?php echo $is_en ? 'Reflexes, handling, positioning and footwork during regular group training.' : 'Рефлекси, излизания, позициониране на вратата и игра с крака по време на груповите тренировки.'; ?></p>
+                    <p><?php echo $is_en ? 'Reflexes, handling, positioning, footwork and more during regular group training.' : 'Рефлекси, излизания, позициониране на вратата, игра с крака и др. по време на груповите тренировки.'; ?></p>
                 </div>
             </article>
 
@@ -129,7 +129,7 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
                 <div class="offer-body">
                     <div class="offer-meta"><?php echo $is_en ? 'By appointment · ul. Fernando Magellan' : 'По уговорка · ул. „Фернандо Магелан“'; ?></div>
                     <h3><?php echo $is_en ? 'Individual 1-on-1 sessions' : 'Индивидуални тренировки'; ?></h3>
-                    <p><?php echo $is_en ? 'Personal work on first touch, finishing and weak foot on ul. Fernando Magellan.' : 'Персонална работа за техника, удар, спиране на топката и слаб крак на ул. „Фернандо Магелан“.'; ?></p>
+                    <p><?php echo $is_en ? 'Personal work on first touch, finishing, weak foot and more on ul. Fernando Magellan.' : 'Персонална работа за техника, удар, спиране на топката, слаб крак и др. на ул. „Фернандо Магелан“.'; ?></p>
                 </div>
             </article>
         </div>
@@ -225,15 +225,6 @@ if ($news_q->have_posts()) : ?>
 </section>
 <?php endif; ?>
 
-<section class="band band-cta-pitch" aria-label="<?php echo $is_en ? 'Join a session' : 'Записване за тренировка'; ?>">
-    <div class="wrap contact-banner-clean">
-        <div>
-            <h2><?php echo $is_en ? 'Book a free first training session' : 'Запишете детето на първа тренировка'; ?></h2>
-            <p><?php echo $is_en ? 'Call Head Coach Blagovest Marev directly to choose the right age group.' : 'Обадете се директно на главния треньор Благовест Марев за избор на група.'; ?></p>
-        </div>
-        <a class="button" href="tel:+359899173417">089 917 3417</a>
-    </div>
-</section>
 </main>
 
 <?php get_footer(); ?>
