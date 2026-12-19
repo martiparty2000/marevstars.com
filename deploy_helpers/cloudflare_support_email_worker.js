@@ -98,7 +98,8 @@ export default {
       return;
     }
 
-    const plainBody = rawText ? extractPlainText_(rawText) : '';
+    const mimePayload = rawText ? extractMimePayload_(rawText) : { text: '', images: [] };
+    const plainBody = mimePayload.text;
     const subject = (message.headers.get('subject') || 'Ново запитване').trim();
     const messageId = (message.headers.get('message-id') || '').trim();
     const inReplyTo = (message.headers.get('in-reply-to') || '').trim();
@@ -114,7 +115,8 @@ export default {
         body: JSON.stringify({
           from_email: primaryFrom,
           subject,
-          text: plainBody || `(${subject})`,
+          text: plainBody || (mimePayload.images.length ? '' : `(${subject})`),
+          attachments: mimePayload.images,
           message_id: messageId,
           in_reply_to: inReplyTo,
           references,
@@ -162,38 +164,65 @@ function decodePart_(headers, body) {
   return body;
 }
 
-function findMimePart_(raw, depth = 0) {
-  if (depth > 4) return null;
+function collectMimeData_(raw, acc, depth = 0) {
+  if (depth > 5) return;
   const splitIdx = raw.search(/\r?\n\r?\n/);
-  if (splitIdx === -1) return { plain: raw.trim(), html: '' };
+  if (splitIdx === -1) {
+    if (!acc.plain) acc.plain = raw.trim();
+    return;
+  }
   const headers = raw.slice(0, splitIdx);
   const body = raw.slice(splitIdx).replace(/^\r?\n\r?\n/, '');
   const boundaryMatch = headers.match(/boundary=(?:"([^"]+)"|([^\s;]+))/i);
   if (boundaryMatch) {
     const boundary = boundaryMatch[1] || boundaryMatch[2];
     const parts = body.split(`--${boundary}`);
-    let fallbackHtml = '';
     for (const part of parts) {
       const trimmed = part.trim();
       if (!trimmed || trimmed === '--') continue;
-      const res = findMimePart_(trimmed, depth + 1);
-      if (res && res.plain) return res;
-      if (res && res.html && !fallbackHtml) fallbackHtml = res.html;
+      collectMimeData_(trimmed, acc, depth + 1);
     }
-    return { plain: '', html: fallbackHtml };
+    return;
   }
   const typeMatch = headers.match(/Content-Type:\s*([^\r\n;]+)/i);
   const ctype = (typeMatch ? typeMatch[1] : 'text/plain').trim().toLowerCase();
-  const decoded = decodePart_(headers, body);
-  if (ctype === 'text/plain') return { plain: decoded, html: '' };
-  if (ctype === 'text/html') return { plain: '', html: decoded };
-  return null;
+  if (ctype === 'text/plain' && !acc.plain) {
+    acc.plain = decodePart_(headers, body);
+    return;
+  }
+  if (ctype === 'text/html' && !acc.html) {
+    acc.html = decodePart_(headers, body);
+    return;
+  }
+  const allowedImgMimes = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp'];
+  if (allowedImgMimes.includes(ctype) && acc.images.length < 3) {
+    const encMatch = headers.match(/Content-Transfer-Encoding:\s*([^\r\n;]+)/i);
+    const enc = (encMatch ? encMatch[1] : '').trim().toLowerCase();
+    if (enc === 'base64') {
+      const cleanB64 = body.replace(/\s+/g, '');
+      if (cleanB64.length > 32 && cleanB64.length <= 3500000) {
+        const fnMatch = headers.match(/filename\*?=(?:UTF-8''|"?)([^"\r\n;]+)/i) || headers.match(/name="?([^"\r\n;]+)/i);
+        let filename = fnMatch ? fnMatch[1].trim() : '';
+        try { filename = decodeURIComponent(filename); } catch {}
+        if (!filename) {
+          const ext = ctype === 'image/jpeg' || ctype === 'image/jpg' ? 'jpg' : ctype.split('/')[1];
+          filename = `image.${ext}`;
+        }
+        acc.images.push({
+          filename,
+          mime: ctype === 'image/jpg' ? 'image/jpeg' : ctype,
+          content_b64: cleanB64,
+        });
+      }
+    }
+  }
 }
 
-function extractPlainText_(raw) {
-  const found = findMimePart_(raw);
-  const candidate = (found && (found.plain || found.html)) || raw;
-  return candidate
+function extractMimePayload_(raw) {
+  const acc = { plain: '', html: '', images: [] };
+  collectMimeData_(raw, acc, 0);
+  const candidate = acc.plain || acc.html || '';
+  const text = candidate
     .replace(/<head[\s\S]*?<\/head>/gi, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
@@ -205,4 +234,5 @@ function extractPlainText_(raw) {
     .replace(/\n{3,}/g, '\n\n')
     .trim()
     .slice(0, 4000);
+  return { text, images: acc.images };
 }

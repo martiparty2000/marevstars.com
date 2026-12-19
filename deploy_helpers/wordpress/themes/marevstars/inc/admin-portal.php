@@ -121,11 +121,18 @@ function ms_clean_email_body($text) {
     if ($text === '') {
         return '';
     }
-    // Cut standard Gmail / Outlook / Apple Mail quoted reply chains
+    // Preserve inline Support Desk image tags across quote stripping
+    $img_tokens = [];
+    if (preg_match_all('/\[ms_img:[^\]]+\]/u', $text, $im)) {
+        $img_tokens = $im[0];
+        $text = trim((string) preg_replace('/\s*\[ms_img:[^\]]+\]\s*/u', "\n", $text));
+    }
+
+    // Cut standard Gmail / Outlook / Apple Mail quoted reply chains (even at start of image-only replies)
     $quote_patterns = [
-        '/\n+\s*На\s+[^\n]{5,140}?\s+написа\s*:[\s\S]*/iu',
-        '/\n+\s*On\s+[^\n]{5,140}?\s+wrote\s*:[\s\S]*/iu',
-        '/\n+\s*-{3,}\s*(?:Original Message|Оригинално съобщение|Forwarded message)[\s\S]*/iu',
+        '/(?:^|\n+)\s*На\s+[^\n]{5,140}?\s+написа\s*:[\s\S]*/iu',
+        '/(?:^|\n+)\s*On\s+[^\n]{5,140}?\s+wrote\s*:[\s\S]*/iu',
+        '/(?:^|\n+)\s*-{3,}\s*(?:Original Message|Оригинално съобщение|Forwarded message)[\s\S]*/iu',
         '/\n+\s*_{10,}[\s\S]*/u',
         '/\n+\s*--\s*\n[\s\S]*/u',
     ];
@@ -156,11 +163,103 @@ function ms_clean_email_body($text) {
         $skip_headers = false;
         $clean[] = $line;
     }
-    return trim(implode("\n", $clean));
+    $out = trim(implode("\n", $clean));
+    if (!empty($img_tokens)) {
+        $out = trim($out . "\n" . implode("\n", $img_tokens));
+    }
+    return $out;
 }
 
-/* Helper: send plain black-on-white support email (supports optional BCC list & file attachments) */
+/* Helper: send plain black-on-white support email directly via Resend HTTPS API when re_ key is present (clean binary attachments!), with wp_mail fallback */
 function ms_send_support_email($to_email, $subject, $plain_body, $in_reply_to = '', $bcc_emails = [], $attachments = []) {
+    $to_clean = sanitize_email((string) $to_email);
+    $valid_bcc = [];
+    if (is_array($bcc_emails) && !empty($bcc_emails)) {
+        $seen = [strtolower($to_clean) => true];
+        foreach ($bcc_emails as $bcc_raw) {
+            $bcc = sanitize_email((string) $bcc_raw);
+            $low = strtolower($bcc);
+            if ($bcc && !isset($seen[$low])) {
+                $seen[$low]  = true;
+                $valid_bcc[] = $bcc;
+            }
+        }
+    }
+    $valid_files = [];
+    if (is_array($attachments)) {
+        foreach ($attachments as $fp) {
+            if (is_string($fp) && $fp !== '' && is_readable($fp) && filesize($fp) > 0) {
+                $valid_files[] = $fp;
+            }
+        }
+    }
+
+    $api_key = defined('WPMS_SMTP_PASS') ? trim((string) WPMS_SMTP_PASS) : '';
+    if ($api_key !== '' && strpos($api_key, 're_') === 0 && $to_clean !== '') {
+        $body_html = nl2br(make_clickable(esc_html(trim((string) $plain_body))));
+        $html_wrap = '<!DOCTYPE html><html><body style="margin:0;padding:24px 16px;background:#ffffff;color:#111827;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Arial,sans-serif;font-size:15px;line-height:1.6;">'
+            . '<div style="max-width:580px;margin:0 auto;background:#ffffff;color:#111827;">'
+            . '<div style="padding-bottom:12px;margin-bottom:18px;border-bottom:1px solid #e2e8f0;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#111827;">MAREV STARS FC · ВАРНА</div>'
+            . '<div style="color:#111827;">' . $body_html . '</div>'
+            . '<div style="margin-top:24px;padding-top:14px;border-top:1px solid #e2e8f0;font-size:12px;color:#475569;">ФК Марев Старс · Варна · support@marevstars.com</div>'
+            . '</div></body></html>';
+
+        $payload = [
+            'from'     => 'Marev Stars FC <support@marevstars.com>',
+            'to'       => [$to_clean],
+            'reply_to' => ['Marev Stars FC <support@marevstars.com>'],
+            'subject'  => (string) $subject,
+            'html'     => $html_wrap,
+            'text'     => (string) $plain_body,
+        ];
+        if (!empty($valid_bcc)) {
+            $payload['bcc'] = $valid_bcc;
+        }
+        if ($in_reply_to !== '') {
+            $clean_ref = trim(str_replace(["\r", "\n"], '', $in_reply_to));
+            if ($clean_ref !== '') {
+                $payload['headers'] = [
+                    'In-Reply-To' => $clean_ref,
+                    'References'  => $clean_ref,
+                ];
+            }
+        }
+        if (!empty($valid_files)) {
+            $att_items = [];
+            foreach ($valid_files as $fp) {
+                $raw_bytes = @file_get_contents($fp);
+                if ($raw_bytes === false || $raw_bytes === '') continue;
+                $ft = wp_check_filetype(basename($fp));
+                $item = [
+                    'filename' => basename($fp),
+                    'content'  => base64_encode($raw_bytes),
+                ];
+                if (!empty($ft['type'])) {
+                    $item['contentType'] = $ft['type'];
+                }
+                $att_items[] = $item;
+            }
+            if (!empty($att_items)) {
+                $payload['attachments'] = $att_items;
+            }
+        }
+
+        $resp = wp_remote_post('https://api.resend.com/emails', [
+            'timeout' => 25,
+            'headers' => [
+                'Authorization' => 'Bearer ' . $api_key,
+                'Content-Type'  => 'application/json',
+            ],
+            'body'    => wp_json_encode($payload),
+        ]);
+        if (!is_wp_error($resp)) {
+            $code = (int) wp_remote_retrieve_response_code($resp);
+            if ($code >= 200 && $code < 300) {
+                return true;
+            }
+        }
+    }
+
     $headers = [
         'Content-Type: text/plain; charset=UTF-8',
         'From: Marev Stars FC <support@marevstars.com>',
@@ -171,26 +270,48 @@ function ms_send_support_email($to_email, $subject, $plain_body, $in_reply_to = 
         $headers[] = 'In-Reply-To: ' . $clean_ref;
         $headers[] = 'References: ' . $clean_ref;
     }
-    if (is_array($bcc_emails) && !empty($bcc_emails)) {
-        $seen = [strtolower((string) $to_email) => true];
-        foreach ($bcc_emails as $bcc_raw) {
-            $bcc = sanitize_email((string) $bcc_raw);
-            $low = strtolower($bcc);
-            if ($bcc && !isset($seen[$low])) {
-                $seen[$low] = true;
-                $headers[]  = 'Bcc: ' . $bcc;
-            }
-        }
-    }
-    $valid_files = [];
-    if (is_array($attachments)) {
-        foreach ($attachments as $fp) {
-            if (is_string($fp) && $fp !== '' && file_exists($fp)) {
-                $valid_files[] = $fp;
-            }
-        }
+    foreach ($valid_bcc as $bcc) {
+        $headers[] = 'Bcc: ' . $bcc;
     }
     return wp_mail($to_email, $subject, $plain_body, $headers, $valid_files);
+}
+
+function ms_save_support_inbound_images($raw_atts) {
+    if (!is_array($raw_atts) || empty($raw_atts)) {
+        return [];
+    }
+    $uploads  = wp_upload_dir();
+    $sub_path = 'ms-support-files/' . date('Y/m');
+    $dest_dir = trailingslashit($uploads['basedir']) . $sub_path . '/';
+    $dest_url = trailingslashit($uploads['baseurl']) . $sub_path . '/';
+    $mime_ext = [
+        'image/png'  => 'png',
+        'image/jpeg' => 'jpg',
+        'image/gif'  => 'gif',
+        'image/webp' => 'webp',
+    ];
+    $saved = [];
+    foreach (array_slice($raw_atts, 0, 3) as $att) {
+        if (!is_array($att)) continue;
+        $b64 = (string) ($att['content_b64'] ?? '');
+        if ($b64 === '' || strlen($b64) > 3600000) continue;
+        $bytes = base64_decode(preg_replace('/\s+/', '', $b64), true);
+        if ($bytes === false || strlen($bytes) < 32) continue;
+        $info = @getimagesizefromstring($bytes);
+        $mime = is_array($info) && !empty($info['mime']) ? strtolower($info['mime']) : '';
+        if (!isset($mime_ext[$mime])) continue;
+
+        wp_mkdir_p($dest_dir);
+        $orig_name = sanitize_file_name((string) ($att['filename'] ?? ('image.' . $mime_ext[$mime])));
+        $disk_name = wp_generate_password(16, false, false) . '.' . $mime_ext[$mime];
+        if (@file_put_contents($dest_dir . $disk_name, $bytes) !== false) {
+            $saved[] = [
+                'url'  => $dest_url . $disk_name,
+                'name' => $orig_name ?: ('image.' . $mime_ext[$mime]),
+            ];
+        }
+    }
+    return $saved;
 }
 
 /* Inbound Email Webhook from Cloudflare Email Worker: POST https://marevstars.com/support/inbound-email/ */
@@ -232,11 +353,19 @@ add_action('init', function () {
     $from_raw   = ms_decode_mime_header((string) ($data['from_email'] ?? ''));
     $subject    = ms_decode_mime_header((string) ($data['subject'] ?? 'Ново запитване'));
     $body_text  = ms_clean_email_body((string) ($data['text'] ?? ''));
+    $saved_imgs = ms_save_support_inbound_images($data['attachments'] ?? []);
     $msg_id     = trim((string) ($data['message_id'] ?? ''));
     $in_reply   = trim((string) ($data['in_reply_to'] ?? ''));
     $references = trim((string) ($data['references'] ?? ''));
     if ($subject === '') {
         $subject = 'Ново запитване';
+    }
+    if (!empty($saved_imgs)) {
+        $img_lines = [];
+        foreach ($saved_imgs as $si) {
+            $img_lines[] = '[ms_img:' . $si['url'] . '|' . $si['name'] . ']';
+        }
+        $body_text = trim($body_text . "\n" . implode("\n", $img_lines));
     }
     if ($body_text === '') {
         $body_text = '(' . $subject . ')';

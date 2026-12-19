@@ -88,7 +88,9 @@ add_action('template_redirect', function () {
                     ? ms_send_support_email($row->sender_email, ms_decode_mime_header($subj), $body . "\n\n--\nMarev Stars FC · support@marevstars.com", $row->email_message_id, [], $att['paths'])
                     : wp_mail($row->sender_email, ms_decode_mime_header($subj), $body, [], $att['paths']);
                 ms_cleanup_support_attachments($att);
-                $db_body = $body . (!empty($att['names']) ? ("\n\n[Прикачени: " . implode(', ', $att['names']) . ']') : '');
+                $db_body = $body
+                    . (!empty($att['other_names']) ? ("\n\n[Прикачени: " . implode(', ', $att['other_names']) . ']') : '')
+                    . (!empty($att['img_tags']) ? ("\n" . implode("\n", $att['img_tags'])) : '');
                 $wpdb->insert($t_msgs, [
                     'ticket_id'    => $tid,
                     'author_label' => $staff_lbl,
@@ -192,7 +194,9 @@ add_action('template_redirect', function () {
                     }
                 }
                 ms_cleanup_support_attachments($att);
-                $db_body = $body . (!empty($att['names']) ? ("\n\n[Прикачени: " . implode(', ', $att['names']) . ']') : '');
+                $db_body = $body
+                    . (!empty($att['other_names']) ? ("\n\n[Прикачени: " . implode(', ', $att['other_names']) . ']') : '')
+                    . (!empty($att['img_tags']) ? ("\n" . implode("\n", $att['img_tags'])) : '');
                 $lbl     = 'Групово: ' . $grp_labels[$bgroup] . ' (' . count($recipients) . ' души)';
                 $wpdb->insert($t_tickets, [
                     'sender_name'  => $lbl,
@@ -220,7 +224,9 @@ add_action('template_redirect', function () {
                     ? ms_send_support_email($to_raw, $subject, $body . "\n\n--\nMarev Stars FC · support@marevstars.com", '', [], $att['paths'])
                     : wp_mail($to_raw, $subject, $body, [], $att['paths']);
                 ms_cleanup_support_attachments($att);
-                $db_body = $body . (!empty($att['names']) ? ("\n\n[Прикачени: " . implode(', ', $att['names']) . ']') : '');
+                $db_body = $body
+                    . (!empty($att['other_names']) ? ("\n\n[Прикачени: " . implode(', ', $att['other_names']) . ']') : '')
+                    . (!empty($att['img_tags']) ? ("\n" . implode("\n", $att['img_tags'])) : '');
                 $wpdb->insert($t_tickets, [
                     'sender_name'  => $to_raw,
                     'sender_email' => $to_raw,
@@ -329,6 +335,7 @@ add_action('template_redirect', function () {
         if (is_array($last_rows)) {
             foreach ($last_rows as $lr) {
                 $clean = function_exists('ms_clean_email_body') ? ms_clean_email_body($lr->body) : trim((string) $lr->body);
+                $clean = trim((string) preg_replace('/\[ms_img:[^\]]+\]/u', '📷 Снимка', $clean));
                 $snippets[(int) $lr->ticket_id] = wp_trim_words(preg_replace('/\s+/', ' ', $clean), 14, '...');
             }
         }
@@ -503,19 +510,23 @@ function ms_get_support_roster_index() {
 }
 
 function ms_stage_support_attachments($field = 'sd_attachments') {
-    $out = ['paths' => [], 'names' => [], 'dir' => ''];
+    $out = ['paths' => [], 'names' => [], 'other_names' => [], 'img_tags' => [], 'dir' => ''];
     if (empty($_FILES[$field]) || !is_array($_FILES[$field]['name'] ?? null)) {
         return $out;
     }
-    $allowed = ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'doc', 'docx', 'xls', 'xlsx', 'txt'];
-    $uploads = wp_upload_dir();
-    $base    = trailingslashit($uploads['basedir']) . 'ms-support-tmp/';
-    $subdir  = $base . uniqid('att_', true) . '/';
-    $names   = $_FILES[$field]['name'];
-    $tmps    = $_FILES[$field]['tmp_name'];
-    $errs    = $_FILES[$field]['error'];
-    $sizes   = $_FILES[$field]['size'];
-    $count   = 0;
+    $allowed  = ['pdf', 'jpg', 'jpeg', 'png', 'gif', 'webp', 'doc', 'docx', 'xls', 'xlsx', 'txt'];
+    $img_exts = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+    $uploads  = wp_upload_dir();
+    $base     = trailingslashit($uploads['basedir']) . 'ms-support-tmp/';
+    $subdir   = $base . uniqid('att_', true) . '/';
+    $sub_pub  = 'ms-support-files/' . date('Y/m');
+    $pub_dir  = trailingslashit($uploads['basedir']) . $sub_pub . '/';
+    $pub_url  = trailingslashit($uploads['baseurl']) . $sub_pub . '/';
+    $names    = $_FILES[$field]['name'];
+    $tmps     = $_FILES[$field]['tmp_name'];
+    $errs     = $_FILES[$field]['error'];
+    $sizes    = $_FILES[$field]['size'];
+    $count    = 0;
 
     foreach ($names as $i => $raw_name) {
         if ($count >= 5) break;
@@ -534,10 +545,45 @@ function ms_stage_support_attachments($field = 'sd_attachments') {
         if (@move_uploaded_file($tmp, $dest)) {
             $out['paths'][] = $dest;
             $out['names'][] = $clean;
+            if (in_array($ext, $img_exts, true)) {
+                wp_mkdir_p($pub_dir);
+                $pub_file = wp_generate_password(16, false, false) . '.' . $ext;
+                if (@copy($dest, $pub_dir . $pub_file)) {
+                    $out['img_tags'][] = '[ms_img:' . $pub_url . $pub_file . '|' . $clean . ']';
+                } else {
+                    $out['other_names'][] = $clean;
+                }
+            } else {
+                $out['other_names'][] = $clean;
+            }
             $count++;
         }
     }
     return $out;
+}
+
+function ms_format_support_bubble_html($raw_body) {
+    $raw   = (string) $raw_body;
+    $imgs  = [];
+    $clean = preg_replace_callback('/\[ms_img:([^\]|]+)\|?([^\]]*)\]/u', function ($m) use (&$imgs) {
+        $url = trim((string) $m[1]);
+        if ($url !== '') {
+            $imgs[] = ['url' => $url, 'name' => trim((string) ($m[2] ?? 'Снимка')) ?: 'Снимка'];
+        }
+        return '';
+    }, $raw);
+    $clean = function_exists('ms_clean_email_body') ? ms_clean_email_body((string) $clean) : trim((string) $clean);
+    $html  = $clean !== '' ? nl2br(esc_html($clean)) : '';
+    if (!empty($imgs)) {
+        $html .= '<div class="sd-img-grid">';
+        foreach ($imgs as $im) {
+            $u = esc_url($im['url']);
+            $n = esc_attr($im['name']);
+            $html .= '<a class="sd-img-link" href="' . $u . '" target="_blank" rel="noopener"><img class="sd-msg-img" src="' . $u . '" alt="' . $n . '" loading="lazy"></a>';
+        }
+        $html .= '</div>';
+    }
+    return $html !== '' ? $html : '—';
 }
 
 function ms_cleanup_support_attachments(array $att) {
@@ -785,6 +831,10 @@ function ms_render_support_desk_app(array $d) {
             .sd-bubble-head strong { color: var(--gold); }
             .sd-bubble-head time { color: var(--muted); }
             .sd-bubble-text { color: #e6eef5; line-height: 1.6; overflow-wrap: anywhere; }
+            .sd-img-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+            .sd-img-link { display: inline-block; border-radius: 8px; overflow: hidden; border: 1px solid #2c5273; background: #05111c; }
+            .sd-img-link:hover { border-color: var(--gold); }
+            .sd-msg-img { display: block; max-width: 340px; max-height: 260px; width: auto; height: auto; object-fit: contain; }
 
             /* Parent Context Strip */
             .sd-ctx-strip { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; align-items: center; }
@@ -1121,9 +1171,7 @@ function ms_render_support_desk_app(array $d) {
                     <div class="sd-thread-scroll" id="sd-thread-scroll">
                         <?php foreach ($msgs as $m) :
                             $is_note = ((int) $m->is_staff === 2);
-                            $clean_m = function_exists('ms_clean_email_body') ? ms_clean_email_body($m->body) : trim((string) $m->body);
-                            if ($clean_m === '') $clean_m = trim((string) $m->body);
-                            $b_cls = $is_note ? 'is-note' : ($m->is_staff ? 'is-staff' : '');
+                            $b_cls   = $is_note ? 'is-note' : ($m->is_staff ? 'is-staff' : '');
                         ?>
                             <article class="sd-bubble <?php echo esc_attr($b_cls); ?>">
                                 <div class="sd-bubble-head">
@@ -1133,7 +1181,7 @@ function ms_render_support_desk_app(array $d) {
                                     </strong>
                                     <time><?php echo esc_html(mysql2date('d.m.Y H:i', $m->created_at)); ?></time>
                                 </div>
-                                <div class="sd-bubble-text"><?php echo nl2br(esc_html($clean_m)); ?></div>
+                                <div class="sd-bubble-text"><?php echo ms_format_support_bubble_html($m->body); ?></div>
                             </article>
                         <?php endforeach; ?>
                     </div>
