@@ -113,18 +113,29 @@ add_action('template_redirect', function () {
 
         if ($act === 'add_note') {
             $tid      = (int) ($_POST['ticket_id'] ?? 0);
-            $note     = trim((string) wp_unslash($_POST['reply_body'] ?? ''));
+            $note     = trim((string) wp_unslash($_POST['note_body'] ?? ($_POST['reply_body'] ?? '')));
             $from_box = sanitize_key($_POST['box'] ?? 'waiting');
             if ($tid > 0 && $note !== '') {
                 $wpdb->insert($t_msgs, [
                     'ticket_id'    => $tid,
-                    'author_label' => $staff_lbl . ' (Вътрешна бележка)',
+                    'author_label' => $staff_lbl,
                     'is_staff'     => 2,
                     'body'         => $note,
                     'created_at'   => $now,
                 ]);
             }
             wp_safe_redirect(ms_support_desk_url(['box' => $from_box, 'tid' => $tid, 'notice' => ($note !== '' ? 'note_saved' : 'err')]));
+            exit;
+        }
+
+        if ($act === 'delete_note') {
+            $tid      = (int) ($_POST['ticket_id'] ?? 0);
+            $nid      = (int) ($_POST['note_id'] ?? 0);
+            $from_box = sanitize_key($_POST['box'] ?? 'waiting');
+            if ($tid > 0 && $nid > 0) {
+                $wpdb->delete($t_msgs, ['id' => $nid, 'ticket_id' => $tid, 'is_staff' => 2]);
+            }
+            wp_safe_redirect(ms_support_desk_url(['box' => $from_box, 'tid' => $tid, 'notice' => 'note_deleted']));
             exit;
         }
 
@@ -326,9 +337,10 @@ add_action('template_redirect', function () {
         $grouped[$st][] = $tk;
     }
 
-    // Preload last non-note message preview snippet for every ticket in current folder
+    // Preload last non-note message preview snippet and note counts for every ticket in current folder
     $list = $grouped[$box];
     $snippets = [];
+    $note_counts = [];
     if (!empty($list)) {
         $ids = implode(',', array_map(function ($r) { return (int) $r->id; }, $list));
         $last_rows = $wpdb->get_results("SELECT m.ticket_id, m.body FROM {$t_msgs} m INNER JOIN (SELECT ticket_id, MAX(id) AS max_id FROM {$t_msgs} WHERE ticket_id IN ({$ids}) AND is_staff <> 2 GROUP BY ticket_id) x ON x.max_id = m.id");
@@ -337,6 +349,12 @@ add_action('template_redirect', function () {
                 $clean = function_exists('ms_clean_email_body') ? ms_clean_email_body($lr->body) : trim((string) $lr->body);
                 $clean = trim((string) preg_replace('/\[ms_img:[^\]]+\]/u', '📷 Снимка', $clean));
                 $snippets[(int) $lr->ticket_id] = wp_trim_words(preg_replace('/\s+/', ' ', $clean), 14, '...');
+            }
+        }
+        $cnt_rows = $wpdb->get_results("SELECT ticket_id, COUNT(*) AS cnt FROM {$t_msgs} WHERE ticket_id IN ({$ids}) AND is_staff = 2 GROUP BY ticket_id");
+        if (is_array($cnt_rows)) {
+            foreach ($cnt_rows as $cr) {
+                $note_counts[(int) $cr->ticket_id] = (int) $cr->cnt;
             }
         }
     }
@@ -353,29 +371,38 @@ add_action('template_redirect', function () {
         $selected = $list[0];
     }
 
-    $msgs = [];
+    $msgs        = [];
+    $coach_notes = [];
     if ($selected && !in_array($view, ['compose', 'templates'], true)) {
-        $msgs = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$t_msgs} WHERE ticket_id = %d ORDER BY id ASC", (int) $selected->id));
-        if (!is_array($msgs)) {
-            $msgs = [];
+        $all_sel_msgs = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$t_msgs} WHERE ticket_id = %d ORDER BY id ASC", (int) $selected->id));
+        if (is_array($all_sel_msgs)) {
+            foreach ($all_sel_msgs as $sm) {
+                if ((int) $sm->is_staff === 2) {
+                    $coach_notes[] = $sm;
+                } else {
+                    $msgs[] = $sm;
+                }
+            }
         }
     }
 
     $roster    = ms_get_support_roster_index();
     $all_users = get_users(['orderby' => 'display_name', 'order' => 'ASC', 'number' => 150]);
     ms_render_support_desk_app([
-        'assets'    => $assets,
-        'staff_lbl' => $staff_lbl,
-        'box'       => $box,
-        'view'      => $view,
-        'notice'    => $notice,
-        'grouped'   => $grouped,
-        'list'      => $list,
-        'snippets'  => $snippets,
-        'selected'  => $selected,
-        'msgs'      => $msgs,
-        'all_users' => $all_users,
-        'roster'    => $roster,
+        'assets'      => $assets,
+        'staff_lbl'   => $staff_lbl,
+        'box'         => $box,
+        'view'        => $view,
+        'notice'      => $notice,
+        'grouped'     => $grouped,
+        'list'        => $list,
+        'snippets'    => $snippets,
+        'note_counts' => $note_counts,
+        'selected'    => $selected,
+        'msgs'        => $msgs,
+        'coach_notes' => $coach_notes,
+        'all_users'   => $all_users,
+        'roster'      => $roster,
     ]);
     exit;
 }, 2);
@@ -684,11 +711,13 @@ function ms_render_support_desk_app(array $d) {
     $box      = $d['box'];
     $view     = $d['view'];
     $notice   = $d['notice'];
-    $grouped  = $d['grouped'];
-    $list     = $d['list'];
-    $snippets = $d['snippets'];
-    $selected = $d['selected'];
-    $msgs     = $d['msgs'];
+    $grouped     = $d['grouped'];
+    $list        = $d['list'];
+    $snippets    = $d['snippets'];
+    $note_counts = $d['note_counts'] ?? [];
+    $selected    = $d['selected'];
+    $msgs        = $d['msgs'];
+    $coach_notes = $d['coach_notes'] ?? [];
 
     $folders = [
         'waiting'     => ['label' => 'Чакащи отговор', 'dot' => '#e7bd53'],
@@ -703,6 +732,7 @@ function ms_render_support_desk_app(array $d) {
         'sent'         => ['ok', 'Новият имейл беше изпратен успешно.'],
         'sent_group'   => ['ok', 'Груповото съобщение беше изпратено успешно (скрито копие BCC).'],
         'note_saved'   => ['ok', 'Вътрешната бележка е запазена (видима само за треньори и админи).'],
+        'note_deleted' => ['ok', 'Вътрешната бележка беше изтрита.'],
         'tpl_saved'    => ['ok', 'Шаблоните бяха обновени успешно.'],
         'archived'     => ['ok', 'Писмото беше преместено в „Архив“.'],
         'status'       => ['ok', 'Статусът беше променен.'],
@@ -825,8 +855,36 @@ function ms_render_support_desk_app(array $d) {
             .sd-thread-scroll { flex: 1; overflow-y: auto; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; }
             .sd-bubble { max-width: 820px; padding: 14px 18px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }
             .sd-bubble.is-staff { align-self: flex-end; background: #0c263d; border-color: #2c5273; border-right: 3px solid var(--gold); }
-            .sd-bubble.is-note { align-self: stretch; max-width: 820px; background: rgba(231, 189, 83, .08); border: 1px dashed rgba(231, 189, 83, .55); border-left: 3px solid var(--gold); }
-            .sd-note-tag { display: inline-block; padding: 2px 7px; border-radius: 4px; background: rgba(231, 189, 83, .16); color: var(--gold); font-size: .7rem; font-weight: 800; margin-left: 6px; text-transform: uppercase; letter-spacing: .04em; }
+            .sd-thread-note-badge { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 4px; background: rgba(231, 189, 83, .16); border: 1px solid rgba(231, 189, 83, .45); color: var(--gold); font-size: .68rem; font-weight: 800; margin-left: 6px; vertical-align: middle; }
+
+            /* Dedicated Coach Notes Board (above chat, outside email stream) */
+            .sd-notes-board {
+                padding: 12px 24px;
+                background: linear-gradient(90deg, rgba(231, 189, 83, .13), rgba(231, 189, 83, .05));
+                border-bottom: 1px solid rgba(231, 189, 83, .42);
+                border-left: 4px solid var(--gold);
+            }
+            .sd-notes-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+            .sd-notes-title { display: flex; align-items: center; gap: 8px; font-size: .84rem; font-weight: 800; color: var(--gold-soft); }
+            .sd-notes-title small { color: var(--muted); font-weight: 600; font-size: .74rem; }
+            .sd-notes-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+            .sd-note-item {
+                display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+                padding: 9px 12px; border-radius: 8px; background: rgba(6, 19, 31, .72);
+                border: 1px solid rgba(231, 189, 83, .38);
+            }
+            .sd-note-item-body { flex: 1; min-width: 0; }
+            .sd-note-meta { font-size: .74rem; color: var(--muted); margin-bottom: 3px; }
+            .sd-note-meta strong { color: var(--gold); }
+            .sd-note-text { color: #f4f7fb; font-size: .88rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+            .sd-note-del { background: transparent; border: 1px solid transparent; border-radius: 5px; color: var(--muted); cursor: pointer; padding: 2px 7px; font-size: .78rem; }
+            .sd-note-del:hover { border-color: #b44a5c; color: #ffbfc6; background: #3b181f; }
+            .sd-note-form { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; }
+            .sd-note-form textarea {
+                flex: 1; min-height: 44px; max-height: 140px; padding: 8px 11px; border-radius: 7px;
+                border: 1px solid rgba(231, 189, 83, .55); background: #05111c; color: #fff; resize: vertical; line-height: 1.4;
+            }
+            .sd-note-form textarea:focus { outline: 2px solid var(--gold); border-color: var(--gold); }
             .sd-bubble-head { display: flex; justify-content: space-between; gap: 14px; margin-bottom: 6px; font-size: .78rem; }
             .sd-bubble-head strong { color: var(--gold); }
             .sd-bubble-head time { color: var(--muted); }
@@ -845,10 +903,6 @@ function ms_render_support_desk_app(array $d) {
             .sd-ctx-pill.is-muted { color: var(--muted); border-color: #1d3952; background: transparent; }
 
             .sd-reply-dock { padding: 14px 24px 18px; border-top: 1px solid var(--line); background: #071625; }
-            .sd-mode-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-            .sd-mode-tab { padding: 6px 12px; border-radius: 7px; border: 1px solid #284966; background: #0b2033; color: var(--muted); font-size: .78rem; font-weight: 700; cursor: pointer; }
-            .sd-mode-tab.is-active { background: #13324f; border-color: var(--gold); color: var(--gold); }
-            .sd-mode-tab.is-note-active { background: rgba(231, 189, 83, .15); border-color: var(--gold); color: var(--gold-soft); }
             .sd-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
             .sd-chips span { font-size: .75rem; color: var(--muted); font-weight: 700; margin-right: 4px; }
             .sd-chip { padding: 5px 10px; border-radius: 999px; border: 1px solid #2b4c69; background: #0b2033; color: var(--gold); font-size: .75rem; font-weight: 700; cursor: pointer; }
@@ -856,7 +910,6 @@ function ms_render_support_desk_app(array $d) {
             .sd-chip-edit { color: var(--muted); border-style: dashed; }
             .sd-reply-dock textarea { width: 100%; min-height: 92px; padding: 11px 13px; border: 1px solid #2c4c6a; border-radius: 8px; background: #05111c; color: #fff; resize: vertical; line-height: 1.5; }
             .sd-reply-dock textarea:focus { outline: 2px solid var(--gold); border-color: var(--gold); }
-            .sd-reply-dock.is-note-mode textarea { border-color: rgba(231, 189, 83, .65); background: #0a1b2a; }
             .sd-reply-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
             .sd-kbd-hint { color: var(--muted); font-size: .75rem; }
             .sd-attach-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
@@ -889,7 +942,8 @@ function ms_render_support_desk_app(array $d) {
                 .sd-list-col { height: auto; border-right: 0; <?php echo $has_open_mobile ? 'display:none;' : ''; ?> }
                 .sd-stage { <?php echo $has_open_mobile ? '' : 'display:none;'; ?> min-height: 75vh; }
                 .sd-mobile-back { display: inline-flex; margin-bottom: 8px; }
-                .sd-reader-head, .sd-thread-scroll, .sd-reply-dock { padding-left: 14px; padding-right: 14px; }
+                .sd-reader-head, .sd-notes-board, .sd-thread-scroll, .sd-reply-dock { padding-left: 14px; padding-right: 14px; }
+                .sd-note-form { flex-direction: column; align-items: stretch; }
                 .sd-compose-wrap { margin: 14px; padding: 18px; }
             }
         </style>
@@ -971,7 +1025,12 @@ function ms_render_support_desk_app(array $d) {
                                         <strong><?php echo esc_html($name_d); ?></strong>
                                         <time><?php echo esc_html(mysql2date('d.m H:i', $tk->updated_at)); ?></time>
                                     </div>
-                                    <div class="sd-thread-subj">#<?php echo $tid; ?> · <?php echo esc_html($subj_d); ?></div>
+                                    <div class="sd-thread-subj">
+                                        #<?php echo $tid; ?> · <?php echo esc_html($subj_d); ?>
+                                        <?php if (!empty($note_counts[$tid])) : ?>
+                                            <span class="sd-thread-note-badge" title="Вътрешни бележки за треньори">🔒 <?php echo (int) $note_counts[$tid]; ?></span>
+                                        <?php endif; ?>
+                                    </div>
                                     <div class="sd-thread-snip"><?php echo esc_html($snip); ?></div>
                                 </div>
                             </a>
@@ -1168,17 +1227,59 @@ function ms_render_support_desk_app(array $d) {
                         </div>
                     </header>
 
+                    <section class="sd-notes-board" id="sd-notes-board">
+                        <?php $ncnt = count($coach_notes); ?>
+                        <div class="sd-notes-head">
+                            <div class="sd-notes-title">
+                                <span>🔒 Вътрешни бележки за треньори (<?php echo $ncnt; ?>)</span>
+                                <small>Видими само за екипа · НЕ се пращат на родителя</small>
+                            </div>
+                            <button type="button" class="sd-btn" id="sd-note-toggle" style="padding:5px 11px;font-size:.77rem;border-color:rgba(231,189,83,.55);color:var(--gold);">
+                                + Добави бележка
+                            </button>
+                        </div>
+                        <?php if (!empty($coach_notes)) : ?>
+                            <div class="sd-notes-list">
+                                <?php foreach ($coach_notes as $cn) :
+                                    $cn_auth = preg_replace('/\s*\(Вътрешна бележка\)\s*$/u', '', (string) $cn->author_label);
+                                ?>
+                                    <div class="sd-note-item">
+                                        <div class="sd-note-item-body">
+                                            <div class="sd-note-meta">
+                                                <strong><?php echo esc_html(ms_decode_mime_header($cn_auth)); ?></strong>
+                                                · <?php echo esc_html(mysql2date('d.m.Y H:i', $cn->created_at)); ?>
+                                            </div>
+                                            <div class="sd-note-text"><?php echo esc_html(trim((string) $cn->body)); ?></div>
+                                        </div>
+                                        <form method="post" style="margin:0;" onsubmit="return confirm('Да изтрием ли тази вътрешна бележка?');">
+                                            <?php wp_nonce_field('ms_sd_act', 'ms_sd_nonce'); ?>
+                                            <input type="hidden" name="ms_sd_action" value="delete_note">
+                                            <input type="hidden" name="ticket_id" value="<?php echo $sel_id; ?>">
+                                            <input type="hidden" name="note_id" value="<?php echo (int) $cn->id; ?>">
+                                            <input type="hidden" name="box" value="<?php echo esc_attr($box); ?>">
+                                            <button type="submit" class="sd-note-del" title="Изтрий бележка">✕</button>
+                                        </form>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+                        <form method="post" class="sd-note-form" id="sd-note-form" style="display:none;">
+                            <?php wp_nonce_field('ms_sd_act', 'ms_sd_nonce'); ?>
+                            <input type="hidden" name="ms_sd_action" value="add_note">
+                            <input type="hidden" name="ticket_id" value="<?php echo $sel_id; ?>">
+                            <input type="hidden" name="box" value="<?php echo esc_attr($box); ?>">
+                            <textarea id="sd-note-ta" name="note_body" required placeholder="🔒 Напишете вътрешна бележка за треньорите (не се праща по имейл)..."></textarea>
+                            <button class="sd-btn sd-btn-primary" type="submit">Запази 🔒</button>
+                        </form>
+                    </section>
+
                     <div class="sd-thread-scroll" id="sd-thread-scroll">
                         <?php foreach ($msgs as $m) :
-                            $is_note = ((int) $m->is_staff === 2);
-                            $b_cls   = $is_note ? 'is-note' : ($m->is_staff ? 'is-staff' : '');
+                            $b_cls = $m->is_staff ? 'is-staff' : '';
                         ?>
                             <article class="sd-bubble <?php echo esc_attr($b_cls); ?>">
                                 <div class="sd-bubble-head">
-                                    <strong>
-                                        <?php echo esc_html(ms_decode_mime_header($m->author_label)); ?>
-                                        <?php if ($is_note) : ?><span class="sd-note-tag">🔒 Само за треньори</span><?php endif; ?>
-                                    </strong>
+                                    <strong><?php echo esc_html(ms_decode_mime_header($m->author_label)); ?></strong>
                                     <time><?php echo esc_html(mysql2date('d.m.Y H:i', $m->created_at)); ?></time>
                                 </div>
                                 <div class="sd-bubble-text"><?php echo ms_format_support_bubble_html($m->body); ?></div>
@@ -1187,28 +1288,14 @@ function ms_render_support_desk_app(array $d) {
                     </div>
 
                     <?php if ($box === 'archived') : ?>
-                        <form method="post" class="sd-reply-dock is-note-mode" id="sd-reply-form">
-                            <?php wp_nonce_field('ms_sd_act', 'ms_sd_nonce'); ?>
-                            <input type="hidden" name="ticket_id" value="<?php echo $sel_id; ?>">
-                            <input type="hidden" name="box" value="<?php echo esc_attr($box); ?>">
-                            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
-                                <span style="color:var(--muted);font-size:.82rem;">Запитването е архивирано на <?php echo esc_html(mysql2date('d.m.Y H:i', $selected->updated_at)); ?>. Можете да оставите вътрешна бележка:</span>
-                            </div>
-                            <textarea id="sd-reply-ta" name="reply_body" required placeholder="🔒 Вътрешна бележка (НЕ се праща на родителя)..."></textarea>
-                            <div class="sd-reply-bar">
-                                <span class="sd-kbd-hint">Видимо само за треньори и администратори</span>
-                                <button class="sd-btn sd-btn-primary" type="submit" name="ms_sd_action" value="add_note">Запази бележка 🔒</button>
-                            </div>
-                        </form>
+                        <div class="sd-reply-dock" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+                            <span style="color:var(--muted);font-size:.84rem;">Запитването е архивирано на <?php echo esc_html(mysql2date('d.m.Y H:i', $selected->updated_at)); ?>. Можете да добавите бележка горе или да го върнете за отговор.</span>
+                        </div>
                     <?php else : ?>
                         <form method="post" enctype="multipart/form-data" class="sd-reply-dock" id="sd-reply-form">
                             <?php wp_nonce_field('ms_sd_act', 'ms_sd_nonce'); ?>
                             <input type="hidden" name="ticket_id" value="<?php echo $sel_id; ?>">
                             <input type="hidden" name="box" value="<?php echo esc_attr($box); ?>">
-                            <div class="sd-mode-tabs">
-                                <button type="button" class="sd-mode-tab is-active" data-reply-mode="email">✉ Отговор до родителя</button>
-                                <button type="button" class="sd-mode-tab" data-reply-mode="note">🔒 Вътрешна бележка (не се праща)</button>
-                            </div>
                             <div id="sd-reply-email-tools">
                                 <?php ms_render_support_chips('#sd-reply-ta', 'reply', 'Бърз отговор:'); ?>
                             </div>
@@ -1225,9 +1312,6 @@ function ms_render_support_desk_app(array $d) {
                                 <div id="sd-reply-email-btns" style="display:flex;gap:8px;flex-wrap:wrap;">
                                     <button class="sd-btn sd-btn-green" type="submit" name="ms_sd_action" value="reply_archive">Изпрати и архивирай ✓</button>
                                     <button class="sd-btn sd-btn-primary" type="submit" name="ms_sd_action" value="reply_ticket">Изпрати отговор →</button>
-                                </div>
-                                <div id="sd-reply-note-btns" style="display:none;">
-                                    <button class="sd-btn sd-btn-primary" type="submit" name="ms_sd_action" value="add_note">Запази бележка 🔒</button>
                                 </div>
                             </div>
                         </form>
@@ -1265,35 +1349,18 @@ function ms_render_support_desk_app(array $d) {
               });
             });
 
-            var curMode = 'email';
-            document.querySelectorAll('[data-reply-mode]').forEach(function(mBtn){
-              if (mBtn.dataset.bound) return;
-              mBtn.dataset.bound = '1';
-              mBtn.addEventListener('click', function(){
-                curMode = mBtn.getAttribute('data-reply-mode');
-                var isNote = (curMode === 'note');
-                document.querySelectorAll('[data-reply-mode]').forEach(function(b){
-                  b.classList.remove('is-active', 'is-note-active');
-                });
-                mBtn.classList.add(isNote ? 'is-note-active' : 'is-active');
-                if (form) form.classList.toggle('is-note-mode', isNote);
-                var tools = document.getElementById('sd-reply-email-tools');
-                var attR  = document.getElementById('sd-reply-attach-row');
-                var eBtns = document.getElementById('sd-reply-email-btns');
-                var nBtns = document.getElementById('sd-reply-note-btns');
-                var hint  = document.getElementById('sd-reply-hint');
-                if (tools) tools.style.display = isNote ? 'none' : '';
-                if (attR)  attR.style.display  = isNote ? 'none' : 'flex';
-                if (eBtns) eBtns.style.display = isNote ? 'none' : 'flex';
-                if (nBtns) nBtns.style.display = isNote ? 'block' : 'none';
-                if (hint)  hint.textContent = isNote ? '🔒 Вътрешната бележка НЕ се праща по имейл' : 'Ctrl + Enter за бързо изпращане · От: support@marevstars.com';
-                if (ta) {
-                  if (!ta.dataset.emailPh) ta.dataset.emailPh = ta.getAttribute('placeholder') || '';
-                  ta.setAttribute('placeholder', isNote ? '🔒 Напишете вътрешна бележка (видима само за треньори)...' : ta.dataset.emailPh);
-                  ta.focus();
-                }
+            var noteTgl  = document.getElementById('sd-note-toggle');
+            var noteForm = document.getElementById('sd-note-form');
+            var noteTa   = document.getElementById('sd-note-ta');
+            if (noteTgl && noteForm && !noteTgl.dataset.bound) {
+              noteTgl.dataset.bound = '1';
+              noteTgl.addEventListener('click', function(){
+                var open = (noteForm.style.display === 'none' || !noteForm.style.display);
+                noteForm.style.display = open ? 'flex' : 'none';
+                noteTgl.textContent = open ? 'Скрий форма' : '+ Добави бележка';
+                if (open && noteTa) noteTa.focus();
               });
-            });
+            }
 
             document.querySelectorAll('.sd-file-inp').forEach(function(fi){
               if (fi.dataset.bound) return;
@@ -1426,10 +1493,12 @@ function ms_render_support_desk_app(array $d) {
           function refreshDeskDom(){
             if (isRefreshing) return;
             var activeReply = document.getElementById('sd-reply-ta');
+            var activeNote  = document.getElementById('sd-note-ta');
             var activeBody  = document.getElementById('sd_body');
             var typingReply = activeReply && activeReply.value.trim() !== '';
+            var typingNote  = activeNote && activeNote.value.trim() !== '';
             var typingNew   = activeBody && activeBody.value.trim() !== '';
-            var pauseStage  = typingReply || typingNew || (curView === 'templates') || (curView === 'compose');
+            var pauseStage  = typingReply || typingNote || typingNew || (curView === 'templates') || (curView === 'compose');
             isRefreshing = true;
 
             var u = new URL(window.location.href);
