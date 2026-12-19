@@ -202,10 +202,10 @@ h3 { font-size: 1.35rem; font-weight: 700; }
   overflow: hidden;
   background-color: #071726;
   background-image:
-    linear-gradient(100deg, rgba(6, 19, 31, .96) 0%, rgba(8, 27, 44, .88) 56%, rgba(10, 32, 52, .72) 100%),
-    url('assets/fb-2026-12-14.jpg');
+    linear-gradient(100deg, rgba(6, 19, 31, .95) 0%, rgba(8, 27, 44, .88) 56%, rgba(10, 32, 52, .74) 100%),
+    url('assets/privateteren.png');
   background-size: cover;
-  background-position: center 35%;
+  background-position: center 48%;
   border-bottom: 1px solid #1b3851;
 }
 .hero-grid {
