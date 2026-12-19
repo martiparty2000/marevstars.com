@@ -1111,9 +1111,7 @@ add_filter('woocommerce_order_actions', function ($actions) {
             unset($actions[$k]);
         }
     }
-    $actions['ms_send_order_details']    = 'Изпрати данни и статус на поръчката до клиента (имейл)';
-    $actions['ms_send_receipt_pdf']      = 'Издай и изпрати Електронен бон (PDF) до клиента';
-    $actions['ms_send_tracking']         = 'Изпрати номер на товарителница до клиента (имейл)';
+    $actions['ms_send_customer_bundle']  = 'Изпрати имейл до клиента (данни, бон PDF и товарителница)';
     $actions['ms_send_pickup_reminder']  = 'Изпрати напомняне: поръчката чака получаване';
     $actions['ms_send_unpaid_reminder']  = 'Изпрати напомняне за неплатена поръчка';
     $actions['ms_mark_in_delivery']      = 'Смени статус -> В процес на доставка + изпрати имейл';
@@ -1130,52 +1128,26 @@ add_action('woocommerce_order_action_send_order_details_admin', function ($order
     }
 }, 20);
 
-add_action('woocommerce_order_action_ms_send_order_details', function ($order) {
-    if (!$order || !is_object($order)) {
-        return;
-    }
-    $ok = ms_send_customer_status_notice($order->get_id(), $order->get_status(), false);
-    if ($ok) {
-        $order->add_order_note('Изпратен имейл с данни и статус на поръчката до ' . $order->get_billing_email() . '.');
-        ms_set_order_admin_notice('success', 'Данните за поръчка #' . $order->get_order_number() . ' бяха изпратени до ' . $order->get_billing_email() . '.');
-    } else {
-        ms_set_order_admin_notice('error', 'Неуспешно изпращане: проверете дали клиентът има валиден имейл адрес.');
-    }
-});
-
-add_action('woocommerce_order_action_ms_send_receipt_pdf', function ($order) {
-    if (!$order || !is_object($order)) {
-        return;
-    }
-    $pdf = ms_generate_order_receipt_pdf((int) $order->get_id(), true);
-    $rno = ms_ensure_receipt_number($order);
-    $ok  = ms_send_customer_status_notice($order->get_id(), $order->get_status(), true);
-    if ($ok && $pdf !== '') {
-        $order->add_order_note('Издаден и изпратен Електронен бон ' . $rno . ' (PDF) до ' . $order->get_billing_email() . '.');
-        ms_set_order_admin_notice('success', 'Електронен бон ' . $rno . ' (PDF) беше генериран и изпратен до ' . $order->get_billing_email() . '.');
-    } elseif ($ok) {
-        $order->add_order_note('Изпратено потвърждение ' . $rno . ' (без PDF прикачен файл - липсва PDF библиотека на сървъра).');
-        ms_set_order_admin_notice('warning', 'Имейлът е изпратен, но PHP PDF библиотеката не беше намерена за прикачен файл (бутонът „Изтегли“ отваря версия за печат/PDF).');
-    } else {
-        ms_set_order_admin_notice('error', 'Неуспешно изпращане: проверете имейла на клиента.');
-    }
-});
-
-add_action('woocommerce_order_action_ms_send_tracking', function ($order) {
+add_action('woocommerce_order_action_ms_send_customer_bundle', function ($order) {
     if (!$order || !is_object($order)) {
         return;
     }
     $info = ms_get_order_shipping_info($order);
-    if ($info['waybill'] === '') {
-        ms_set_order_admin_notice('error', 'Липсва номер на товарителница! Въведете го в полето „Доставка и товарителница“ и опитайте отново.');
-        return;
-    }
-    $ok = ms_send_customer_status_notice($order->get_id(), 'in-delivery', true);
+    $pdf  = ms_generate_order_receipt_pdf((int) $order->get_id(), true);
+    $rno  = ms_ensure_receipt_number($order);
+    $ok   = ms_send_customer_status_notice($order->get_id(), $order->get_status(), true);
     if ($ok) {
-        $order->add_order_note('Изпратен номер на товарителница (' . $info['waybill'] . ') до ' . $order->get_billing_email() . '.');
-        ms_set_order_admin_notice('success', 'Товарителница №' . $info['waybill'] . ' беше изпратена по имейл до ' . $order->get_billing_email() . '.');
+        $extras = ['Бон ' . $rno . ($pdf !== '' ? ' (PDF прикачен)' : '')];
+        if ($info['waybill'] !== '') {
+            $extras[] = 'Товарителница ' . $info['waybill'];
+        }
+        $order->add_order_note('Изпратен пълен имейл до ' . $order->get_billing_email() . ' (' . implode(', ', $extras) . ').');
+        ms_set_order_admin_notice(
+            $pdf !== '' ? 'success' : 'warning',
+            'Имейлът за поръчка #' . $order->get_order_number() . ' беше изпратен до ' . $order->get_billing_email() . ' (' . implode(', ', $extras) . ').'
+        );
     } else {
-        ms_set_order_admin_notice('error', 'Неуспешно изпращане: проверете имейла на клиента.');
+        ms_set_order_admin_notice('error', 'Неуспешно изпращане: проверете дали клиентът има валиден имейл адрес.');
     }
 });
 
