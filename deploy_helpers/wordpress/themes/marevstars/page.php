@@ -15,8 +15,7 @@ $en = (function_exists('marevstars_lang') && marevstars_lang() === 'en');
                 strpos($raw, '[marevstars_admin_portal]') !== false ||
                 strpos($raw, '[marevstars_schedule]') !== false ||
                 strpos($raw, '[marevstars_coaches]') !== false ||
-                strpos($raw, '[marevstars_contact]') !== false ||
-                strpos($raw, '[marevstars_free_trial]') !== false
+                strpos($raw, '[marevstars_contact]') !== false
             );
             $slug = get_post_field('post_name', get_the_ID());
             $is_legal_page = in_array($slug, ['obshti-usloviya', 'terms', 'poveritelnost', 'privacy', 'biskvitki', 'cookies'], true);

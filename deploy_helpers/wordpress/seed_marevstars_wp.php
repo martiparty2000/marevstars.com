@@ -116,10 +116,6 @@ $pages = [
         'bg' => ['kontakti', 'Контакти', '[marevstars_contact]'],
         'en' => ['contact', 'Contact', '[marevstars_contact]'],
     ],
-    'trial' => [
-        'bg' => ['probna-trenirovka', 'Пробна тренировка', '[marevstars_free_trial]'],
-        'en' => ['free-trial', 'Free Trial', '[marevstars_free_trial]'],
-    ],
     'terms' => [
         'bg' => [
             'obshti-usloviya',
@@ -164,6 +160,14 @@ foreach ($pages as $key => $pair) {
     $en_id = ms_upsert_page($pair['en'][0], $pair['en'][1], $pair['en'][2], 'en');
     ms_link_translations($bg_id, $en_id);
     $created_ids[$key] = ['bg' => $bg_id, 'en' => $en_id];
+}
+
+// Clean up deprecated Free Trial pages if previously seeded
+foreach (['probna-trenirovka', 'free-trial'] as $old_slug) {
+    $old_pg = get_page_by_path($old_slug, OBJECT, 'page');
+    if ($old_pg) {
+        wp_delete_post((int) $old_pg->ID, true);
+    }
 }
 
 // 3. WooCommerce Core Pages (BG + EN translations)
@@ -567,7 +571,6 @@ function ms_build_menu($menu_name, $items) {
 $bg_primary_menu = ms_build_menu('Primary BG', [
     ['title' => 'Начало', 'page_id' => $created_ids['home']['bg']],
     ['title' => 'Тренировки', 'page_id' => $created_ids['training']['bg']],
-    ['title' => 'Пробна тренировка', 'page_id' => $created_ids['trial']['bg']],
     ['title' => 'Играчи', 'page_id' => $created_ids['players']['bg']],
     ['title' => 'Треньори', 'page_id' => $created_ids['coaches']['bg']],
     ['title' => 'Мачове U15', 'page_id' => $created_ids['fixtures']['bg']],
@@ -580,7 +583,6 @@ $bg_primary_menu = ms_build_menu('Primary BG', [
 $en_primary_menu = ms_build_menu('Primary EN', [
     ['title' => 'Home', 'page_id' => $created_ids['home']['en']],
     ['title' => 'Training', 'page_id' => $created_ids['training']['en']],
-    ['title' => 'Free Trial', 'page_id' => $created_ids['trial']['en']],
     ['title' => 'Players', 'page_id' => $created_ids['players']['en']],
     ['title' => 'Coaches', 'page_id' => $created_ids['coaches']['en']],
     ['title' => 'U15 Fixtures', 'page_id' => $created_ids['fixtures']['en']],
