@@ -27,7 +27,7 @@ add_action('after_setup_theme', function () {
 add_action('wp_enqueue_scripts', function () {
     wp_enqueue_style(
         'marevstars-fonts',
-        'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap',
+        'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Condensed:wght@700&display=swap&subset=cyrillic,latin',
         [],
         null
     );
@@ -188,10 +188,30 @@ add_shortcode('marevstars_players', function ($atts) {
     return ob_get_clean();
 });
 
-/* Shared helper: render BFU U15 Match Strip cards */
-function marevstars_render_fixture_cards($limit = 30, $order = 'ASC') {
-    $en = (marevstars_lang() === 'en');
+/* Shared helper: render BFU Match Strip cards (U15 2026/27 & U14 2025/26) */
+function marevstars_render_fixture_cards($limit = 30, $order = 'ASC', $age_group = 'u15', $played_only = false) {
+    $en  = (marevstars_lang() === 'en');
     $ord = (strtoupper($order) === 'DESC') ? 'DESC' : 'ASC';
+    $meta_query = [];
+    if ($age_group === 'u14') {
+        $meta_query[] = [
+            'key'   => '_ms_age_group',
+            'value' => 'u14',
+        ];
+    } else {
+        $meta_query[] = [
+            'relation' => 'OR',
+            ['key' => '_ms_age_group', 'value' => 'u15'],
+            ['key' => '_ms_age_group', 'compare' => 'NOT EXISTS'],
+        ];
+    }
+    if ($played_only) {
+        $meta_query[] = [
+            'key'     => '_ms_score',
+            'value'   => ':',
+            'compare' => 'LIKE',
+        ];
+    }
     $q = new WP_Query([
         'post_type'      => 'club_fixture',
         'posts_per_page' => (int) $limit,
@@ -199,6 +219,7 @@ function marevstars_render_fixture_cards($limit = 30, $order = 'ASC') {
         'orderby'        => 'meta_value_num',
         'meta_key'       => '_ms_round',
         'order'          => $ord,
+        'meta_query'     => $meta_query,
     ]);
     ob_start();
     if ($q->have_posts()) {
@@ -227,7 +248,7 @@ function marevstars_render_fixture_cards($limit = 30, $order = 'ASC') {
                 }
             }
             $is_home   = (mb_stripos($home_team, 'Марев') !== false || stripos($home_team, 'Marev') !== false);
-            $score_lbl = $score !== '' ? $score : ($en ? 'Upcoming' : 'Предстои');
+            $score_lbl = ($score !== '' && $score !== '- : -') ? $score : ($en ? 'Scheduled' : 'Предстои');
             ?>
             <article class="match-strip-card <?php echo $is_home ? 'is-home' : 'is-away'; ?>">
                 <div class="match-card-top">
@@ -258,10 +279,57 @@ function marevstars_render_fixture_cards($limit = 30, $order = 'ASC') {
     return ob_get_clean();
 }
 
-/* Shortcode: U15 Fixtures [marevstars_fixtures] */
+/* Shortcode: Club Fixtures with Age Group Tabs [marevstars_fixtures] */
 add_shortcode('marevstars_fixtures', function ($atts) {
-    $a = shortcode_atts(['limit' => 30], $atts);
-    return marevstars_render_fixture_cards((int) $a['limit']);
+    $a   = shortcode_atts(['limit' => 30], $atts);
+    $en  = (marevstars_lang() === 'en');
+    $grp = sanitize_key($_GET['grp'] ?? 'u15');
+    if (!in_array($grp, ['u15', 'u14', 'youth'], true)) {
+        $grp = 'u15';
+    }
+    $base_url = get_permalink();
+    ob_start();
+    ?>
+    <div class="ms-fixture-tabs" role="tablist" aria-label="<?php echo $en ? 'Age group fixtures' : 'Мачове по възрастова група'; ?>">
+        <a class="ms-subtab <?php echo $grp === 'u15' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg('grp', 'u15', $base_url)); ?>">
+            <?php echo $en ? 'U15 · Season 2026/27 (Current)' : 'U15 · Сезон 2026/27 (Актуален)'; ?>
+        </a>
+        <a class="ms-subtab <?php echo $grp === 'u14' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg('grp', 'u14', $base_url)); ?>">
+            <?php echo $en ? 'U14 · Season 2025/26 (26 rounds)' : 'U14 · Сезон 2025/26 (26 кръга)'; ?>
+        </a>
+        <a class="ms-subtab <?php echo $grp === 'youth' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg('grp', 'youth', $base_url)); ?>">
+            <?php echo $en ? 'Ages 7-13 (F5 / F7 / F9)' : 'Под U14 (Футбол 5 / 7 / 9)'; ?>
+        </a>
+    </div>
+    <?php
+    if ($grp === 'u15') {
+        echo '<p class="ms-fixture-note">' . ($en
+            ? 'BFU Zone Varna U15 Group A (Season 2026/27). Fall results (Rounds 1-11, Round 8 vs Aksakovo rescheduled for 07.03.2027) and Spring 2027 schedule (Rounds 12-22).'
+            : 'Зонална група Варна U15 Група А (Сезон 2026/27). Официални резултати от есенния дял (8-ми кръг с ФК Аксаково е отложен за 07.03.2027 г.) и пролетната програма (12-22 кръг).') . '</p>';
+        echo marevstars_render_fixture_cards(30, 'ASC', 'u15', false);
+    } elseif ($grp === 'u14') {
+        echo '<p class="ms-fixture-note">' . ($en
+            ? 'Verified BFU Zone Varna U14 archive (Season 2025/26): 9th place out of 14 teams, 29 points across 26 rounds.'
+            : 'Официален архив от БФС Зонална група Варна U14 (Сезон 2025/26): 9-то място от 14 отбора с 29 точки от 26 кръга.') . '</p>';
+        echo marevstars_render_fixture_cards(30, 'ASC', 'u14', false);
+    } else {
+        $news_yt = add_query_arg('src', 'youtube', home_url($en ? '/en/news/' : '/novini/'));
+        ?>
+        <div class="club-surface" style="margin-top:12px;">
+            <h3><?php echo $en ? 'Ages 7-13 (Football 5, Football 7, Football 9)' : 'Под U14 (Футбол 5, Футбол 7 и Футбол 9 · 7-13 г.)'; ?></h3>
+            <p style="margin-top:10px;color:var(--muted);">
+                <?php echo $en
+                    ? 'In Bulgaria (BFU Zone Varna), youth tournaments for ages 7-13 (F5, F7, F9) are developmental festivals: BFU does not publish official league tables or scores on bfu-tournaments.com, and Marev Stars has no separate U14 team in 2026/27 since our 2012 squad moved up to U15.'
+                    : 'По правилника на БФС (ЗС Варна) в първенствата за по-малките възрасти (Футбол 5, Футбол 7 и Футбол 9, 7-13 г.) не се водят официални класирания и резултати в сайта на БФС. През сезон 2026/27 набор 2012 играе в U15, а срещите на по-малките групи (U12 Ф9, набор 2016 и др.) се публикуват като видео и снимки.'; ?>
+            </p>
+            <div class="actions">
+                <a class="button" href="<?php echo esc_url($news_yt); ?>"><?php echo $en ? 'Watch U12 &amp; Youth Match Videos →' : 'Виж видео моментите от U12 и школата →'; ?></a>
+                <a class="button button-outline" href="https://bfu-tournaments.com/tournaments/2/387/" target="_blank" rel="noopener noreferrer">BFU ЗС Варна ↗</a>
+            </div>
+        </div>
+        <?php
+    }
+    return ob_get_clean();
 });
 
 /* Shortcode: Training Schedule Page [marevstars_schedule] */
@@ -1345,8 +1413,8 @@ function ms_render_mypos_badge($compact = false) {
         <span class="ms-mypos-terminal-badge" aria-label="myPOS">
             <svg class="ms-mypos-terminal-svg" viewBox="0 0 42 46" width="28" height="31" aria-hidden="true">
                 <path d="M12 10H8C5.8 10 4 11.8 4 14v24c0 2.2 1.8 4 4 4h24c2.2 0 4-1.8 4-4V16" fill="rgba(0,169,224,0.08)" stroke="#4f6f8a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                <text x="15" y="14" fill="#ffffff" font-family="Manrope, Arial, sans-serif" font-size="11.5" font-weight="800" letter-spacing="0.4">POS</text>
-                <text x="13" y="34" fill="#2cc2ff" font-family="Manrope, Arial, sans-serif" font-size="11.5" font-weight="800" transform="rotate(-90 13 34)">my</text>
+                <text x="15" y="14" fill="#ffffff" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="800" letter-spacing="0.4">POS</text>
+                <text x="13" y="34" fill="#2cc2ff" font-family="Inter, Arial, sans-serif" font-size="11.5" font-weight="800" transform="rotate(-90 13 34)">my</text>
             </svg>
             <span class="ms-mypos-word"><b>my</b><span class="ms-mypos-pos">POS</span></span>
         </span>
@@ -2007,23 +2075,25 @@ function ms_extract_video_frame_banner($video_source, $post_id, $desc = '') {
 function ms_upsert_facebook_news_post(array $args) {
     $fb_id     = sanitize_text_field((string) ($args['fb_id'] ?? ''));
     $fb_url    = esc_url_raw(trim((string) ($args['fb_url'] ?? '')));
+    $yt_id     = sanitize_text_field((string) ($args['yt_id'] ?? ''));
+    $yt_url    = esc_url_raw(trim((string) ($args['yt_url'] ?? '')));
     $raw_msg   = trim(wp_strip_all_tags((string) ($args['message'] ?? '')));
     $raw_ttl   = trim(sanitize_text_field((string) ($args['title'] ?? '')));
     $img_url   = trim((string) ($args['image_url'] ?? ''));
     $video_url = trim((string) ($args['video_url'] ?? ''));
     $asset     = sanitize_file_name((string) ($args['asset_image'] ?? ''));
-    $cat       = sanitize_text_field((string) ($args['category'] ?? 'Клуб'));
-    $is_video  = !empty($args['is_video']) || $video_url !== '';
+    $cat       = sanitize_text_field((string) ($args['category'] ?? ($yt_id !== '' ? 'YouTube' : 'Клуб')));
+    $is_video  = !empty($args['is_video']) || $video_url !== '' || $yt_id !== '';
     $ts        = !empty($args['created_time']) ? strtotime((string) $args['created_time']) : time();
     if (!$ts || $ts < 946684800) {
         $ts = time();
     }
     $post_date = wp_date('Y-m-d H:i:s', $ts);
 
-    if ($fb_id === '' && $fb_url !== '') {
+    if ($fb_id === '' && $yt_id === '' && $fb_url !== '') {
         $fb_id = md5($fb_url);
     }
-    if ($fb_id === '' && $raw_ttl === '' && $raw_msg === '') {
+    if ($fb_id === '' && $yt_id === '' && $raw_ttl === '' && $raw_msg === '') {
         return new WP_Error('ms_fb_empty', 'Missing post identifier or content.');
     }
 
@@ -2042,7 +2112,19 @@ function ms_upsert_facebook_news_post(array $args) {
     $content   = wpautop(esc_html($body_text));
 
     $existing_id = 0;
-    if ($fb_id !== '') {
+    if ($yt_id !== '') {
+        $found = get_posts([
+            'post_type'      => 'post',
+            'post_status'    => ['publish', 'draft', 'pending'],
+            'posts_per_page' => 1,
+            'meta_key'       => '_ms_yt_id',
+            'meta_value'     => $yt_id,
+            'fields'         => 'ids',
+        ]);
+        if (!empty($found)) {
+            $existing_id = (int) $found[0];
+        }
+    } elseif ($fb_id !== '') {
         $found = get_posts([
             'post_type'      => 'post',
             'post_status'    => ['publish', 'draft', 'pending'],
@@ -2085,6 +2167,12 @@ function ms_upsert_facebook_news_post(array $args) {
     }
     if ($fb_url !== '') {
         update_post_meta($post_id, '_ms_fb_url', $fb_url);
+    }
+    if ($yt_id !== '') {
+        update_post_meta($post_id, '_ms_yt_id', $yt_id);
+    }
+    if ($yt_url !== '') {
+        update_post_meta($post_id, '_ms_yt_url', $yt_url);
     }
     update_post_meta($post_id, '_ms_fb_is_video', $is_video ? '1' : '0');
     update_post_meta($post_id, '_ms_news_category', $cat);
@@ -2201,6 +2289,48 @@ function ms_sync_facebook_news() {
         }
     }
 
+    // Channel 3: Official YouTube Channel RSS (UCqjYbryhWHaOHefVGypd3YA) - zero auth needed
+    $yt_channel = defined('MS_YT_CHANNEL_ID') && MS_YT_CHANNEL_ID ? trim((string) MS_YT_CHANNEL_ID) : 'UCqjYbryhWHaOHefVGypd3YA';
+    if ($yt_channel !== '' && function_exists('simplexml_load_string')) {
+        $yt_res = wp_remote_get('https://www.youtube.com/feeds/videos.xml?channel_id=' . rawurlencode($yt_channel), ['timeout' => 12]);
+        if (is_wp_error($yt_res)) {
+            $errors[] = 'YouTube RSS: ' . $yt_res->get_error_message();
+        } else {
+            $xml = @simplexml_load_string((string) wp_remote_retrieve_body($yt_res));
+            if ($xml && !empty($xml->entry)) {
+                $cutoff = strtotime('-2 years');
+                foreach ($xml->entry as $entry) {
+                    $yt_ns  = $entry->children('http://www.youtube.com/xml/schemas/2015');
+                    $vid_id = sanitize_text_field((string) ($yt_ns->videoId ?? ''));
+                    if ($vid_id === '') {
+                        continue;
+                    }
+                    $pub_iso = (string) ($entry->published ?? '');
+                    $pub_ts  = $pub_iso ? strtotime($pub_iso) : time();
+                    if ($pub_ts && $pub_ts < $cutoff) {
+                        continue;
+                    }
+                    $v_title = trim((string) ($entry->title ?? 'Видео от ФК Марев Старс'));
+                    $media   = $entry->children('http://search.yahoo.com/mrss/');
+                    $v_desc  = trim((string) ($media->group->description ?? ''));
+                    $pid = ms_upsert_facebook_news_post([
+                        'yt_id'        => $vid_id,
+                        'yt_url'       => 'https://www.youtube.com/watch?v=' . $vid_id,
+                        'title'        => $v_title,
+                        'message'      => $v_desc ?: $v_title,
+                        'image_url'    => 'https://i.ytimg.com/vi/' . $vid_id . '/hqdefault.jpg',
+                        'created_time' => $pub_iso,
+                        'category'     => 'YouTube',
+                        'is_video'     => true,
+                    ]);
+                    if (!is_wp_error($pid) && $pid > 0) {
+                        $imported++;
+                    }
+                }
+            }
+        }
+    }
+
     update_option('ms_fb_last_sync', [
         'time'     => current_time('mysql'),
         'imported' => $imported,
@@ -2213,13 +2343,25 @@ function ms_sync_facebook_news() {
 add_filter('cron_schedules', function ($schedules) {
     $schedules['ms_half_hourly'] = [
         'interval' => 1800,
-        'display'  => 'Every 30 Minutes (Marev Stars FB Sync)',
+        'display'  => 'Every 30 Minutes (Marev Stars FB & YouTube Sync)',
     ];
     return $schedules;
 });
 add_action('pre_get_posts', function ($q) {
     if (!is_admin() && $q->is_main_query() && ($q->is_home() || is_category() || is_tag())) {
         $q->set('lang', '');
+        $q->set('posts_per_page', 12);
+        $src = isset($_GET['src']) ? sanitize_key($_GET['src']) : '';
+        if ($src === 'facebook') {
+            $q->set('meta_query', [['key' => '_ms_fb_url', 'compare' => 'EXISTS']]);
+        } elseif ($src === 'youtube') {
+            $q->set('meta_query', [['key' => '_ms_yt_id', 'compare' => 'EXISTS']]);
+        } elseif ($src === 'club') {
+            $q->set('meta_query', [
+                ['key' => '_ms_fb_url', 'compare' => 'NOT EXISTS'],
+                ['key' => '_ms_yt_id', 'compare' => 'NOT EXISTS'],
+            ]);
+        }
     }
 });
 add_action('init', function () {

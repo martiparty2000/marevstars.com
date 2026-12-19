@@ -44,21 +44,7 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
         </div>
         <div class="hero-crest-stage" aria-hidden="true">
             <div class="crest-frame">
-                <svg class="crest-pitch-bg" viewBox="0 0 280 280" aria-hidden="true">
-                    <defs>
-                        <radialGradient id="msCrestGlow" cx="50%" cy="50%" r="50%">
-                            <stop offset="0%" stop-color="#1d5b93" stop-opacity=".46"/>
-                            <stop offset="70%" stop-color="#0d2f4f" stop-opacity=".14"/>
-                            <stop offset="100%" stop-color="#071726" stop-opacity="0"/>
-                        </radialGradient>
-                    </defs>
-                    <circle cx="140" cy="140" r="134" fill="url(#msCrestGlow)"/>
-                    <circle cx="140" cy="140" r="126" fill="none" stroke="rgba(231,189,83,.22)" stroke-width="1.2" stroke-dasharray="6 6"/>
-                    <circle cx="140" cy="140" r="102" fill="none" stroke="rgba(122,199,255,.22)" stroke-width="1.2"/>
-                    <line x1="14" y1="140" x2="266" y2="140" stroke="rgba(122,199,255,.16)" stroke-width="1"/>
-                    <circle cx="140" cy="140" r="4" fill="rgba(231,189,83,.45)"/>
-                </svg>
-                <img src="<?php echo esc_url($assets . '/logo.png'); ?>" alt="" width="210" height="210">
+                <img src="<?php echo esc_url($assets . '/logo.png'); ?>" alt="ФК Марев Старс" width="210" height="210">
             </div>
         </div>
     </div>
@@ -73,8 +59,8 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
                 <strong><?php echo $is_en ? 'Studentska Sports Ground' : 'СК „Студентска“ · „Ж. Карамфилова“'; ?></strong>
             </div>
             <div>
-                <span><?php echo $is_en ? 'First session' : 'Пробна тренировка'; ?></span>
-                <strong class="pitch-highlight"><i class="pitch-dot" aria-hidden="true"></i><?php echo $is_en ? 'Free of charge' : 'Безплатна'; ?></strong>
+                <span><?php echo $is_en ? 'First session' : 'Първа тренировка'; ?></span>
+                <strong class="pitch-highlight"><?php echo $is_en ? 'Free of charge' : 'Безплатна'; ?></strong>
             </div>
             <div>
                 <span><?php echo $is_en ? 'Monthly fee' : 'Месечна такса'; ?></span>
@@ -90,12 +76,15 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
     <div class="wrap">
         <div class="section-heading">
             <div>
-                <p class="eyebrow eyebrow-pitch"><?php echo $is_en ? 'BFU Championship · Season 2026/27 · U15' : 'Първенство на БФС · Сезон 2026/27 · U15'; ?></p>
-                <h2 id="home-matches-title"><?php echo $is_en ? 'Recent U15 Matches' : 'Последни мачове (U15)'; ?></h2>
+                <h2 id="home-matches-title"><?php echo $is_en ? 'Recent U15 Matches (2026/27)' : 'Последни мачове на ФК Марев Старс (U15)'; ?></h2>
+                <p class="section-sub"><?php echo $is_en ? 'BFU Zone Varna · Season 2026/27' : 'Официално първенство на БФС · Зона Варна'; ?></p>
             </div>
-            <a class="text-link" href="<?php echo esc_url($fixtures_url); ?>"><?php echo $is_en ? 'Full match schedule' : 'Виж цялата програма'; ?> →</a>
+            <div class="section-links-pair">
+                <a class="text-link" href="<?php echo esc_url(add_query_arg('grp', 'u14', $fixtures_url)); ?>"><?php echo $is_en ? 'U14 (2025/26)' : 'Мачове U14 (2025/26)'; ?></a>
+                <a class="text-link" href="<?php echo esc_url($fixtures_url); ?>"><?php echo $is_en ? 'Full schedule' : 'Цялата програма'; ?> →</a>
+            </div>
         </div>
-        <?php if (function_exists('marevstars_render_fixture_cards')) { echo marevstars_render_fixture_cards(4, 'DESC'); } ?>
+        <?php if (function_exists('marevstars_render_fixture_cards')) { echo marevstars_render_fixture_cards(4, 'DESC', 'u15', true); } ?>
     </div>
 </section>
 
@@ -103,81 +92,69 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
     <div class="wrap">
         <div class="section-heading">
             <div>
-                <p class="eyebrow"><?php echo $is_en ? 'On the pitch' : 'На терена'; ?></p>
-                <h2 id="offer-title"><?php echo $is_en ? 'How we train' : 'Как тренираме при нас'; ?></h2>
+                <h2 id="offer-title"><?php echo $is_en ? 'Training groups &amp; schedule' : 'Групи и тренировки'; ?></h2>
             </div>
             <a class="text-link" href="<?php echo esc_url($schedule_url); ?>"><?php echo $is_en ? 'Full weekly schedule' : 'Виж пълния график'; ?> →</a>
         </div>
         <div class="offer-grid">
             <article class="offer-item">
-                <div class="offer-badge-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7l3 2.2-1.1 3.5h-3.8L9 9.2 12 7zM12 3v4M20.6 9.5l-5.6 0M17.3 19.3l-3.4-6.6M6.7 19.3l3.4-6.6M3.4 9.5l5.6 0"/></svg>
-                </div>
+                <div class="offer-num" aria-hidden="true">01</div>
                 <div class="offer-body">
                     <div class="offer-meta"><?php echo $is_en ? 'Mon · Wed · Thu · 18:00-19:00' : 'Пон · Сря · Четв · 18:00-19:00'; ?></div>
                     <h3><?php echo $is_en ? 'Children’s group (7-12 yrs)' : 'Детска група (7-12 години)'; ?></h3>
-                    <p><?php echo $is_en ? 'Loads of touches on the ball, passing, coordination, and small-sided matches on Zhechka Karamfilova Pitch.' : 'Много работа с топка, подаване, координация и двустранни игри на игрище „Жечка Карамфилова“.'; ?></p>
+                    <p><?php echo $is_en ? 'Ball control, passing, coordination and small-sided matches on Zhechka Karamfilova Pitch.' : 'Работа с топка, подаване, координация и двустранни игри на игрище „Жечка Карамфилова“.'; ?></p>
                 </div>
             </article>
 
             <article class="offer-item offer-item-blue">
-                <div class="offer-badge-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-                </div>
+                <div class="offer-num" aria-hidden="true">02</div>
                 <div class="offer-body">
                     <div class="offer-meta"><?php echo $is_en ? 'Mon · Wed · Fri · 20:00-21:00' : 'Пон · Сря · Пет · 20:00-21:00'; ?></div>
                     <h3><?php echo $is_en ? 'Youth group (13-16 yrs)' : 'Юношеска група (13-16 години)'; ?></h3>
-                    <p><?php echo $is_en ? 'Higher tempo, proper 1v1 duels, smart positioning, and real match discipline - built for teenagers who actually want to compete.' : 'Тук темпото се вдига: здрави единоборства 1 на 1, тактическа дисциплина, позициониране и характер за момчета, които искат истински футбол.'; ?></p>
+                    <p><?php echo $is_en ? '1v1 duels, tactical discipline, positioning and match preparation.' : 'Единоборства 1 на 1, тактическа дисциплина, позициониране и подготовка за официалните мачове.'; ?></p>
                 </div>
             </article>
 
             <article class="offer-item offer-item-blue">
-                <div class="offer-badge-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
-                </div>
+                <div class="offer-num" aria-hidden="true">03</div>
                 <div class="offer-body">
                     <div class="offer-meta"><?php echo $is_en ? 'Included in both age groups' : 'Включено в двете групи'; ?></div>
                     <h3><?php echo $is_en ? 'Goalkeeper training' : 'Вратарска подготовка'; ?></h3>
-                    <p><?php echo $is_en ? 'For the brave ones who don’t mind diving for the ball - reflexes, handling, positioning, and distribution built right into group sessions.' : 'За смелите, които не се притесняват да се хвърлят за топката - рефлекси, позициониране и игра с крака директно по време на груповите занимания.'; ?></p>
+                    <p><?php echo $is_en ? 'Reflexes, handling, positioning and footwork during regular group training.' : 'Рефлекси, излизания, позициониране на вратата и игра с крака по време на груповите тренировки.'; ?></p>
                 </div>
             </article>
 
             <article class="offer-item">
-                <div class="offer-badge-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="3" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="21"/><line x1="3" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="21" y2="12"/></svg>
-                </div>
+                <div class="offer-num" aria-hidden="true">04</div>
                 <div class="offer-body">
                     <div class="offer-meta"><?php echo $is_en ? 'By appointment · ul. Fernando Magellan' : 'По уговорка · ул. „Фернандо Магелан“'; ?></div>
                     <h3><?php echo $is_en ? 'Individual 1-on-1 sessions' : 'Индивидуални тренировки'; ?></h3>
-                    <p><?php echo $is_en ? 'Just the player, the ball, and the coach on ul. Fernando Magellan - sharpening first touch, finishing, and weak-foot confidence.' : 'Когато искате да изчистим точно удара, спирането или слабия крак - само играчът, топката и треньорът на ул. „Фернандо Магелан“.'; ?></p>
+                    <p><?php echo $is_en ? 'Personal work on first touch, finishing and weak foot on ul. Fernando Magellan.' : 'Персонална работа за техника, удар, спиране на топката и слаб крак на ул. „Фернандо Магелан“.'; ?></p>
                 </div>
             </article>
         </div>
     </div>
 </section>
 
-<!-- Shop section moved strictly behind member login (Profile & Checkout) -->
-
 <section class="band" aria-labelledby="pitches-title">
     <div class="wrap pitch-showcase">
         <figure class="pitch-photo">
-            <img src="<?php echo esc_url($assets . '/privateteren.png'); ?>" alt="<?php echo esc_attr($is_en ? 'Marev Stars FC training pitch on ul. Fernando Magellan, Varna' : 'Игрището на ул. Фернандо Магелан във Варна'); ?>" loading="lazy">
-            <figcaption><?php echo $is_en ? 'ul. “Fernando Magellan”, Varna - individual training pitch' : 'ул. „Фернандо Магелан“, Варна - терен за индивидуални тренировки'; ?></figcaption>
+            <img src="<?php echo esc_url($assets . '/fb-2026-12-14.jpg'); ?>" alt="<?php echo esc_attr($is_en ? 'Marev Stars FC youth team and coach on the pitch in Varna' : 'Отборът на ФК Марев Старс на терена във Варна'); ?>" loading="lazy">
+            <figcaption><?php echo $is_en ? 'Marev Stars FC academy team with coach after matches in Varna' : 'Състезателите на ФК Марев Старс след мач във Варна'; ?></figcaption>
         </figure>
         <div class="pitch-copy">
-            <p class="eyebrow"><?php echo $is_en ? 'Starting at the club' : 'Първа тренировка и бази'; ?></p>
-            <h2 id="pitches-title"><?php echo $is_en ? 'How to join &amp; what to bring' : 'Как да започнете с нас'; ?></h2>
+            <h2 id="pitches-title"><?php echo $is_en ? 'How to join &amp; what to bring' : 'Как да се запишете'; ?></h2>
             <ul class="club-checklist">
                 <li>
-                    <strong><?php echo $is_en ? 'Two Varna locations' : 'Две бази във Варна'; ?></strong>
-                    <span><?php echo $is_en ? 'Group sessions are at Studentska Sports Ground (Zhechka Karamfilova Pitch); 1-on-1 training on ul. Fernando Magellan.' : 'Груповите тренировки са на СК „Студентска“ (игр. „Жечка Карамфилова“), а индивидуалните - на ул. „Фернандо Магелан“. Без излишно обикаляне из града.'; ?></span>
+                    <strong><?php echo $is_en ? 'Two Varna pitches' : 'Две бази във Варна'; ?></strong>
+                    <span><?php echo $is_en ? 'Group sessions at Studentska Sports Ground (Zhechka Karamfilova Pitch); 1-on-1 training on ul. Fernando Magellan.' : 'Груповите занимания са на СК „Студентска“ (игр. „Жечка Карамфилова“), а индивидуалните на ул. „Фернандо Магелан“.'; ?></span>
                 </li>
                 <li>
-                    <strong><?php echo $is_en ? 'No prior experience needed' : 'Без изискване за предишен опит'; ?></strong>
-                    <span><?php echo $is_en ? 'No prior football training is needed, and children can join at any time of the month.' : 'Не е нужен предишен опит и децата могат да се включат по всяко време на месеца.'; ?></span>
+                    <strong><?php echo $is_en ? 'Join any time of the month' : 'Прием през цялата година'; ?></strong>
+                    <span><?php echo $is_en ? 'No prior football experience is required, and children can start at any time of the month.' : 'Не се изисква предишен опит и децата могат да започнат по всяко време на месеца.'; ?></span>
                 </li>
                 <li>
-                    <strong><?php echo $is_en ? 'Gear for the first session' : 'Какво да носите на терена'; ?></strong>
+                    <strong><?php echo $is_en ? 'For the first session' : 'Екипировка за първия път'; ?></strong>
                     <span><?php echo $is_en ? 'Sportswear, football socks, water bottle, and goalkeeper gloves if playing in goal.' : 'Спортни дрехи, калци, вода и вратарски ръкавици, ако детето пази на вратата.'; ?></span>
                 </li>
             </ul>
@@ -192,7 +169,6 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
     <div class="wrap">
         <div class="section-heading">
             <div>
-                <p class="eyebrow"><?php echo $is_en ? 'Coaching staff' : 'Треньорски щаб'; ?></p>
                 <h2 id="coaches-home-title"><?php echo $is_en ? 'Club coaches' : 'Треньорите на ФК Марев Старс'; ?></h2>
             </div>
             <a class="text-link" href="<?php echo esc_url($coaches_url); ?>"><?php echo $is_en ? 'Full biographies' : 'Пълни биографии'; ?> →</a>
@@ -236,10 +212,9 @@ if ($news_q->have_posts()) : ?>
     <div class="wrap">
         <div class="section-heading">
             <div>
-                <p class="eyebrow"><?php echo $is_en ? 'From the club' : 'От клуба'; ?></p>
-                <h2 id="home-news-title"><?php echo $is_en ? 'Latest news &amp; tournaments' : 'Последни новини и турнири'; ?></h2>
+                <h2 id="home-news-title"><?php echo $is_en ? 'News &amp; Videos' : 'Новини и видеа от клуба'; ?></h2>
             </div>
-            <a class="text-link" href="<?php echo esc_url($news_url); ?>"><?php echo $is_en ? 'All news' : 'Всички новини'; ?> →</a>
+            <a class="text-link" href="<?php echo esc_url($news_url); ?>"><?php echo $is_en ? 'All news &amp; videos' : 'Всички новини и видеа'; ?> →</a>
         </div>
         <div class="news-grid">
             <?php while ($news_q->have_posts()) : $news_q->the_post();
@@ -253,9 +228,8 @@ if ($news_q->have_posts()) : ?>
 <section class="band band-cta-pitch" aria-label="<?php echo $is_en ? 'Join a session' : 'Записване за тренировка'; ?>">
     <div class="wrap contact-banner-clean">
         <div>
-            <p class="eyebrow eyebrow-pitch"><?php echo $is_en ? 'Direct contact · Varna' : 'Директна връзка · Варна'; ?></p>
-            <h2><?php echo $is_en ? 'Ready to hit the pitch? Book a free trial' : 'Готови ли сте да излезем на терена?'; ?></h2>
-            <p><?php echo $is_en ? 'Call Head Coach Blagovest Marev directly to pick the right group and schedule a first session.' : 'Свържете се директно с главния треньор Благовест Марев за избор на група и първа тренировка.'; ?></p>
+            <h2><?php echo $is_en ? 'Book a free first training session' : 'Запишете детето на първа тренировка'; ?></h2>
+            <p><?php echo $is_en ? 'Call Head Coach Blagovest Marev directly to choose the right age group.' : 'Обадете се директно на главния треньор Благовест Марев за избор на група.'; ?></p>
         </div>
         <a class="button" href="tel:+359899173417">089 917 3417</a>
     </div>

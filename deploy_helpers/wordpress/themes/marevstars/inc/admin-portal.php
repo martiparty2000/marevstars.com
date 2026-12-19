@@ -1303,11 +1303,11 @@ add_shortcode('marevstars_admin_portal', function () {
                     <section class="ms-fb-sync-card">
                         <div class="ms-fb-sync-head">
                             <div>
-                                <h2 style="margin:0;font-size:1.25rem;">Автоматичен синхрон от Facebook страницата</h2>
-                                <p class="small" style="margin:4px 0 0;color:#b7cadb;">Новите публикации от <a href="https://www.facebook.com/marevstars/" target="_blank" rel="noopener" style="color:var(--gold);">facebook.com/marevstars</a> се добавят автоматично на всеки 30 мин. с директен линк.</p>
+                                <h2 style="margin:0;font-size:1.25rem;">Автоматичен синхрон (Facebook и YouTube)</h2>
+                                <p class="small" style="margin:4px 0 0;color:#b7cadb;">Новите видеа от <a href="https://www.youtube.com/@marevstars" target="_blank" rel="noopener" style="color:var(--gold);">YouTube (@marevstars)</a> се синхронизират автоматично на всеки 30 мин. За Facebook постове поставете RSS или Meta API.</p>
                             </div>
                             <span class="status-badge <?php echo ($has_graph || $fb_rss_cur !== '') ? 'status-paid' : 'status-pending'; ?>">
-                                <?php echo $has_graph ? 'Meta API активен' : ($fb_rss_cur !== '' ? 'RSS активен' : 'Готов за връзка'); ?>
+                                <?php echo $has_graph ? 'YT + Meta API' : ($fb_rss_cur !== '' ? 'YT + FB RSS' : 'YouTube активен'); ?>
                             </span>
                         </div>
                         <form method="post" class="ms-fb-sync-form">
