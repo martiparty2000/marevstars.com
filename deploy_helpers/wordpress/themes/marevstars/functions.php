@@ -651,7 +651,9 @@ add_shortcode('marevstars_coaches', function () {
         <div>
             <p class="eyebrow eyebrow-pitch"><?php echo $en ? 'Book a trial session' : 'Записване за тренировка'; ?></p>
             <h2><?php echo $en ? 'Talk directly to Head Coach Blagovest Marev' : 'Говорите направо с Благовест Марев'; ?></h2>
-            <p><?php echo $en ? 'Call to book your child’s free first session.' : 'Обадете се да уговорим безплатната първа тренировка.'; ?></p>
+            <p><?php echo $en
+                ? 'Call to book your child’s free first session, or send an email to <a href="mailto:support@marevstars.com" style="color:var(--gold);font-weight:600;">support@marevstars.com</a>.'
+                : 'Обадете се да уговорим безплатната първа тренировка или ни пишете на <a href="mailto:support@marevstars.com" style="color:var(--gold);font-weight:600;">support@marevstars.com</a>.'; ?></p>
         </div>
         <div class="actions" style="margin-top:0;">
             <a class="button" href="tel:+359899173417">089 917 3417</a>
