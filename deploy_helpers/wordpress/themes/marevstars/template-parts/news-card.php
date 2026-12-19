@@ -72,7 +72,7 @@ if ($raw_body !== '') {
     </div>
 
     <div class="ms-news-foot">
-        <a class="text-link" href="<?php the_permalink(); ?>"><?php echo $is_video ? ($is_en ? 'Watch / Details' : 'Отвори') : ($is_en ? 'Read more' : 'Прочети'); ?> →</a>
+        <a class="text-link" href="<?php the_permalink(); ?>" aria-label="<?php echo esc_attr(($is_video ? ($is_en ? 'Watch / Details: ' : 'Отвори: ') : ($is_en ? 'Read more: ' : 'Прочети: ')) . $title); ?>"><?php echo $is_video ? ($is_en ? 'Watch / Details' : 'Отвори') : ($is_en ? 'Read more' : 'Прочети'); ?> →</a>
         <?php if ($yt_url !== '') : ?>
             <a class="ms-fb-link-btn" href="<?php echo esc_url($yt_url); ?>" target="_blank" rel="noopener noreferrer" aria-label="<?php echo esc_attr(($is_en ? 'Watch on YouTube: ' : 'Гледай в YouTube: ') . $title); ?>">
                 YouTube ↗

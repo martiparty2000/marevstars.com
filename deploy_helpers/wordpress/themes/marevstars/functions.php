@@ -55,7 +55,15 @@ add_action('wp_head', function () {
     }
 }, 1);
 
-/* Strip legacy WP emojis and unused WooCommerce/jQuery assets on public non-shop pages */
+/* Strip legacy WP emojis and unused WooCommerce/jQuery/font assets on public non-shop pages */
+function ms_is_minimal_front_page(): bool {
+    if (is_admin() || (function_exists('ms_is_support_desk_request') && ms_is_support_desk_request())) {
+        return false;
+    }
+    $is_wc = function_exists('is_woocommerce') && (is_woocommerce() || is_cart() || is_checkout() || is_account_page());
+    return !$is_wc && !is_page(['admin-portal', 'admin-panel']);
+}
+
 add_action('init', function () {
     if (!is_admin()) {
         remove_action('wp_head', 'print_emoji_detection_script', 7);
@@ -64,12 +72,17 @@ add_action('init', function () {
     }
 });
 
-add_action('wp_enqueue_scripts', function () {
-    if (is_admin() || (function_exists('ms_is_support_desk_request') && ms_is_support_desk_request())) {
+add_action('wp', function () {
+    if (!ms_is_minimal_front_page()) {
         return;
     }
-    $is_wc = function_exists('is_woocommerce') && (is_woocommerce() || is_cart() || is_checkout() || is_account_page());
-    if ($is_wc || is_page(['admin-portal', 'admin-panel'])) {
+    remove_action('wp_head', 'wp_print_font_faces', 50);
+    remove_action('wp_footer', 'wp_print_font_faces', 50);
+    add_filter('woocommerce_enqueue_styles', '__return_empty_array');
+});
+
+add_action('wp_enqueue_scripts', function () {
+    if (!ms_is_minimal_front_page()) {
         return;
     }
     foreach ([
