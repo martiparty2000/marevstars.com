@@ -12,6 +12,11 @@ mkdir -p "${THEME_DST}" "${THEME_DST}/assets" "${THEME_DST}/template-parts" "${T
 cp -rf "${THEME_SRC}/"* "${THEME_DST}/"
 if [[ -d "${REPO_DIR}/team/static/images" ]]; then
   cp -f "${REPO_DIR}/team/static/images/"* "${THEME_DST}/assets/"
+  if grep -q "define('MS_CHRISTMAS_LOGO', true)" "${THEME_DST}/functions.php"; then
+    cp -f "${THEME_DST}/assets/favicon-xmas.ico" "${WP_DIR}/favicon.ico"
+  else
+    cp -f "${THEME_DST}/assets/favicon-std.ico" "${WP_DIR}/favicon.ico"
+  fi
 fi
 
 echo "==> 1b. Checking PHP syntax on synced theme files..."

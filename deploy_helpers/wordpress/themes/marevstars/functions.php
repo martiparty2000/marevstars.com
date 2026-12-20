@@ -24,6 +24,12 @@ function marevstars_logo_url(string $variant = 'full'): string {
     if ($variant === 'tab') {
         return $assets . ($xmas ? '/favicon-xmas-tab.png' : '/favicon-tab.png');
     }
+    if ($variant === 'dark') {
+        return $assets . ($xmas ? '/favicon-xmas-dark.png' : '/favicon-dark.png');
+    }
+    if ($variant === 'og') {
+        return $assets . ($xmas ? '/og-xmas-logo.png' : '/og-logo.png');
+    }
     return $assets . ($xmas ? '/logo-xmas.png' : '/logo.png');
 }
 
@@ -1858,7 +1864,7 @@ add_action('template_redirect', function () {
 
 /* Ensure WordPress /favicon.ico & Site Icon always use the solid dark 192x192 crest */
 add_filter('get_site_icon_url', function ($url, $size = 512, $blog_id = 0) {
-    return get_template_directory_uri() . '/assets/favicon-dark.png';
+    return function_exists('marevstars_logo_url') ? marevstars_logo_url('dark') : (get_template_directory_uri() . '/assets/favicon-dark.png');
 }, 99, 3);
 add_filter('site_icon_meta_tags', function () {
     return [];
@@ -1873,7 +1879,7 @@ add_action('wp_head', function () {
         ? 'Marev Stars FC (Varna) - Youth football academy for ages 7-16 with Blagovest Marev and Todor Marev at Studentska Sports Ground. First training session is free.'
         : 'ФК Марев Старс (Marev Stars FC) Варна - Детско-юношеска футболна школа за деца и юноши (7-16 г.) на СК „Студентска“ с Тодор Марев и Благовест Марев. Първата тренировка е безплатна.';
     $url    = home_url(add_query_arg([], $GLOBALS['wp']->request ?? ''));
-    $og_def = $assets . '/og-logo.png';
+    $og_def = function_exists('marevstars_logo_url') ? marevstars_logo_url('og') : ($assets . '/og-logo.png');
     $img    = is_singular() && has_post_thumbnail() ? get_the_post_thumbnail_url(null, 'large') : $og_def;
 
     echo '<link rel="alternate" href="https://marevstars.com/" hreflang="x-default" />' . "\n";

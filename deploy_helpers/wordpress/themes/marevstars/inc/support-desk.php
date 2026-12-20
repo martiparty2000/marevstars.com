@@ -417,8 +417,8 @@ function ms_render_support_desk_denied($assets, $acct_url) {
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="robots" content="noindex, nofollow">
         <title>Достъп · Marev Stars Support</title>
+        <link rel="icon" type="image/png" sizes="192x192" href="<?php echo esc_url(marevstars_logo_url('dark')); ?>">
         <link rel="icon" type="image/png" sizes="32x32" href="<?php echo esc_url(marevstars_logo_url('tab')); ?>">
-        <link rel="icon" type="image/png" sizes="192x192" href="<?php echo esc_url($assets . '/favicon-dark.png'); ?>">
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Roboto+Condensed:wght@700&display=swap&subset=cyrillic,latin">
         <style>
             * { box-sizing: border-box; }
@@ -771,8 +771,8 @@ function ms_render_support_desk_app(array $d) {
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="robots" content="noindex, nofollow">
         <title>Support Desk · Marev Stars FC</title>
+        <link rel="icon" type="image/png" sizes="192x192" href="<?php echo esc_url(marevstars_logo_url('dark')); ?>">
         <link rel="icon" type="image/png" sizes="32x32" href="<?php echo esc_url(marevstars_logo_url('tab')); ?>">
-        <link rel="icon" type="image/png" sizes="192x192" href="<?php echo esc_url($assets . '/favicon-dark.png'); ?>">
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Condensed:wght@700&display=swap&subset=cyrillic,latin">
         <style>
             :root {
