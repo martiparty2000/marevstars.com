@@ -947,6 +947,7 @@ function ms_render_support_desk_app(array $d) {
             .sd-field input, .sd-field textarea { width: 100%; padding: 10px 12px; border: 1px solid #2e506e; border-radius: 7px; background: #071625; color: #fff; }
             .sd-empty { margin: auto; text-align: center; padding: 40px 24px; color: var(--muted); max-width: 380px; }
             .sd-mobile-back { display: none; }
+            .sd-rail-head { display: contents; }
 
             @media (max-width: 980px) {
                 .sd-app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: auto; min-height: 100vh; overflow: visible; }
@@ -961,23 +962,76 @@ function ms_render_support_desk_app(array $d) {
                 .sd-note-form { flex-direction: column; align-items: stretch; }
                 .sd-compose-wrap { margin: 14px; padding: 18px; }
             }
+
+            @media (max-width: 680px) {
+                .sd-rail { <?php echo $has_open_mobile ? 'display:none;' : ''; ?> padding: 10px 12px; gap: 8px; }
+                .sd-rail-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+                .sd-brand { padding: 0; margin: 0; border-bottom: 0; gap: 8px; min-width: 0; }
+                .sd-brand img { width: 30px; height: 30px; }
+                .sd-brand strong { font-size: 1rem; white-space: nowrap; }
+                .sd-brand small { font-size: .68rem; }
+                .sd-compose-cta { margin: 0; padding: 7px 12px; font-size: .78rem; white-space: nowrap; flex-shrink: 0; }
+                .sd-nav { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; }
+                .sd-nav::-webkit-scrollbar { display: none; }
+                .sd-nav-item { flex-shrink: 0; padding: 6px 10px; font-size: .76rem; margin-top: 0 !important; gap: 7px; }
+                .sd-cnt { min-width: 20px; padding: 1px 6px; font-size: .7rem; }
+                .sd-rail-foot { margin-top: 2px; padding-top: 8px; gap: 4px 10px; font-size: .74rem; }
+                .sd-rail-foot .sd-user { margin-bottom: 0; margin-right: auto; }
+                .sd-notify-btn { width: auto; padding: 4px 6px; gap: 5px; font-size: .74rem; }
+                .sd-rail-link { padding: 4px 6px; gap: 4px; }
+                .sd-list-top { padding: 10px 12px; gap: 8px; }
+                .sd-list-title h2 { font-size: .96rem; }
+                .sd-search { padding: 8px 10px; font-size: 16px; }
+                .sd-threads { padding: 6px 8px; gap: 5px; }
+                .sd-thread-row { padding: 9px 10px; gap: 9px; }
+                .sd-avatar { width: 30px; height: 30px; font-size: .76rem; }
+                .sd-stage { min-height: 100vh; }
+                .sd-toast { margin: 10px 12px 0; padding: 8px 12px; font-size: .8rem; }
+                .sd-reader-head { padding: 12px; gap: 10px; }
+                .sd-reader-head h1 { font-size: 1.05rem; }
+                .sd-reader-meta { font-size: .76rem; word-break: break-word; }
+                .sd-reader-actions { width: 100%; gap: 6px; }
+                .sd-reader-actions .sd-btn { padding: 6px 10px; font-size: .76rem; }
+                .sd-ctx-strip { gap: 5px; margin-top: 7px; }
+                .sd-ctx-pill { font-size: .7rem; padding: 2px 8px; }
+                .sd-thread-scroll { padding: 12px; gap: 10px; }
+                .sd-bubble { padding: 10px 12px; font-size: .88rem; }
+                .sd-msg-img { max-width: 100%; max-height: 200px; }
+                .sd-reply-dock { padding: 10px 12px 14px; }
+                .sd-chips { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 4px; margin-bottom: 8px; }
+                .sd-chips::-webkit-scrollbar { display: none; }
+                .sd-chips span, .sd-chip { flex-shrink: 0; }
+                .sd-reply-dock textarea { min-height: 76px; padding: 9px 11px; font-size: 16px; }
+                .sd-kbd-hint { display: none; }
+                #sd-reply-email-btns { width: 100%; }
+                #sd-reply-email-btns .sd-btn { flex: 1 1 auto; padding: 9px 10px; font-size: .78rem; }
+                .sd-compose-wrap { width: auto; margin: 10px; padding: 14px; }
+                .sd-compose-wrap h1 { font-size: 1.25rem; margin-bottom: 12px; }
+                .sd-field input, .sd-field textarea { font-size: 16px; }
+                .sd-bcast-row { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 3px; }
+                .sd-bcast-row::-webkit-scrollbar { display: none; }
+                .sd-bcast-pill { flex-shrink: 0; padding: 5px 10px; font-size: .74rem; }
+                .sd-tpl-card { padding: 12px; }
+            }
         </style>
     </head>
     <body>
     <!--email_off-->
         <div class="sd-app">
             <aside class="sd-rail">
-                <a class="sd-brand" href="<?php echo esc_url(ms_support_desk_url()); ?>">
-                    <img src="<?php echo esc_url(marevstars_logo_url('full')); ?>" alt="ФК Марев Старс">
-                    <div>
-                        <strong>Marev Stars Desk</strong>
-                        <small>support@marevstars.com</small>
-                    </div>
-                </a>
+                <div class="sd-rail-head">
+                    <a class="sd-brand" href="<?php echo esc_url(ms_support_desk_url()); ?>">
+                        <img src="<?php echo esc_url(marevstars_logo_url('full')); ?>" alt="ФК Марев Старс">
+                        <div>
+                            <strong>Marev Stars Desk</strong>
+                            <small>support@marevstars.com</small>
+                        </div>
+                    </a>
 
-                <a class="sd-compose-cta" href="<?php echo esc_url(ms_support_desk_url(['view' => 'compose'])); ?>">
-                    + Нов имейл
-                </a>
+                    <a class="sd-compose-cta" href="<?php echo esc_url(ms_support_desk_url(['view' => 'compose'])); ?>">
+                        + Нов имейл
+                    </a>
+                </div>
 
                 <nav class="sd-nav" aria-label="Папки">
                     <?php foreach ($folders as $f_key => $f_meta) :

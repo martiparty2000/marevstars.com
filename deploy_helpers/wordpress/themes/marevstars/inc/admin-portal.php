@@ -1139,8 +1139,8 @@ add_shortcode('marevstars_admin_portal', function () {
                         <h2>Профили в клуба</h2>
                         <span class="small"><?php echo count($all_users); ?> профила</span>
                     </div>
-                    <div style="overflow-x:auto;">
-                        <table class="shop_table" style="width:100%;">
+                    <div class="ms-table-scroll">
+                        <table class="shop_table ms-fees-table" style="width:100%;">
                             <thead>
                                 <tr>
                                     <th>Дете и родител</th>
@@ -1163,7 +1163,7 @@ add_shortcode('marevstars_admin_portal', function () {
                                     $is_paid = isset($paid_emails[$em_low]);
                                 ?>
                                 <tr>
-                                    <td>
+                                    <td data-label="Профил">
                                         <strong><?php echo esc_html($child ?: ($u->display_name ?: $u->user_login)); ?></strong>
                                         <div style="color:var(--muted);font-size:.82rem;">
                                             <?php echo $child ? esc_html($u->display_name . ' · ') : ''; ?>
@@ -1171,11 +1171,11 @@ add_shortcode('marevstars_admin_portal', function () {
                                             <?php echo $grp ? esc_html(' · ' . $grp . ' г.') : ''; ?>
                                         </div>
                                     </td>
-                                    <td>
+                                    <td data-label="Контакти">
                                         <div><?php echo esc_html($u->user_email); ?></div>
                                         <?php if ($phone) : ?><small style="color:var(--muted);"><?php echo esc_html($phone); ?></small><?php endif; ?>
                                     </td>
-                                    <td>
+                                    <td data-label="Статус">
                                         <?php if ($is_staff_u) : ?>
                                             <span class="club-tag">Служебен</span>
                                         <?php elseif ($is_paid) : ?>
@@ -1184,7 +1184,7 @@ add_shortcode('marevstars_admin_portal', function () {
                                             <span class="status-badge status-unpaid">Неплатено · 65 €</span>
                                         <?php endif; ?>
                                     </td>
-                                    <td>
+                                    <td data-label="2FA">
                                         <form method="post">
                                             <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
                                             <input type="hidden" name="ms_portal_action" value="toggle_2fa">
@@ -1194,7 +1194,7 @@ add_shortcode('marevstars_admin_portal', function () {
                                             </button>
                                         </form>
                                     </td>
-                                    <td>
+                                    <td data-label="Действия">
                                         <details class="inline-reset">
                                             <summary>Редактирай</summary>
                                             <form method="post" class="inline-edit-form" autocomplete="off">

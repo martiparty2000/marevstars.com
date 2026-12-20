@@ -1525,41 +1525,152 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 @media (max-width: 640px) {
   html, body { overflow-x: hidden; }
   .wrap, .club-topbar-inner, .site-nav, .footer-inner { padding-left: 14px; padding-right: 14px; }
-  .site-main { padding: 26px 0 46px; }
+  .site-main { padding: 20px 0 36px; }
   .club-topbar-inner span { max-width: 68%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .72rem; }
-  .site-nav { padding-top: 8px; padding-bottom: 8px; min-height: 54px; flex-wrap: nowrap; gap: 8px; }
+  .site-nav { padding-top: 8px; padding-bottom: 8px; min-height: 52px; flex-wrap: nowrap; gap: 8px; }
   .logo-wrap { gap: 8px; min-width: 0; }
   .logo-img { width: 32px; height: 32px; }
   .logo-text { font-size: .84rem; white-space: nowrap; }
   .logo-text small, .nav-toggle-label { display: none; }
-  .nav-controls { gap: 6px; flex-shrink: 0; }
-  .header-pill-btn { min-height: 32px; padding: 4px 10px; font-size: .74rem; }
-  .lang-switch a { min-width: 28px; padding: 5px 6px; font-size: .68rem; }
-  .nav-toggle { min-height: 32px; padding: 5px 8px; }
-  .card-schemes-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; max-width: 280px; gap: 6px; }
-  .nav-controls { gap: 5px; }
+  .nav-controls { gap: 5px; flex-shrink: 0; }
   .header-pill-btn { min-height: 34px; padding: 5px 9px; font-size: .72rem; white-space: nowrap; }
   .lang-switch a { min-width: 28px; padding: 6px 5px; font-size: .68rem; }
   .nav-toggle { min-height: 34px; padding: 5px 9px; }
   .nav-drawer { right: 14px; width: calc(100vw - 28px); }
-  .hero-grid { padding-top: 32px; padding-bottom: 32px; }
-  .hero-strip-grid, .match-strip-grid, .info-cards-grid, .faq-grid, .news-grid, .card-grid-2, .card-grid-3, .woocommerce ul.products, .admin-news-item { grid-template-columns: 1fr !important; }
+
+  /* Phone Hero & Section Rhythm */
+  .hero-grid { padding-top: 22px; padding-bottom: 24px; gap: 0; }
+  .hero-crest-stage { display: none; }
+  .hero-copy-block h1 { font-size: clamp(2.35rem, 11vw, 3.1rem); }
+  .hero-lead { margin-top: 10px; font-size: .95rem; line-height: 1.5; }
+  .actions { margin-top: 16px; gap: 8px; }
+  .button { padding: 11px 16px; min-height: 44px; font-size: .86rem; }
+  .hero-strip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .hero-strip-grid > div:nth-child(odd) { padding: 10px 10px 10px 0; border-right: 1px solid #1a3348; border-bottom: 1px solid #1a3348; }
+  .hero-strip-grid > div:nth-child(even) { padding: 10px 0 10px 12px; border-right: 0; border-bottom: 1px solid #1a3348; }
+  .hero-strip-grid > div:nth-last-child(-n+2) { border-bottom: 0; }
+  .hero-strip-grid span { font-size: .65rem; }
+  .hero-strip-grid strong { font-size: .85rem; }
+
+  .band { padding: 36px 0; }
+  .band-matches { padding: 24px 0 28px; }
+  .band-cta-pitch { padding: 32px 0; }
+  .section-heading { margin-bottom: 16px; padding-bottom: 10px; gap: 8px; }
+  .section-heading h2 { font-size: 1.42rem; }
+  .page-heading { margin-bottom: 18px; padding-bottom: 12px; }
+  .page-heading h1, .page-title { font-size: clamp(1.7rem, 7.5vw, 2.2rem); }
+  .page-heading .lead { font-size: .92rem; margin-top: 8px; }
+
+  /* Phone Match Strip: Horizontal Swipe Cards */
+  .match-strip-grid {
+    display: flex !important;
+    overflow-x: auto;
+    gap: 12px;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+  .match-strip-grid::-webkit-scrollbar { display: none; }
+  .match-strip-card { flex: 0 0 80%; scroll-snap-align: start; padding: 14px; }
+  .match-card-top { margin-bottom: 10px; }
+  .match-card-teams { gap: 6px; margin-bottom: 10px; }
+
+  /* Phone Offer Cards, Pitch & Checklist */
+  .offer-grid { gap: 12px; }
+  .offer-item { grid-template-columns: 34px minmax(0, 1fr); gap: 12px; padding: 15px 14px; }
+  .offer-num { font-size: 1.25rem; }
+  .offer-body h3 { font-size: 1.06rem; margin-bottom: 4px; }
+  .offer-body p { font-size: .86rem; line-height: 1.48; }
+  .pitch-showcase { gap: 18px; }
+  .pitch-photo img { height: 195px; }
+  .pitch-photo figcaption { padding: 10px 14px; font-size: .78rem; }
+  .club-checklist { margin-top: 14px; }
+  .club-checklist li { padding: 10px 0 10px 16px; }
+  .club-checklist li::before { top: 18px; }
+
+  /* Phone Coaches: Compact Row on Home, Balanced Card on /trenyori/ */
+  .info-cards-grid, .faq-grid, .news-grid, .card-grid-2, .card-grid-3, .woocommerce ul.products { grid-template-columns: 1fr !important; }
+  .coach-grid, .coach-grid-club { gap: 14px; }
   .coach-card { flex: 1 1 100%; }
+  .coach-grid:not(.coach-grid-club) .coach-card {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .coach-grid:not(.coach-grid-club) .coach-image {
+    width: 104px;
+    height: 100%;
+    min-height: 132px;
+  }
+  .coach-grid:not(.coach-grid-club) .coach-copy { padding: 12px 14px; gap: 5px; }
+  .coach-grid:not(.coach-grid-club) .coach-copy h3 { font-size: 1.15rem; }
+  .coach-grid:not(.coach-grid-club) .coach-copy p { font-size: .82rem; line-height: 1.42; }
+  .coach-grid-club .coach-image { height: 195px; }
+  .coach-grid-club .coach-copy { padding: 14px 16px; gap: 6px; }
+  .coach-grid-club .coach-copy h2 { font-size: 1.28rem; }
+  .coach-tags span { padding: 3px 7px; font-size: .7rem; }
+  .coach-bio { margin-top: 8px; padding-top: 8px; }
+
+  /* Phone News, Schedule & Contact */
+  .news-grid { gap: 14px; }
+  .ms-news-head { padding: 10px 12px 4px; }
+  .ms-news-copy { padding: 4px 12px 10px; }
+  .ms-news-media { aspect-ratio: 16 / 9; }
+  .ms-news-foot { padding: 10px 12px; }
+  .schedule-grid { gap: 14px; margin-bottom: 22px; }
+  .schedule-club-card { padding: 18px 16px; }
+  .schedule-club-card h2 { font-size: 1.85rem; }
+  .private-panel-media img { min-height: 175px; max-height: 200px; }
+  .private-panel-body { padding: 18px 16px; }
+
+  .contact-club-grid { gap: 16px; }
+  .contact-panel-call, .contact-pitches-body { padding: 18px 16px; }
+  .contact-coach-head { gap: 12px; padding-bottom: 14px; }
+  .contact-coach-head img { width: 42px; height: 42px; }
+  .contact-coach-head h2, .contact-pitches-body h2 { font-size: 1.42rem; }
+  .contact-copy { margin: 14px 0; font-size: .88rem; }
+  .contact-info-list { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px 12px; margin: 16px 0; padding: 14px 0; }
+  .contact-pitch-media img { height: 165px; }
+  .venue-item { flex-direction: column; gap: 8px; padding: 14px; }
+  .contact-banner-pitch { margin-top: 24px; padding: 22px 16px; gap: 14px; }
+
+  /* Compact 2-Column Footer Links on Phone */
+  .footer-inner { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; padding: 24px 14px 20px; gap: 18px 14px; }
+  .footer-brand { grid-column: 1 / -1; }
+  .card-schemes-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; max-width: 240px; gap: 6px; }
+  .copyright { grid-column: 1 / -1; margin-top: 4px; padding-top: 12px; }
+
+  /* Admin Portal Phone Layout */
+  .club-panel-head { padding: 4px 0 12px; margin-bottom: 12px; gap: 10px; }
+  .club-panel-title h1 { font-size: 1.6rem; }
+  .portal-header-actions { width: 100%; gap: 6px; }
+  .portal-header-actions .button { padding: 8px 12px; min-height: 38px; font-size: .78rem; }
   .club-stat-strip-4 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-  .club-stat-cell { padding: 12px 12px; }
-  .club-stat-cell strong { font-size: 1.35rem; }
-  .admin-tabs-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 6px; }
-  .admin-tab-btn, .ms-subtab { flex: 1 1 auto; justify-content: center; padding: 9px 10px; font-size: .8rem; min-height: 40px; }
+  .club-stat-cell { padding: 10px 12px; }
+  .club-stat-cell strong { font-size: 1.28rem; }
+  .admin-tabs-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; padding: 5px; margin-bottom: 14px; }
+  .admin-tab-btn, .ms-subtab { flex: 1 1 auto; justify-content: center; padding: 8px 9px; font-size: .78rem; min-height: 38px; }
+  .ms-subtabs-nav { gap: 6px; }
   .ms-inbox-search { width: 100%; }
   .ms-inbox-search input { flex: 1; font-size: 16px; }
   .ms-inbox-list { max-height: 250px; }
-  .club-surface { padding: 16px 14px; }
+  .club-surface { padding: 14px 12px; }
+  .club-surface-head { margin-bottom: 12px; padding-bottom: 10px; }
+  .club-surface-head h2 { font-size: 1.2rem; }
+  .news-preview-box { display: none; }
+  .ms-fb-sync-card { padding: 14px 12px; }
+  .ms-fb-sync-form { flex-direction: column; align-items: stretch; }
+  .admin-news-list { gap: 10px; }
+  .admin-news-item { grid-template-columns: 76px minmax(0, 1fr); gap: 10px; padding: 10px; align-items: center; }
+  .admin-news-thumb { width: 76px; height: 64px; }
+  .admin-news-info h3 { font-size: .96rem; margin-bottom: 4px; }
   input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="number"], select, textarea { font-size: 16px !important; }
-  .ms-login-card { padding: 22px 16px; }
-  .ms-login-head h2 { font-size: 1.55rem; }
+  .ms-login-card { padding: 20px 14px; }
+  .ms-login-head h2 { font-size: 1.5rem; }
   .ms-2fa-input { font-size: 1.6rem !important; letter-spacing: .24em !important; }
   .woocommerce-checkout .col2-set .col-1, .woocommerce-checkout .col2-set .col-2, .woocommerce-checkout #order_review,
-  .woocommerce-MyAccount-content, .fee-pass-card, .woocommerce-order-details, .woocommerce-customer-details { padding: 18px 14px !important; }
+  .woocommerce-MyAccount-content, .fee-pass-card, .woocommerce-order-details, .woocommerce-customer-details { padding: 16px 12px !important; }
   .ms-month-tabs { display: grid; grid-template-columns: 1fr; gap: 8px; }
   .ms-month-tab { text-align: center; padding: 10px 12px; font-size: .82rem; }
   .ms-promo-controls { flex-direction: column; align-items: stretch; }
@@ -1571,13 +1682,11 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
   .ms-table-scroll { overflow: visible; }
   .ms-fees-table thead { display: none; }
   .ms-fees-table, .ms-fees-table tbody, .ms-fees-table tr, .ms-fees-table td { display: block; width: 100%; }
-  .ms-fees-table tbody tr { margin-bottom: 14px; padding: 12px; border: 1px solid #244059; border-radius: 8px; background: #081827; }
-  .ms-fees-table tbody td { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 2px !important; border-bottom: 1px solid #162c40 !important; text-align: right; font-size: .86rem; }
-  .ms-fees-table tbody td::before { content: attr(data-label); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #8da9c2; text-align: left; flex-shrink: 0; }
-  .ms-fees-table tbody td:last-child { border-bottom: 0 !important; padding-top: 10px !important; justify-content: flex-end; }
-  .admin-news-thumb { width: 100%; height: 150px; }
-  .hero-strip-grid > div { padding: 14px 0; border-right: 0; border-bottom: 1px solid #1a3348; }
-  .hero-strip-grid > div:not(:first-child) { padding-left: 0; }
-  .offer-item { grid-template-columns: 1fr; padding: 22px 20px; }
-  .contact-info-list { grid-template-columns: 1fr; }
+  .ms-fees-table tbody tr { margin-bottom: 10px; padding: 10px 12px; border: 1px solid #244059; border-radius: 8px; background: #081827; }
+  .ms-fees-table tbody td { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 2px !important; border-bottom: 1px solid #162c40 !important; text-align: right; font-size: .84rem; }
+  .ms-fees-table tbody td > div { min-width: 0; text-align: right; word-break: break-word; }
+  .ms-fees-table tbody td::before { content: attr(data-label); font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #8da9c2; text-align: left; flex-shrink: 0; }
+  .ms-fees-table tbody td:last-child { border-bottom: 0 !important; padding-top: 8px !important; justify-content: flex-end; flex-wrap: wrap; }
+  .ms-fees-table .inline-reset[open] { width: 100%; text-align: left; }
+  .ms-fees-table .inline-edit-form { min-width: 0; width: 100%; }
 }
