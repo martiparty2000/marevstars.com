@@ -534,9 +534,9 @@ add_shortcode('marevstars_schedule', function () {
                     <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>
                 </div>
                 <h3><?php echo $en ? '65 € monthly fee' : 'Точно 65 € месечно'; ?></h3>
-                <p><?php echo (defined('MS_CARD_PAYMENTS_LIVE') && MS_CARD_PAYMENTS_LIVE)
-                    ? ($en ? 'One clear monthly fee with no hidden extras. Pay online by card (myPOS) or cash on the pitch.' : 'Една ясна месечна цена без скрити доплащания. Плащане с карта (myPOS) или в брой на терена.')
-                    : ($en ? 'One clear monthly fee with no hidden extras. Paid in cash on the pitch to the coach.' : 'Една ясна месечна цена без скрити доплащания. Заплаща се в брой на терена при треньора.'); ?></p>
+                <p><?php echo $en
+                    ? 'One clear monthly fee with no hidden extras. Paid in cash on the pitch to the coach.'
+                    : 'Една ясна месечна цена без скрити доплащания. Заплаща се в брой на терена при треньора.'; ?></p>
             </article>
             <article class="info-card">
                 <div class="offer-badge-icon info-icon" aria-hidden="true">
@@ -574,9 +574,9 @@ add_shortcode('marevstars_schedule', function () {
             </details>
             <details>
                 <summary><?php echo $en ? 'What is the monthly fee and how do we pay?' : 'Каква е месечната такса и как се заплаща?'; ?></summary>
-                <p><?php echo (defined('MS_CARD_PAYMENTS_LIVE') && MS_CARD_PAYMENTS_LIVE)
-                    ? ($en ? 'The first training session is free. After that, the monthly fee is 65 € (paid online by card via myPOS or in cash on the pitch).' : 'Първата тренировка е безплатна. След това месечната такса е 65 € и може да се плати онлайн с карта (myPOS) или в брой на терена.')
-                    : ($en ? 'The first training session is free. After that, the monthly fee is 65 €, paid in cash on the pitch directly to the coach.' : 'Първата тренировка е безплатна. След това месечната такса е 65 € и се заплаща в брой на терена при треньора.'); ?></p>
+                <p><?php echo $en
+                    ? 'The first training session is free. After that, the monthly fee is 65 €, paid in cash on the pitch directly to the coach.'
+                    : 'Първата тренировка е безплатна. След това месечната такса е 65 € и се заплаща в брой на терена при треньора.'; ?></p>
             </details>
             <details>
                 <summary><?php echo $en ? 'What should my child bring to the first session?' : 'Какво трябва да носи детето на първата тренировка?'; ?></summary>

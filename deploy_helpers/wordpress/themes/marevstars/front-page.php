@@ -64,9 +64,7 @@ $news_url     = $is_en ? home_url('/en/news/') : home_url('/novini/');
             </div>
             <div>
                 <span><?php echo $is_en ? 'Monthly fee' : 'Месечна такса'; ?></span>
-                <strong><?php echo (defined('MS_CARD_PAYMENTS_LIVE') && MS_CARD_PAYMENTS_LIVE)
-                    ? ('65 &euro; (' . ($is_en ? 'card / cash' : 'карта / в брой') . ')')
-                    : ('65 &euro; (' . ($is_en ? 'cash at pitch' : 'в брой на терена') . ')'); ?></strong>
+                <strong><?php echo '65 &euro; (' . ($is_en ? 'cash at pitch' : 'в брой на терена') . ')'; ?></strong>
             </div>
         </div>
     </div>
