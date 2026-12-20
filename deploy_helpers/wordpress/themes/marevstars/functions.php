@@ -2343,6 +2343,43 @@ add_action('pre_get_posts', function ($q) {
         }
     }
 });
+
+/* Club-styled 5-cube sliding pagination (< 1 2 3 4 5 > / < 6 7 8 9 10 >) */
+function marevstars_render_news_pagination() {
+    global $wp_query;
+    $total = max(1, (int) ($wp_query->max_num_pages ?? 1));
+    if ($total <= 1) {
+        return;
+    }
+    $current    = max(1, (int) get_query_var('paged'));
+    $chunk_size = 5;
+    $win_start  = (int) (floor(($current - 1) / $chunk_size) * $chunk_size + 1);
+    $win_end    = min($total, $win_start + $chunk_size - 1);
+    $en         = (function_exists('marevstars_lang') && marevstars_lang() === 'en');
+    ?>
+    <nav class="ms-pagination" aria-label="<?php echo esc_attr($en ? 'News pagination' : 'Странициране на новините'); ?>">
+        <?php if ($current > 1) : ?>
+            <a class="ms-page-cube ms-page-arrow" href="<?php echo esc_url(get_pagenum_link($current - 1)); ?>" aria-label="<?php echo esc_attr($en ? 'Previous page' : 'Предишна страница'); ?>">&#8249;</a>
+        <?php else : ?>
+            <span class="ms-page-cube ms-page-arrow is-disabled" aria-disabled="true">&#8249;</span>
+        <?php endif; ?>
+
+        <?php for ($p = $win_start; $p <= $win_end; $p++) : ?>
+            <?php if ($p === $current) : ?>
+                <span class="ms-page-cube is-active" aria-current="page"><?php echo $p; ?></span>
+            <?php else : ?>
+                <a class="ms-page-cube" href="<?php echo esc_url(get_pagenum_link($p)); ?>"><?php echo $p; ?></a>
+            <?php endif; ?>
+        <?php endfor; ?>
+
+        <?php if ($current < $total) : ?>
+            <a class="ms-page-cube ms-page-arrow" href="<?php echo esc_url(get_pagenum_link($current + 1)); ?>" aria-label="<?php echo esc_attr($en ? 'Next page' : 'Следваща страница'); ?>">&#8250;</a>
+        <?php else : ?>
+            <span class="ms-page-cube ms-page-arrow is-disabled" aria-disabled="true">&#8250;</span>
+        <?php endif; ?>
+    </nav>
+    <?php
+}
 add_action('init', function () {
     if (!wp_next_scheduled('ms_sync_facebook_news_event')) {
         wp_schedule_event(time() + 120, 'ms_half_hourly', 'ms_sync_facebook_news_event');

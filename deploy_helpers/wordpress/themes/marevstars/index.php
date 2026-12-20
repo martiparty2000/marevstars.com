@@ -39,7 +39,7 @@ $news_base = home_url($is_en ? '/en/news/' : '/novini/');
                     get_template_part('template-parts/news-card');
                 endwhile; ?>
             </div>
-            <div style="margin-top:28px;"><?php the_posts_pagination(); ?></div>
+            <?php if (function_exists('marevstars_render_news_pagination')) { marevstars_render_news_pagination(); } else { echo '<div style="margin-top:28px;">'; the_posts_pagination(); echo '</div>'; } ?>
         <?php else : ?>
             <div class="entry-card">
                 <p><?php echo $is_en ? 'No news posts yet.' : 'Все още няма новини.'; ?></p>

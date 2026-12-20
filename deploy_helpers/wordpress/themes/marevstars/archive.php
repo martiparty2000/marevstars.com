@@ -17,7 +17,7 @@ $is_en = (function_exists('marevstars_lang') && marevstars_lang() === 'en');
                     get_template_part('template-parts/news-card');
                 endwhile; ?>
             </div>
-            <div style="margin-top:28px;"><?php the_posts_pagination(); ?></div>
+            <?php if (function_exists('marevstars_render_news_pagination')) { marevstars_render_news_pagination(); } else { echo '<div style="margin-top:28px;">'; the_posts_pagination(); echo '</div>'; } ?>
         <?php else : ?>
             <div class="entry-card">
                 <p><?php echo $is_en ? 'No entries published yet.' : 'Все още няма публикации.'; ?></p>
