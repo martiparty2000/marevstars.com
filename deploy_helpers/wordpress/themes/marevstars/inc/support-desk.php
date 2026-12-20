@@ -694,8 +694,12 @@ function ms_get_support_desk_templates() {
         ];
         foreach ($custom as &$tpl) {
             $lbl = $tpl['label'] ?? '';
-            $txt = trim((string) ($tpl['text'] ?? ''));
-            if (in_array($lbl, ['Благодарим', 'Благодарим (Архив)'], true) && in_array($txt, $old_texts, true)) {
+            $txt = str_replace(["\r\n", "\r"], "\n", trim((string) ($tpl['text'] ?? '')));
+            if (in_array($lbl, ['Благодарим', 'Благодарим (Архив)'], true) && (
+                in_array($txt, $old_texts, true)
+                || (strpos($txt, 'Здравейте,') === 0 && strpos($txt, 'приключваме и архивираме') !== false)
+                || strpos($txt, 'допитах те') !== false
+            )) {
                 $tpl['label'] = 'Благодарим (Архив)';
                 $tpl['subj']  = 'Запитването е приключено - ФК Марев Старс';
                 $tpl['text']  = $new_thanks;
