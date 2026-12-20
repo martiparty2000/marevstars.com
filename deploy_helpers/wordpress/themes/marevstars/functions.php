@@ -1870,14 +1870,38 @@ add_filter('site_icon_meta_tags', function () {
     return [];
 }, 99);
 
-/* SEO Meta Description, OpenGraph Preview & Schema.org SportsClub Structured Data for Google Search */
+/* SEO Meta Description, OpenGraph Preview & Schema.org SportsClub / WebSite / BreadcrumbList for Google Search */
 add_action('wp_head', function () {
     $en     = (function_exists('marevstars_lang') && marevstars_lang() === 'en');
     $assets = get_template_directory_uri() . '/assets';
     $title  = wp_get_document_title();
-    $desc   = $en
-        ? 'Marev Stars FC (Varna) - Youth football academy for ages 7-16 with Blagovest Marev and Todor Marev at Studentska Sports Ground. First training session is free.'
-        : 'ФК Марев Старс (Marev Stars FC) Варна - Детско-юношеска футболна школа за деца и юноши (7-16 г.) на СК „Студентска“ с Тодор Марев и Благовест Марев. Първата тренировка е безплатна.';
+    $slug   = is_page() ? (string) get_post_field('post_name', get_queried_object_id()) : '';
+
+    $page_descs = [
+        'trenirovki'    => 'График на тренировките по футбол и вратари (7-12 и 13-16 г.) във Варна на СК „Студентска“ и ул. „Фернандо Магелан“. Първата тренировка е безплатна.',
+        'training'      => 'Football & goalkeeper training schedule in Varna for ages 7-12 and 13-16 at Studentska Sports Ground. First trial session is free.',
+        'trenyori'      => 'Запознайте се с треньорите на ФК Марев Старс Варна - Тодор Марев, Благовест Марев, Антон Атанасов, Йонко Пенев и Любен Любенов.',
+        'coaches'       => 'Meet the coaching staff of Marev Stars FC Varna - Todor Marev, Blagovest Marev, Anton Atanasov, Yonko Penev, and Luben Lubenov.',
+        'programa-u15'  => 'Официална програма, резултати и предстоящи мачове на ФК Марев Старс (U15 и U14) в първенството на БФС - Зона Варна.',
+        'u15-fixtures'  => 'Official BFU Zone Varna match schedule, fixtures, and results for Marev Stars FC U15 and U14 teams.',
+        'kontakti'      => 'Контакти на ФК Марев Старс Варна - записване на телефон 089 917 3417, имейл support@marevstars.com, игрища и локация.',
+        'contact'       => 'Contact Marev Stars FC Varna - book a free trial on 089 917 3417 or email support@marevstars.com.',
+    ];
+
+    if ($slug !== '' && isset($page_descs[$slug])) {
+        $desc = $page_descs[$slug];
+    } elseif (is_home() || is_archive()) {
+        $desc = $en
+            ? 'Latest match photos, academy updates, and highlights from Marev Stars FC in Varna.'
+            : 'Последни новини, снимки от мачове и видео моменти от футболната школа на ФК Марев Старс във Варна.';
+    } elseif (is_single() && has_excerpt()) {
+        $desc = wp_strip_all_tags(get_the_excerpt());
+    } else {
+        $desc = $en
+            ? 'Marev Stars FC (Varna) - Youth football academy for ages 7-16 with Blagovest Marev and Todor Marev at Studentska Sports Ground. First training session is free.'
+            : 'ФК Марев Старс (Marev Stars FC) Варна - Детско-юношеска футболна школа за деца и юноши (7-16 г.) на СК „Студентска“ с Тодор Марев и Благовест Марев. Първата тренировка е безплатна.';
+    }
+
     $url    = home_url(add_query_arg([], $GLOBALS['wp']->request ?? ''));
     $og_def = function_exists('marevstars_logo_url') ? marevstars_logo_url('og') : ($assets . '/og-logo.png');
     $img    = is_singular() && has_post_thumbnail() ? get_the_post_thumbnail_url(null, 'large') : $og_def;
@@ -1916,7 +1940,25 @@ add_action('wp_head', function () {
                 'https://www.youtube.com/@marevstars',
             ],
         ];
+        $site_schema = [
+            '@context'      => 'https://schema.org',
+            '@type'         => 'WebSite',
+            'name'          => 'ФК Марев Старс',
+            'alternateName' => ['Marev Stars FC', 'marevstars.com'],
+            'url'           => 'https://marevstars.com/',
+        ];
         echo '<script type="application/ld+json">' . wp_json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>' . "\n";
+        echo '<script type="application/ld+json">' . wp_json_encode($site_schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>' . "\n";
+    } elseif (is_page() || is_home() || is_single()) {
+        $bc = [
+            '@context'        => 'https://schema.org',
+            '@type'           => 'BreadcrumbList',
+            'itemListElement' => [
+                ['@type' => 'ListItem', 'position' => 1, 'name' => $en ? 'Home' : 'Начало', 'item' => home_url($en ? '/en/home/' : '/')],
+                ['@type' => 'ListItem', 'position' => 2, 'name' => wp_strip_all_tags($title), 'item' => $url],
+            ],
+        ];
+        echo '<script type="application/ld+json">' . wp_json_encode($bc, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . '</script>' . "\n";
     }
 }, 5);
 
