@@ -675,9 +675,9 @@ function ms_default_support_desk_templates() {
             'modes' => ['compose', 'reply'],
         ],
         [
-            'label' => 'Благодарим',
-            'subj'  => 'Отговор от ФК Марев Старс',
-            'text'  => "Здравейте,\n\nБлагодарим ви за съобщението! Ако имате още въпроси, отговорете директно на този имейл.\n\nПоздрави,\nФК Марев Старс",
+            'label' => 'Благодарим (Архив)',
+            'subj'  => 'Запитването е приключено - ФК Марев Старс',
+            'text'  => "Здравейте,\n\nБлагодарим ви за съобщението! С това приключваме и архивираме настоящото запитване.\nАко имате нов въпрос занапред, моля пишете ни ново писмо на support@marevstars.com или се обадете на 089 917 3417.\n\nПоздрави,\nФК Марев Старс",
             'modes' => ['reply'],
         ],
     ];
@@ -686,6 +686,15 @@ function ms_default_support_desk_templates() {
 function ms_get_support_desk_templates() {
     $custom = get_option('ms_support_custom_templates');
     if (is_array($custom) && !empty($custom)) {
+        $old_thanks = "Здравейте,\n\nБлагодарим ви за съобщението! Ако имате още въпроси, отговорете директно на този имейл.\n\nПоздрави,\nФК Марев Старс";
+        foreach ($custom as &$tpl) {
+            if (($tpl['label'] ?? '') === 'Благодарим' && trim((string) ($tpl['text'] ?? '')) === $old_thanks) {
+                $tpl['label'] = 'Благодарим (Архив)';
+                $tpl['subj']  = 'Запитването е приключено - ФК Марев Старс';
+                $tpl['text']  = "Здравейте,\n\nБлагодарим ви за съобщението! С това приключваме и архивираме настоящото запитване.\nАко имате нов въпрос занапред, моля пишете ни ново писмо на support@marevstars.com или се обадете на 089 917 3417.\n\nПоздрави,\nФК Марев Старс";
+            }
+        }
+        unset($tpl);
         return array_values($custom);
     }
     return ms_default_support_desk_templates();

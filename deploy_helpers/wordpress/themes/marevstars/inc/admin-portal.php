@@ -196,7 +196,18 @@ function ms_send_support_email($to_email, $subject, $plain_body, $in_reply_to = 
 
     $api_key = defined('WPMS_SMTP_PASS') ? trim((string) WPMS_SMTP_PASS) : '';
     if ($api_key !== '' && strpos($api_key, 're_') === 0 && $to_clean !== '') {
-        $body_html = nl2br(make_clickable(esc_html(trim((string) $plain_body))));
+        $body_str  = trim((string) $plain_body);
+        $sig_pos   = strrpos($body_str, "\n--\n");
+        if ($sig_pos !== false) {
+            $main_part = trim(substr($body_str, 0, $sig_pos));
+            $note_part = trim(substr($body_str, $sig_pos + 4));
+            $body_html = nl2br(make_clickable(esc_html($main_part)))
+                . '<div style="margin-top:16px;font-size:12.5px;line-height:1.5;color:#64748b;">--<br>'
+                . nl2br(make_clickable(esc_html($note_part)))
+                . '</div>';
+        } else {
+            $body_html = nl2br(make_clickable(esc_html($body_str)));
+        }
         $html_wrap = '<!DOCTYPE html><html><body style="margin:0;padding:24px 16px;background:#ffffff;color:#111827;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Arial,sans-serif;font-size:15px;line-height:1.6;">'
             . '<div style="max-width:580px;margin:0 auto;background:#ffffff;color:#111827;">'
             . '<div style="padding-bottom:12px;margin-bottom:18px;border-bottom:1px solid #e2e8f0;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#111827;">MAREV STARS FC · ВАРНА</div>'
@@ -460,7 +471,7 @@ add_action('init', function () {
         ]);
 
         if ($ticket->status === 'archived') {
-            $closed_reply = "Здравейте,\n\nЗапитването ви с номер #{$ticket->id} е вече приключено и архивирано.\nАко имате нов въпрос, моля пишете с нова тема на support@marevstars.com или се обадете на 089 917 3417.\n\nПоздрави,\nMarev Stars FC";
+            $closed_reply = "Здравейте,\n\nЗапитването ви с номер #{$ticket->id} е вече приключено и архивирано.\nАко имате нов въпрос, моля пишете с нова тема на support@marevstars.com или се обадете на 089 917 3417.\n\nПоздрави,\nMarev Stars FC\n\n--\nТова е автоматичен отговор.";
             if (!$is_no_reply) {
                 ms_send_support_email($sender_email, "Re: {$subject} [#{$ticket->id}]", $closed_reply, $msg_id);
             }
@@ -509,7 +520,7 @@ add_action('init', function () {
     ]);
 
     if (!$is_no_reply) {
-        $ack = "Здравейте,\n\nПолучихме вашето съобщение (запитване #{$new_id}) и ще ви отговорим възможно най-скоро.\nПри спешен въпрос можете да се свържете с треньора Благовест Марев на 089 917 3417.\n\nПоздрави,\nMarev Stars FC\nhttps://marevstars.com";
+        $ack = "Здравейте,\n\nПолучихме вашето съобщение (запитване #{$new_id}) и ще ви отговорим възможно най-скоро.\nПри спешен въпрос можете да се свържете с треньора Благовест Марев на 089 917 3417.\n\nПоздрави,\nMarev Stars FC\nhttps://marevstars.com\n\n--\nТова е автоматичен отговор. Ако искате да добавите още коментари, можете да отговорите директно на този имейл, докато запитването не е архивирано.";
         ms_send_support_email($sender_email, "Re: {$subject} [#{$new_id}]", $ack, $msg_id);
     }
 
