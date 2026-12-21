@@ -233,11 +233,16 @@ function marevstars_lang() {
 
 add_filter('document_title_parts', function ($parts) {
     if (marevstars_lang() === 'en') {
-        $parts['site'] = 'Marev Stars FC - Youth Football Academy Varna';
+        $parts['site'] = 'Marev Stars FC';
         if (is_front_page()) {
-            $parts['title']   = 'Marev Stars FC - Football Academy for Ages 7-16 in Varna';
+            $parts['title']   = 'Marev Stars FC - Youth Football Academy Varna (Ages 7-16)';
             $parts['tagline'] = '';
+            $parts['site']    = '';
         }
+    } elseif (is_front_page()) {
+        $parts['title']   = 'ФК Марев Старс (Marev Stars) - Детско-юношеска футболна школа Варна';
+        $parts['tagline'] = '';
+        $parts['site']    = '';
     }
     return $parts;
 }, 20);
