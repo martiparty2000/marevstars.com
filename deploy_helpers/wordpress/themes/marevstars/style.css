@@ -568,6 +568,13 @@ h3 { font-size: 1.35rem; font-weight: 700; }
 .ms-contact-legal p { margin: 0; }
 .social-pill { display: inline-flex; align-items: center; padding: 9px 16px; border: 1px solid #3c5c76; border-radius: 4px; background: #0b2033; color: var(--text); font-size: .84rem; font-weight: 600; text-decoration: none; }
 .social-pill:hover { border-color: var(--gold); color: var(--gold); }
+.social-pill-gold { border-color: rgba(231, 189, 83, .55); background: rgba(231, 189, 83, .12); color: var(--gold); font-weight: 700; }
+.social-pill-gold:hover { background: var(--gold); color: #06131f; }
+.ms-review-band { padding: 40px 0; background: #081827; border-top: 1px solid var(--line); }
+.ms-review-strip { display: flex; justify-content: space-between; align-items: center; gap: 22px; flex-wrap: wrap; padding: 24px 28px; border: 1px solid #2b4963; border-left: 3px solid var(--gold); border-radius: 10px; background: linear-gradient(120deg, #0c2235 0%, #091a2a 100%); }
+.ms-review-strip h2 { font-size: 1.5rem; margin: 4px 0 6px; }
+.ms-review-strip p:not(.eyebrow) { margin: 0; color: var(--muted); font-size: .92rem; }
+.ms-review-strip .button { flex-shrink: 0; }
 .contact-panel-pitches { display: flex; flex-direction: column; border-top-color: #4b9ac4; }
 .contact-pitch-media img { width: 100%; height: 220px; object-fit: cover; border-bottom: 1px solid var(--line); }
 .contact-pitches-body { padding: 26px 30px 28px; display: flex; flex-direction: column; flex: 1; }
@@ -1408,7 +1415,7 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .footer-legal a, .footer-contact a { color: var(--muted); font-size: .82rem; text-decoration: none; }
 .footer-legal a:hover, .footer-contact a:hover { color: var(--gold); text-decoration: underline; }
 .footer-legal ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.social-links { display: flex; gap: 12px; margin-top: 4px; }
+.social-links { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 4px; }
 .card-schemes-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; max-width: 248px; gap: 6px; margin-top: 10px; }
 .card-scheme-badge { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 8px; border: 1px solid #355a7a; border-radius: 6px; background: #0c2236; color: #e9f2f9; font-size: .7rem; font-weight: 800; letter-spacing: .04em; white-space: nowrap; }
 .scheme-visa { color: #7cc0ff; border-color: #2c5b8e; }
@@ -1721,6 +1728,10 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
   .contact-pitch-media img { height: 165px; }
   .venue-item { flex-direction: column; gap: 8px; padding: 14px; }
   .contact-banner-pitch { margin-top: 24px; padding: 22px 16px; gap: 14px; }
+  .ms-review-band { padding: 24px 0; }
+  .ms-review-strip { padding: 18px 16px; gap: 14px; }
+  .ms-review-strip h2 { font-size: 1.25rem; }
+  .ms-review-strip .button { width: 100%; justify-content: center; }
   .ms-map-locator { margin-top: 16px; }
   .ms-map-sidebar { padding: 16px 14px; gap: 12px; }
   .ms-map-head h2 { font-size: 1.32rem; }

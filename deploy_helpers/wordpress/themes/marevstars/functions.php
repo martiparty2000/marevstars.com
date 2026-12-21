@@ -779,6 +779,7 @@ add_shortcode('marevstars_contact', function () {
             <div class="contact-social-row">
                 <a class="social-pill" href="https://www.facebook.com/marevstars/?locale=bg_BG" target="_blank" rel="noopener noreferrer">Facebook ↗</a>
                 <a class="social-pill" href="https://www.youtube.com/@marevstars" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
+                <a class="social-pill social-pill-gold" href="https://g.page/r/CR97zvIPSIMBEBM/review" target="_blank" rel="noopener noreferrer">★ <?php echo $en ? 'Google Review' : 'Оценете ни в Google'; ?> ↗</a>
             </div>
         </article>
 

@@ -241,6 +241,23 @@ if ($news_q->have_posts()) : ?>
 </section>
 <?php endif; ?>
 
+<section class="band ms-review-band" aria-labelledby="home-review-title">
+    <div class="wrap">
+        <div class="ms-review-strip">
+            <div>
+                <p class="eyebrow"><?php echo $is_en ? 'Google Business Profile' : 'Мнение от родители'; ?></p>
+                <h2 id="home-review-title"><?php echo $is_en ? 'Training with Marev Stars? Leave us a Google review' : 'Тренирате при нас? Оставете отзив в Google'; ?></h2>
+                <p><?php echo $is_en
+                    ? 'Your feedback helps more families in Varna discover our youth football academy.'
+                    : 'Вашата оценка помага на още семейства във Варна да открият школата.'; ?></p>
+            </div>
+            <a class="button" href="https://g.page/r/CR97zvIPSIMBEBM/review" target="_blank" rel="noopener noreferrer">
+                ★ <?php echo $is_en ? 'Review us on Google' : 'Оценете ни в Google'; ?> ↗
+            </a>
+        </div>
+    </div>
+</section>
+
 </main>
 
 <?php get_footer(); ?>

@@ -39,6 +39,7 @@ $assets = get_template_directory_uri() . '/assets';
             <div class="social-links" aria-label="<?php echo $en ? 'Social links' : 'Социални мрежи'; ?>">
                 <a href="https://www.facebook.com/marevstars/?locale=bg_BG" target="_blank" rel="noopener noreferrer">Facebook ↗</a>
                 <a href="https://www.youtube.com/@marevstars" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
+                <a href="https://g.page/r/CR97zvIPSIMBEBM/review" target="_blank" rel="noopener noreferrer" style="color:var(--gold);"><?php echo $en ? 'Google Review ★' : 'Google Отзив ★'; ?></a>
             </div>
         </div>
 
