@@ -808,6 +808,62 @@ add_shortcode('marevstars_contact', function () {
             </div>
         </article>
     </section>
+
+    <?php
+    $embed_hl         = $en ? 'en' : 'bg';
+    $embed_studentska = 'https://maps.google.com/maps?q=' . rawurlencode('Спортна площадка Студентска, Варна, България') . '&hl=' . $embed_hl . '&z=16&output=embed';
+    $embed_magellan   = 'https://maps.google.com/maps?q=' . rawurlencode('ул. Фернандо Магелан, 9007 Варна, България') . '&hl=' . $embed_hl . '&z=16&output=embed';
+    ?>
+    <section class="ms-map-locator" aria-label="<?php echo esc_attr($en ? 'Interactive pitch map' : 'Интерактивна карта на игрищата'); ?>">
+        <div class="ms-map-sidebar">
+            <div class="ms-map-head">
+                <p class="eyebrow"><?php echo $en ? 'Interactive map' : 'Интерактивна карта'; ?></p>
+                <h2><?php echo $en ? 'Find our pitches in Varna' : 'Намерете терените ни във Варна'; ?></h2>
+            </div>
+            <div class="ms-map-locs">
+                <button type="button" class="ms-map-loc is-active" data-map-src="<?php echo esc_url($embed_studentska); ?>">
+                    <span class="ms-map-pin">01</span>
+                    <div>
+                        <strong><?php echo $en ? 'Marev Stars · Studentska Ground' : 'ФК Марев Старс · СК „Студентска“'; ?></strong>
+                        <span><?php echo $en ? 'Zhechka Karamfilova Pitch · Group training (7-16 yrs)' : 'Игрище „Жечка Карамфилова“, ул. „Студентска“ · Групови тренировки'; ?></span>
+                    </div>
+                </button>
+                <button type="button" class="ms-map-loc" data-map-src="<?php echo esc_url($embed_magellan); ?>">
+                    <span class="ms-map-pin">02</span>
+                    <div>
+                        <strong><?php echo $en ? 'ul. “Fernando Magellan”, 9007 Varna' : 'ул. „Фернандо Магелан“, 9007 Варна'; ?></strong>
+                        <span><?php echo $en ? 'Manastirski Rid · Individual 1-on-1 training' : 'Манастирски рид · Индивидуални тренировки по уговорка'; ?></span>
+                    </div>
+                </button>
+            </div>
+            <div class="ms-map-ext-links">
+                <a class="text-link" href="<?php echo esc_url($map_studentska); ?>" target="_blank" rel="noopener noreferrer"><?php echo $en ? 'Directions: Studentska' : 'Упътвания: Студентска'; ?> ↗</a>
+                <a class="text-link" href="<?php echo esc_url($map_magellan); ?>" target="_blank" rel="noopener noreferrer"><?php echo $en ? 'Directions: F. Magellan' : 'Упътвания: Ф. Магелан'; ?> ↗</a>
+            </div>
+        </div>
+        <div class="ms-map-frame-wrap">
+            <iframe id="ms-contact-map-frame"
+                    title="<?php echo esc_attr($en ? 'Marev Stars FC training pitches map' : 'Карта на тренировъчните терени на ФК Марев Старс'); ?>"
+                    src="<?php echo esc_url($embed_studentska); ?>"
+                    loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade"
+                    allowfullscreen></iframe>
+        </div>
+    </section>
+    <script>
+    (function(){
+      var frame = document.getElementById('ms-contact-map-frame');
+      if (!frame) return;
+      document.querySelectorAll('.ms-map-loc[data-map-src]').forEach(function(btn){
+        btn.addEventListener('click', function(){
+          var src = btn.getAttribute('data-map-src');
+          if (src && frame.src !== src) frame.src = src;
+          document.querySelectorAll('.ms-map-loc').forEach(function(x){ x.classList.remove('is-active'); });
+          btn.classList.add('is-active');
+        });
+      });
+    })();
+    </script>
     <?php
     return ob_get_clean();
 });
