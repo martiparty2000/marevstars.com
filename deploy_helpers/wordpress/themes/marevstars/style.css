@@ -595,14 +595,16 @@ h3 { font-size: 1.35rem; font-weight: 700; }
 .ms-map-loc {
   display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 13px 14px;
   border: 1px solid #274560; border-radius: 8px; background: #081827; color: var(--text);
-  text-align: left; cursor: pointer; transition: border-color .15s ease, background .15s ease;
+  text-align: left; cursor: pointer; outline: none; transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
 }
 .ms-map-loc:hover { border-color: #487396; background: #0d2338; }
 .ms-map-loc.is-active { border-color: var(--gold); background: rgba(231, 189, 83, .1); }
+.ms-map-loc:focus { outline: none; }
+.ms-map-loc:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(231, 189, 83, .35); }
 .ms-map-pin {
-  display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 6px;
+  display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 6px;
   background: #122d46; color: var(--gold); font-family: 'Roboto Condensed', sans-serif;
-  font-size: .88rem; font-weight: 700; flex-shrink: 0; margin-top: 2px;
+  font-size: .92rem; font-weight: 700; line-height: 1; flex-shrink: 0; margin-top: 2px;
 }
 .ms-map-loc.is-active .ms-map-pin { background: var(--gold); color: #06131f; }
 .ms-map-loc strong { display: block; font-size: .94rem; color: #ffffff; margin-bottom: 3px; }
