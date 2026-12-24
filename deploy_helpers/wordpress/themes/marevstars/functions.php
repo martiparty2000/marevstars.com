@@ -1965,6 +1965,7 @@ add_action('wp_head', function () {
 
     echo '<link rel="alternate" href="https://marevstars.com/" hreflang="x-default" />' . "\n";
     echo '<meta name="description" content="' . esc_attr($desc) . '">' . "\n";
+    echo '<meta name="thumbnail" content="' . esc_url($img) . '">' . "\n";
     echo '<meta property="og:site_name" content="' . esc_attr($en ? 'Marev Stars FC' : 'ФК Марев Старс') . '">' . "\n";
     echo '<meta property="og:type" content="' . (is_single() ? 'article' : 'website') . '">' . "\n";
     echo '<meta property="og:title" content="' . esc_attr($title) . '">' . "\n";

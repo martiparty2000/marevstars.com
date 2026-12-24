@@ -9,9 +9,9 @@ $account_url = function_exists('wc_get_page_permalink') ? wc_get_page_permalink(
 <head>
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/png" sizes="192x192" href="<?php echo esc_url(marevstars_logo_url('dark')); ?>">
-    <link rel="icon" type="image/png" sizes="32x32" href="<?php echo esc_url(marevstars_logo_url('tab')); ?>">
-    <link rel="apple-touch-icon" href="<?php echo esc_url(marevstars_logo_url('dark')); ?>">
+    <link rel="icon" type="image/png" sizes="192x192" href="<?php echo esc_url(add_query_arg('v', 'xmas2', marevstars_logo_url('dark'))); ?>">
+    <link rel="icon" type="image/png" sizes="48x48" href="<?php echo esc_url(add_query_arg('v', 'xmas2', marevstars_logo_url('tab'))); ?>">
+    <link rel="apple-touch-icon" href="<?php echo esc_url(add_query_arg('v', 'xmas2', marevstars_logo_url('dark'))); ?>">
     <?php wp_head(); ?>
 </head>
 <body <?php body_class(); ?>>
