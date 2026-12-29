@@ -854,7 +854,53 @@ add_action('template_redirect', function () {
         wp_safe_redirect($redir . '?tab=fees&f=check&notice=paid');
         exit;
     }
+
+    if ($act === 'save_banner') {
+        $cur = ms_get_pinned_banner();
+        if (!empty($_POST['banner_disable'])) {
+            $cur['enabled'] = false;
+            update_option('ms_pinned_banner', $cur);
+            wp_safe_redirect($redir . '?tab=banner&notice=banner_hidden');
+            exit;
+        }
+        $allowed_styles = ['red', 'gold', 'green', 'blue'];
+        $style_in       = sanitize_key($_POST['banner_style'] ?? 'red');
+        $data = [
+            'enabled'      => !empty($_POST['banner_enabled']),
+            'text'         => sanitize_text_field(wp_unslash($_POST['banner_text'] ?? '')),
+            'text_en'      => sanitize_text_field(wp_unslash($_POST['banner_text_en'] ?? '')),
+            'link_text'    => sanitize_text_field(wp_unslash($_POST['banner_link_text'] ?? '')),
+            'link_text_en' => sanitize_text_field(wp_unslash($_POST['banner_link_text_en'] ?? '')),
+            'link_url'     => esc_url_raw(trim((string) wp_unslash($_POST['banner_link_url'] ?? ''))),
+            'style'        => in_array($style_in, $allowed_styles, true) ? $style_in : 'red',
+        ];
+        if ($data['text'] === '') {
+            $data['enabled'] = false;
+        }
+        update_option('ms_pinned_banner', $data);
+        wp_safe_redirect($redir . '?tab=banner&notice=' . ($data['enabled'] ? 'banner_saved' : 'banner_hidden'));
+        exit;
+    }
 });
+
+/* Pinned Top Announcement Banner Helper (Admin Portal + Site Header) */
+function ms_get_pinned_banner() {
+    $raw = get_option('ms_pinned_banner', []);
+    if (!is_array($raw)) {
+        $raw = [];
+    }
+    $allowed_styles = ['red', 'gold', 'green', 'blue'];
+    $st             = sanitize_key($raw['style'] ?? 'red');
+    return [
+        'enabled'      => !empty($raw['enabled']),
+        'text'         => trim((string) ($raw['text'] ?? '')),
+        'text_en'      => trim((string) ($raw['text_en'] ?? '')),
+        'link_text'    => trim((string) ($raw['link_text'] ?? '')),
+        'link_text_en' => trim((string) ($raw['link_text_en'] ?? '')),
+        'link_url'     => trim((string) ($raw['link_url'] ?? '')),
+        'style'        => in_array($st, $allowed_styles, true) ? $st : 'red',
+    ];
+}
 
 /* Live AJAX Polling for Real-Time Inbox Tickets & Fee Orders (Zero Full-Page Refresh) */
 function ms_get_inbox_poll_snapshot() {
@@ -1048,6 +1094,8 @@ add_shortcode('marevstars_admin_portal', function () {
                     'fb_synced'    => 'Facebook настройките са запазени и синхронизацията приключи.',
                     'fb_sync_err'  => 'Няма активен RSS/Graph API източник или възникна грешка при връзката с Facebook.',
                     'paid'         => 'Месечната такса е приключена и отбелязана като платена.',
+                    'banner_saved' => 'Закаченото съобщение е запазено и се показва най-отгоре на сайта.',
+                    'banner_hidden'=> 'Закаченото съобщение е скрито от сайта.',
                     'err'          => 'Моля попълнете валиден имейл, тема и текст.',
                 ];
                 echo esc_html($msgs_map[$notice] ?? 'Запазено.');
@@ -1055,6 +1103,7 @@ add_shortcode('marevstars_admin_portal', function () {
             </div>
         <?php endif; ?>
 
+        <?php $b_cfg = ms_get_pinned_banner(); ?>
         <nav class="admin-tabs-bar" aria-label="Секции в админ панела">
             <a class="admin-tab-btn <?php echo $tab === 'profiles' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg('tab', 'profiles', $base_url)); ?>">
                 <span>Профили и 2FA</span><span class="tab-count"><?php echo count($all_users); ?></span>
@@ -1064,6 +1113,9 @@ add_shortcode('marevstars_admin_portal', function () {
             </a>
             <a class="admin-tab-btn <?php echo $tab === 'fees' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg('tab', 'fees', $base_url)); ?>">
                 <span>Плащания</span><span class="tab-count" id="ms-tab-fees-cnt"><?php echo count($recent_orders); ?></span>
+            </a>
+            <a class="admin-tab-btn <?php echo $tab === 'banner' ? 'is-active' : ''; ?>" href="<?php echo esc_url(add_query_arg('tab', 'banner', $base_url)); ?>">
+                <span>Банер / Известие</span><span class="tab-count" style="<?php echo !empty($b_cfg['enabled']) ? 'background:#1b4b36;border-color:#4fd190;color:#b7f0d2;' : ''; ?>"><?php echo !empty($b_cfg['enabled']) ? 'Вкл' : 'Изкл'; ?></span>
             </a>
             <a class="admin-tab-btn" href="<?php echo esc_url(ms_support_desk_url()); ?>" target="_blank" rel="noopener">
                 <span>Отвори Support Desk ↗</span><span class="tab-count" id="ms-tab-inbox-cnt"><?php echo count($inbound_grouped['waiting']); ?></span>
@@ -1684,6 +1736,191 @@ add_shortcode('marevstars_admin_portal', function () {
             </section>
             <?php endif; ?>
             </div>
+        <?php elseif ($tab === 'banner') :
+            $b_cfg = ms_get_pinned_banner();
+            $b_presets = [
+                [
+                    'label' => 'Отмяна (Дъжд)',
+                    'style' => 'red',
+                    'text'  => 'ВАЖНО: Днешната тренировка се отменя поради лоши метеорологични условия!',
+                    'text_en' => 'IMPORTANT: Today’s training session is cancelled due to weather conditions!',
+                    'ltxt'  => 'Вижте графика',
+                    'ltxt_en' => 'Schedule',
+                    'lurl'  => home_url('/trenirovki/'),
+                ],
+                [
+                    'label' => 'Промяна в часа',
+                    'style' => 'gold',
+                    'text'  => 'ПРОМЯНА В ГРАФИКА: Днешните тренировки ще започнат с 30 минути по-късно.',
+                    'text_en' => 'SCHEDULE UPDATE: Today’s training sessions start 30 minutes later.',
+                    'ltxt'  => 'Вижте тук',
+                    'ltxt_en' => 'Details',
+                    'lurl'  => home_url('/trenirovki/'),
+                ],
+                [
+                    'label' => 'Ваканция / Празници',
+                    'style' => 'red',
+                    'text'  => 'ПРАЗНИЧНА ПОЧИВКА · Тренировките се подновяват по редовен график на 4 януари',
+                    'text_en' => 'HOLIDAY BREAK · Training resumes on regular schedule on January 4',
+                    'ltxt'  => 'Контакти',
+                    'ltxt_en' => 'Contact',
+                    'lurl'  => home_url('/kontakti/'),
+                ],
+                [
+                    'label' => 'Записване (7–16 г.)',
+                    'style' => 'green',
+                    'text'  => 'ПРИЕМ НА ДЕЦА 7–16 Г. · Първата пробна тренировка е напълно безплатна!',
+                    'text_en' => 'ENROLLMENT OPEN (AGES 7–16) · First trial training session is free!',
+                    'ltxt'  => 'Запишете се',
+                    'ltxt_en' => 'Book now',
+                    'lurl'  => home_url('/kontakti/'),
+                ],
+            ];
+        ?>
+            <div class="admin-workspace">
+                <aside class="club-surface club-surface-gold admin-sticky-side">
+                    <div class="club-surface-head">
+                        <h2>Закачено съобщение най-отгоре</h2>
+                        <span class="status-badge <?php echo !empty($b_cfg['enabled']) ? 'status-paid' : 'status-unpaid'; ?>">
+                            <?php echo !empty($b_cfg['enabled']) ? 'Активен на сайта' : 'Скрит'; ?>
+                        </span>
+                    </div>
+                    <div class="ms-quick-chips" style="margin-bottom:14px;">
+                        <span>Бързи примери:</span>
+                        <?php foreach ($b_presets as $bp) : ?>
+                            <button type="button" class="ms-chip-btn ms-banner-preset"
+                                    data-style="<?php echo esc_attr($bp['style']); ?>"
+                                    data-text="<?php echo esc_attr($bp['text']); ?>"
+                                    data-text-en="<?php echo esc_attr($bp['text_en']); ?>"
+                                    data-ltxt="<?php echo esc_attr($bp['ltxt']); ?>"
+                                    data-ltxt-en="<?php echo esc_attr($bp['ltxt_en']); ?>"
+                                    data-lurl="<?php echo esc_attr($bp['lurl']); ?>">
+                                <?php echo esc_html($bp['label']); ?>
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
+                    <form method="post" class="club-form compact-form" autocomplete="off">
+                        <?php wp_nonce_field('ms_portal_act', 'ms_portal_nonce'); ?>
+                        <input type="hidden" name="ms_portal_action" value="save_banner">
+                        <div class="form-group">
+                            <label for="ms_b_text">Текст на лентата (BG) *</label>
+                            <input id="ms_b_text" name="banner_text" type="text" maxlength="220" required
+                                   value="<?php echo esc_attr($b_cfg['text']); ?>"
+                                   placeholder="напр. ВАЖНО: Днешната тренировка е от 18:30 ч.">
+                        </div>
+                        <div class="form-group">
+                            <label for="ms_b_text_en">Текст на английски (по избор, EN)</label>
+                            <input id="ms_b_text_en" name="banner_text_en" type="text" maxlength="220"
+                                   value="<?php echo esc_attr($b_cfg['text_en']); ?>"
+                                   placeholder="Ако остане празно, ще показва текста горе">
+                        </div>
+                        <div class="ms-portal-row2">
+                            <div class="form-group">
+                                <label for="ms_b_ltxt">Текст на линка (по избор)</label>
+                                <input id="ms_b_ltxt" name="banner_link_text" type="text" maxlength="60"
+                                       value="<?php echo esc_attr($b_cfg['link_text']); ?>"
+                                       placeholder="Вижте тук">
+                            </div>
+                            <div class="form-group">
+                                <label for="ms_b_ltxt_en">Линк текст (EN, по избор)</label>
+                                <input id="ms_b_ltxt_en" name="banner_link_text_en" type="text" maxlength="60"
+                                       value="<?php echo esc_attr($b_cfg['link_text_en']); ?>"
+                                       placeholder="See more">
+                            </div>
+                        </div>
+                        <div class="ms-portal-row2">
+                            <div class="form-group">
+                                <label for="ms_b_lurl">Линк URL (по избор)</label>
+                                <input id="ms_b_lurl" name="banner_link_url" type="url" maxlength="300"
+                                       value="<?php echo esc_attr($b_cfg['link_url']); ?>"
+                                       placeholder="https://marevstars.com/trenirovki/">
+                            </div>
+                            <div class="form-group">
+                                <label for="ms_b_style">Цвят на лентата</label>
+                                <select id="ms_b_style" name="banner_style">
+                                    <option value="red" <?php selected($b_cfg['style'], 'red'); ?>>Червен (спешно / известие)</option>
+                                    <option value="gold" <?php selected($b_cfg['style'], 'gold'); ?>>Златист (клубен)</option>
+                                    <option value="green" <?php selected($b_cfg['style'], 'green'); ?>>Зелен (терен / прием)</option>
+                                    <option value="blue" <?php selected($b_cfg['style'], 'blue'); ?>>Син (инфо)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <label class="news-publish-toggle">
+                            <input id="ms_b_en" type="checkbox" name="banner_enabled" value="1" <?php checked(!empty($b_cfg['enabled']) || $b_cfg['text'] === ''); ?>>
+                            <span>Показвай закачено най-отгоре на целия сайт</span>
+                        </label>
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                            <button class="button" type="submit" style="flex:1 1 180px;">Запази банера ✓</button>
+                            <?php if (!empty($b_cfg['enabled'])) : ?>
+                                <button class="button button-outline" type="submit" name="banner_disable" value="1">Скрий от сайта</button>
+                            <?php endif; ?>
+                        </div>
+                    </form>
+                </aside>
+
+                <section class="club-surface">
+                    <div class="club-surface-head">
+                        <h2>Преглед на живо (как изглежда на сайта)</h2>
+                    </div>
+                    <p class="small" style="margin:0 0 14px;color:var(--muted);">Тази лента стои закачена най-отгоре на всяка страница (включително в Админ панела и на телефон), докато не я скриете.</p>
+                    <div style="border:1px solid #244059;border-radius:8px;overflow:hidden;background:#071625;">
+                        <div id="ms-b-prev-bar" class="ms-pinned-bar is-<?php echo esc_attr($b_cfg['style']); ?>" style="position:static;">
+                            <div class="ms-pinned-inner">
+                                <span id="ms-b-prev-msg" class="ms-pinned-msg"><?php echo esc_html($b_cfg['text'] ?: 'ВАЖНО: Примерен текст на закаченото съобщение'); ?></span>
+                                <span id="ms-b-prev-sep" class="ms-pinned-sep" <?php echo empty($b_cfg['link_url']) ? 'hidden' : ''; ?>>|</span>
+                                <a id="ms-b-prev-lnk" class="ms-pinned-link" href="#preview" onclick="return false;" <?php echo empty($b_cfg['link_url']) ? 'hidden' : ''; ?>><?php echo esc_html($b_cfg['link_text'] ?: 'Вижте тук'); ?></a>
+                            </div>
+                        </div>
+                        <div style="padding:14px 18px;background:#081a2a;color:#93adc4;font-size:.82rem;display:flex;justify-content:space-between;align-items:center;">
+                            <span>ФК Марев Старс · Варна</span>
+                            <span>Навигация на сайта…</span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <script>
+            (function(){
+              var txt  = document.getElementById('ms_b_text');
+              var ltxt = document.getElementById('ms_b_ltxt');
+              var lurl = document.getElementById('ms_b_lurl');
+              var st   = document.getElementById('ms_b_style');
+              var txtEn  = document.getElementById('ms_b_text_en');
+              var ltxtEn = document.getElementById('ms_b_ltxt_en');
+              var enCb   = document.getElementById('ms_b_en');
+              var pBar = document.getElementById('ms-b-prev-bar');
+              var pMsg = document.getElementById('ms-b-prev-msg');
+              var pSep = document.getElementById('ms-b-prev-sep');
+              var pLnk = document.getElementById('ms-b-prev-lnk');
+
+              function syncPreview(){
+                if (pMsg && txt) pMsg.textContent = txt.value.trim() || 'ВАЖНО: Примерен текст на закаченото съобщение';
+                var hasUrl = lurl && lurl.value.trim() !== '';
+                if (pSep) pSep.hidden = !hasUrl;
+                if (pLnk) {
+                  pLnk.hidden = !hasUrl;
+                  pLnk.textContent = (ltxt && ltxt.value.trim()) || 'Вижте тук';
+                }
+                if (pBar && st) {
+                  pBar.className = 'ms-pinned-bar is-' + (st.value || 'red');
+                }
+              }
+              [txt, ltxt, lurl, st].forEach(function(el){
+                if (el) { el.addEventListener('input', syncPreview); el.addEventListener('change', syncPreview); }
+              });
+              document.querySelectorAll('.ms-banner-preset').forEach(function(btn){
+                btn.addEventListener('click', function(){
+                  if (txt)    txt.value    = btn.getAttribute('data-text') || '';
+                  if (txtEn)  txtEn.value  = btn.getAttribute('data-text-en') || '';
+                  if (ltxt)   ltxt.value   = btn.getAttribute('data-ltxt') || '';
+                  if (ltxtEn) ltxtEn.value = btn.getAttribute('data-ltxt-en') || '';
+                  if (lurl)   lurl.value   = btn.getAttribute('data-lurl') || '';
+                  if (st)     st.value     = btn.getAttribute('data-style') || 'red';
+                  if (enCb)   enCb.checked = true;
+                  syncPreview();
+                });
+              });
+            })();
+            </script>
         <?php endif; ?>
         <script>
         (function(){

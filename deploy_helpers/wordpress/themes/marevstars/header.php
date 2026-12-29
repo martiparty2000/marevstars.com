@@ -9,13 +9,30 @@ $account_url = function_exists('wc_get_page_permalink') ? wc_get_page_permalink(
 <head>
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" type="image/png" sizes="192x192" href="<?php echo esc_url(add_query_arg('v', 'xmas2', marevstars_logo_url('dark'))); ?>">
-    <link rel="icon" type="image/png" sizes="48x48" href="<?php echo esc_url(add_query_arg('v', 'xmas2', marevstars_logo_url('tab'))); ?>">
-    <link rel="apple-touch-icon" href="<?php echo esc_url(add_query_arg('v', 'xmas2', marevstars_logo_url('dark'))); ?>">
+    <link rel="icon" type="image/png" sizes="32x32" href="<?php echo esc_url(add_query_arg('v', 'xmas3', marevstars_logo_url('tab'))); ?>">
+    <link rel="icon" type="image/png" sizes="192x192" href="<?php echo esc_url(add_query_arg('v', 'xmas3', marevstars_logo_url('dark'))); ?>">
+    <link rel="apple-touch-icon" href="<?php echo esc_url(add_query_arg('v', 'xmas3', marevstars_logo_url('dark'))); ?>">
     <?php wp_head(); ?>
 </head>
 <body <?php body_class(); ?>>
 <?php wp_body_open(); ?>
+<?php
+$ms_banner = function_exists('ms_get_pinned_banner') ? ms_get_pinned_banner() : ['enabled' => false];
+if (!empty($ms_banner['enabled']) && $ms_banner['text'] !== '') :
+    $b_txt = ($en && !empty($ms_banner['text_en'])) ? $ms_banner['text_en'] : $ms_banner['text'];
+    $b_lnk = ($en && !empty($ms_banner['link_text_en'])) ? $ms_banner['link_text_en'] : ($ms_banner['link_text'] ?: ($en ? 'See more' : 'Вижте тук'));
+    $b_cls = 'ms-pinned-bar is-' . esc_attr($ms_banner['style']);
+?>
+<div class="<?php echo $b_cls; ?>" role="region" aria-label="<?php echo esc_attr($en ? 'Club announcement' : 'Клубно известие'); ?>">
+    <div class="ms-pinned-inner">
+        <span class="ms-pinned-msg"><?php echo esc_html($b_txt); ?></span>
+        <?php if (!empty($ms_banner['link_url'])) : ?>
+            <span class="ms-pinned-sep" aria-hidden="true">|</span>
+            <a class="ms-pinned-link" href="<?php echo esc_url($ms_banner['link_url']); ?>"><?php echo esc_html($b_lnk); ?></a>
+        <?php endif; ?>
+    </div>
+</div>
+<?php endif; ?>
 <header class="site-header">
     <div class="club-topbar">
         <div class="club-topbar-inner">

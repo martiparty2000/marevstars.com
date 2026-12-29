@@ -51,6 +51,37 @@ h3 { font-size: 1.35rem; font-weight: 700; }
 
 .wrap { max-width: 1248px; margin: 0 auto; padding-left: 40px; padding-right: 40px; }
 
+/* Pinned Top Club Announcement Bar */
+.ms-pinned-bar {
+  position: sticky;
+  top: 0;
+  z-index: 45;
+  width: 100%;
+  padding: 8px 16px;
+  font-size: .84rem;
+  font-weight: 800;
+  letter-spacing: .01em;
+  text-align: center;
+  border-bottom: 1px solid rgba(0, 0, 0, .18);
+}
+.ms-pinned-bar.is-red { background: #dc2626; color: #ffffff; }
+.ms-pinned-bar.is-gold { background: var(--gold); color: #06131f; }
+.ms-pinned-bar.is-green { background: #1d8f56; color: #ffffff; }
+.ms-pinned-bar.is-blue { background: #145a99; color: #ffffff; }
+.ms-pinned-inner {
+  max-width: 1248px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  line-height: 1.35;
+}
+.ms-pinned-sep { opacity: .7; font-weight: 600; }
+.ms-pinned-link { color: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.ms-pinned-link:hover { opacity: .86; }
+
 /* Header & Compact Menu Drawer */
 .site-header { position: relative; border-bottom: 1px solid var(--line); background: #081a2a; z-index: 30; }
 .club-topbar { border-bottom: 1px solid #1d3549; background: #06131f; font-size: .76rem; color: var(--muted); }
@@ -1617,6 +1648,8 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 @media (max-width: 640px) {
   html, body { overflow-x: hidden; }
   .wrap, .club-topbar-inner, .site-nav, .footer-inner { padding-left: 14px; padding-right: 14px; }
+  .ms-pinned-bar { padding: 6px 12px; font-size: .76rem; }
+  .ms-pinned-inner { gap: 4px 7px; }
   .site-main { padding: 20px 0 36px; }
   .club-topbar-inner span { max-width: 68%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .72rem; }
   .site-nav { padding-top: 8px; padding-bottom: 8px; min-height: 52px; flex-wrap: nowrap; gap: 8px; }
@@ -1753,6 +1786,7 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
   .club-stat-cell { padding: 10px 12px; }
   .club-stat-cell strong { font-size: 1.28rem; }
   .admin-tabs-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; padding: 5px; margin-bottom: 14px; }
+  .admin-tab-btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .admin-tab-btn, .ms-subtab { flex: 1 1 auto; justify-content: center; padding: 8px 9px; font-size: .78rem; min-height: 38px; }
   .ms-subtabs-nav { gap: 6px; }
   .ms-inbox-search { width: 100%; }
