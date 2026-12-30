@@ -43,7 +43,7 @@ $assets = get_template_directory_uri() . '/assets';
             </div>
         </div>
 
-        <p class="copyright">© <?php echo date('Y'); ?> <?php echo $en ? 'Marev Stars FC · Varna' : 'ФК Марев Старс · Варна'; ?></p>
+        <p class="copyright">© <?php echo max(2027, (int) date('Y')); ?> <?php echo $en ? 'Marev Stars FC · Varna' : 'ФК Марев Старс · Варна'; ?></p>
     </div>
 </footer>
 <?php wp_footer(); ?>
